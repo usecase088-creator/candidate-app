@@ -26,6 +26,9 @@ Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
   137 suites / 2,068 tests. Flows: Profile rows are reached by scrolling to Sign out first (Maestro never counts a row
   clipped by the tab bar as visible). To check once: on the Android login screen after a session expiry the password box
   showed dots with an empty email (the form starts empty; most likely Google autofill).
+  **Latest preview APK `e310adf9` (2026-12-07, same code 8e32f64; Expo free builds expire after about two weeks):**
+  https://expo.dev/artifacts/eas/sfU8Bs_nPZlSEfojbmEgIN_UQ3PwNLIW8XGktwNQkYs.apk . Staging checked the same day: /health
+  ok with db ok, 4 jobs, demo sign-in works; the free Render plan sleeps, so the first request takes about 50 s.
   **Preview APK `68a52670` (2026-11-26, commit 3d00915, staging backend, with these features):**
   https://expo.dev/artifacts/eas/7UaoVpmpZajRb9Jrla813BsKhOR-V5YcGiM743plmRM.apk (uninstall the old preview app first).
   Android phone (local build of the same code): jobs-search-filters, profile-builder, apply-form, account-delete and the
