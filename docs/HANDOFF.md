@@ -27,12 +27,19 @@ Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
   clipped by the tab bar as visible). To check once: on the Android login screen after a session expiry the password box
   showed dots with an empty email (the form starts empty; most likely Google autofill).
   **Staging web portals (2026-12-08, Raj: client tests recruiter -> candidate in real time):** copies of the website's
-  candidate, recruiter and admin apps (`../job` f185fe0, built outside the repo in `C:\devh-staging-web` with
+  candidate, recruiter and admin apps (`../job` f185fe0, built outside the repo in `C:/dev/ah-staging-web` with
   VITE_API_BASE = staging) on Cloudflare Pages: https://apronhanger-staging-candidate.pages.dev,
-  https://apronhanger-staging-recruiter.pages.dev, https://apronhanger-staging-admin.pages.dev . Staging must list them
-  in ALLOWED_ORIGINS_* (`buildStagingEnv`, `STAGING_WEB`): run `npm run staging:deploy` (Raj; blocked for the agent).
-  Cloudflare token in `.env.local` (CLOUDFLARE_API_TOKEN, shared in chat as full admin: rotate to a Pages-only token).
-  Raj: no staging reseeds while the client tests (ask first).
+  https://apronhanger-staging-recruiter.pages.dev, https://apronhanger-staging-admin.pages.dev . Staging lists them
+  in ALLOWED_ORIGINS_* (`buildStagingEnv`, `STAGING_WEB`); `npm run staging:deploy` was run on Raj's word (2026-12-08):
+  CORS preflight 204 for each portal. Checked 2026-12-09 with Playwright on the live portals: candidate applies (upload
+  CV) to Staff Nurse -> recruiter sees it (count 1 -> 2, bell 7 -> 8) -> recruiter "Mark Reviewed" -> candidate website
+  shows "Status updated to Reviewed" and the API the app uses returns Reviewed. **Open:** (1) the recruiter cannot post a
+  job: the seeded hospitals had no address/phone, and verified hospitals lock those fields; the seed now fills them
+  (made-up values), live only after a staging reseed, which needs Raj's OK (client testing). (2) No admin account on the
+  dev DB (the admin seed was blocked; Raj decides). (3) Website bug, same in production: the recruiter's bulk "Shortlist"
+  on an "Applied" candidate gets a 400 (backend allows only Reviewed/Rejected from Applied); logged in
+  docs/client/website-issues.md. Cloudflare token in `.env.local` (CLOUDFLARE_API_TOKEN, shared in chat as full admin:
+  rotate to a Pages-only token). Raj: no staging reseeds while the client tests (ask first).
   **Latest preview APK `e310adf9` (2026-12-07, same code 8e32f64; Expo free builds expire after about two weeks):**
   https://expo.dev/artifacts/eas/sfU8Bs_nPZlSEfojbmEgIN_UQ3PwNLIW8XGktwNQkYs.apk . Staging checked the same day: /health
   ok with db ok, 4 jobs, demo sign-in works; the free Render plan sleeps, so the first request takes about 50 s.

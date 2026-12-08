@@ -105,6 +105,8 @@ export function buildSeedData(env: Env, now: Date) {
     verified: true,
     approvedAt: now,
     planExpiresAt,
+    // Needed for a complete profile (recruiters cannot post jobs otherwise); locked once verified. Made up.
+    phone: '0000000000',
   };
 
   const hospitals = [
@@ -116,6 +118,7 @@ export function buildSeedData(env: Env, now: Date) {
       type: 'Multispeciality Hospital',
       city: 'Kolkata',
       state: 'West Bengal',
+      address: '1 Test Street, Salt Lake, Kolkata',
       email: 'hr@seed-city.test',
       beds: 250,
       founded: 2005,
@@ -131,6 +134,7 @@ export function buildSeedData(env: Env, now: Date) {
       type: 'Clinic',
       city: 'Bengaluru',
       state: 'Karnataka',
+      address: '2 Test Road, Indiranagar, Bengaluru',
       email: 'jobs@seed-valley.test',
       beds: 40,
       founded: 2015,

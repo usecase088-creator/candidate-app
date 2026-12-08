@@ -69,6 +69,25 @@ describe('seed hospitals', () => {
     expect(a.jobs.map((j) => j.id)).toEqual(b.jobs.map((j) => j.id));
     expect(new Set(a.hospitals.map((h) => h.id)).size).toBe(a.hospitals.length);
   });
+
+  it('have a complete profile, so the recruiter can post a job (verified hospitals lock these fields)', () => {
+    // ../job/backend/src/lib/helpers.ts isHospitalProfileComplete; the recruiter portal blocks posting otherwise.
+    const required = ['name', 'type', 'city', 'state', 'address', 'phone', 'email'] as const;
+    for (const h of buildSeedData(env, now).hospitals) {
+      for (const field of required) {
+        expect({ field, value: (h as Record<string, unknown>)[field] }).toEqual({
+          field,
+          value: expect.stringMatching(/\S/),
+        });
+      }
+    }
+  });
+
+  it('use made-up contact details, never a real phone number', () => {
+    for (const h of buildSeedData(env, now).hospitals) {
+      expect(h.phone).toMatch(/^0+$/);
+    }
+  });
 });
 
 describe('seed jobs', () => {
