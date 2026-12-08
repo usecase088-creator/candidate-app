@@ -33,10 +33,11 @@ Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
   in ALLOWED_ORIGINS_* (`buildStagingEnv`, `STAGING_WEB`); `npm run staging:deploy` was run on Raj's word (2026-12-08):
   CORS preflight 204 for each portal. Checked 2026-12-09 with Playwright on the live portals: candidate applies (upload
   CV) to Staff Nurse -> recruiter sees it (count 1 -> 2, bell 7 -> 8) -> recruiter "Mark Reviewed" -> candidate website
-  shows "Status updated to Reviewed" and the API the app uses returns Reviewed. **Open:** (1) the recruiter cannot post a
-  job: the seeded hospitals had no address/phone, and verified hospitals lock those fields; the seed now fills them
-  (made-up values), live only after a staging reseed, which needs Raj's OK (client testing). (2) No admin account on the
-  dev DB (the admin seed was blocked; Raj decides). (3) Website bug, same in production: the recruiter's bulk "Shortlist"
+  shows "Status updated to Reviewed" and the API the app uses returns Reviewed. (1) Seeded hospitals had no
+  address/phone (locked once verified), so the recruiter could not post; the seed fills them now. Raj OK'd the reseed
+  and an admin account (2026-12-09): reseeded, admin `admin@apronhanger.test` created (password in `.env.local`
+  STAGING_ADMIN_PASSWORD); admin sign-in works, the recruiter posted "Duty Medical Officer (staging check)" (201) and it
+  shows on the candidate website and the public API. (2) Website bug, same in production: the recruiter's bulk "Shortlist"
   on an "Applied" candidate gets a 400 (backend allows only Reviewed/Rejected from Applied); logged in
   docs/client/website-issues.md. Cloudflare token in `.env.local` (CLOUDFLARE_API_TOKEN, shared in chat as full admin:
   rotate to a Pages-only token). Raj: no staging reseeds while the client tests (ask first).
