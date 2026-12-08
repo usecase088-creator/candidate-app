@@ -48,6 +48,14 @@ describe('buildStagingEnv', () => {
     expect(buildStagingEnv(localEnv(), NEW_JWT).EXPO_PUSH_ENABLED).toBe('true');
   });
 
+  it('lets the staging web portals on Cloudflare Pages call it (the backend refuses unknown origins)', () => {
+    expect(buildStagingEnv(localEnv(), NEW_JWT)).toMatchObject({
+      ALLOWED_ORIGINS_CANDIDATE: 'https://apronhanger-staging-candidate.pages.dev',
+      ALLOWED_ORIGINS_RECRUITER: 'https://apronhanger-staging-recruiter.pages.dev',
+      ALLOWED_ORIGINS_ADMIN: 'https://apronhanger-staging-admin.pages.dev',
+    });
+  });
+
   it('is not NODE_ENV=production, because OTP test mode and its OTP limit switch themselves off there', () => {
     expect(buildStagingEnv(localEnv(), NEW_JWT).NODE_ENV).toBe('staging');
   });

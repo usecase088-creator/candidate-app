@@ -26,6 +26,13 @@ Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
   137 suites / 2,068 tests. Flows: Profile rows are reached by scrolling to Sign out first (Maestro never counts a row
   clipped by the tab bar as visible). To check once: on the Android login screen after a session expiry the password box
   showed dots with an empty email (the form starts empty; most likely Google autofill).
+  **Staging web portals (2026-12-08, Raj: client tests recruiter -> candidate in real time):** copies of the website's
+  candidate, recruiter and admin apps (`../job` f185fe0, built outside the repo in `C:\devh-staging-web` with
+  VITE_API_BASE = staging) on Cloudflare Pages: https://apronhanger-staging-candidate.pages.dev,
+  https://apronhanger-staging-recruiter.pages.dev, https://apronhanger-staging-admin.pages.dev . Staging must list them
+  in ALLOWED_ORIGINS_* (`buildStagingEnv`, `STAGING_WEB`): run `npm run staging:deploy` (Raj; blocked for the agent).
+  Cloudflare token in `.env.local` (CLOUDFLARE_API_TOKEN, shared in chat as full admin: rotate to a Pages-only token).
+  Raj: no staging reseeds while the client tests (ask first).
   **Latest preview APK `e310adf9` (2026-12-07, same code 8e32f64; Expo free builds expire after about two weeks):**
   https://expo.dev/artifacts/eas/sfU8Bs_nPZlSEfojbmEgIN_UQ3PwNLIW8XGktwNQkYs.apk . Staging checked the same day: /health
   ok with db ok, 4 jobs, demo sign-in works; the free Render plan sleeps, so the first request takes about 50 s.

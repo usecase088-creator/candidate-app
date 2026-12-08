@@ -12,6 +12,13 @@ export const STAGING = {
   region: 'singapore',
 };
 
+/** The staging copies of the website portals on Cloudflare Pages (Raj, 2026-12-08: client tests recruiter -> candidate). */
+export const STAGING_WEB = {
+  candidate: 'https://apronhanger-staging-candidate.pages.dev',
+  recruiter: 'https://apronhanger-staging-recruiter.pages.dev',
+  admin: 'https://apronhanger-staging-admin.pages.dev',
+};
+
 const MIN_SECRET_LENGTH = 32;
 
 /**
@@ -31,6 +38,10 @@ export function buildStagingEnv(local: Env, jwtSecret: string): Record<string, s
     NODE_VERSION: '24.19.0',
     // Backend PR 7: Expo push on every new in-app notification, off unless this is true. Staging tests it on the phone.
     EXPO_PUSH_ENABLED: 'true',
+    // The backend refuses browser calls from origins it does not list (CORS).
+    ALLOWED_ORIGINS_CANDIDATE: STAGING_WEB.candidate,
+    ALLOWED_ORIGINS_RECRUITER: STAGING_WEB.recruiter,
+    ALLOWED_ORIGINS_ADMIN: STAGING_WEB.admin,
   };
   return Object.fromEntries(Object.entries(env).filter(([, v]) => v !== ''));
 }
