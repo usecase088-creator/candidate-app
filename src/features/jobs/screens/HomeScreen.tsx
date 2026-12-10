@@ -1,26 +1,36 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 
+import { AppFooter } from '@/components/ui/AppFooter';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { GlassView } from '@/components/ui/GlassView';
 import { Icon } from '@/components/ui/Icon';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { ListRow } from '@/components/ui/ListRow';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Screen } from '@/components/ui/Screen';
-import { SearchField } from '@/components/ui/SearchField';
 import { useIsSignedIn } from '@/features/auth/sessionStore';
 import { goToSignIn, goToSignUp } from '@/features/auth/signInGate';
 import { AppText } from '@/components/ui/Text';
-import { colors, fontSizes, gradients, radius, shadows, spacing } from '@/theme/tokens';
+import { colors, fontSizes, glass, radius, shadows, spacing } from '@/theme/tokens';
 
 import { BuildProfileBanner } from '../components/BuildProfileBanner';
 import { CategoryChips } from '../components/CategoryChips';
+import { HeroSlider } from '../components/HeroSlider';
 import { JobList } from '../components/JobList';
 import { JobListSkeleton } from '../components/JobCardSkeleton';
 import { QueryStatus } from '../components/QueryStatus';
 import { RecommendedRail } from '../components/RecommendedRail';
+import { withAlpha } from '../components/withAlpha';
 import { useFilterStore } from '../filterStore';
 import { useJobs, useMatchProfile, useRecommended } from '../hooks/useJobsData';
 import { queryView } from '../hooks/queryView';
@@ -60,9 +70,9 @@ const QUICK_LINKS: QuickLink[] = [
 ];
 
 /**
- * Home (website "Opportunities"). D32: the headline is one compact line pair (R2: on a navy gradient band, with the
- * white search overlapping its bottom edge), the search field comes first, the three
- * destinations are a row of tiles, the recommended rail bleeds to the edges, and the jobs are rows (JobRow).
+ * Home (website "Opportunities"). D33 (UI-ROUND3.md): the website hero (photo slider under a white wash, live pill,
+ * navy headline with "curated" in brand blue, the white search card, slide dots), the three destinations as white
+ * tiles with depth, the recommended panel, then the jobs as separate website cards and the website footer.
  * Search text, city and filters live on the Search tab (same store, so they stay when switching tabs).
  */
 /** Above this font scale the three tiles become list rows (R3 a11y P2-7: "International" broke mid-word). */
@@ -72,6 +82,14 @@ export function HomeScreen() {
   const router = useRouter();
   const { fontScale } = useWindowDimensions();
   const linksAsRows = fontScale > TILES_MAX_FONT_SCALE;
+  // The hero photos change only while Home is on screen.
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
   const signedIn = useIsSignedIn();
   const openJob = useOpenJob();
   const jobsQuery = useJobs();
@@ -100,39 +118,52 @@ export function HomeScreen() {
 
   const header = (
     <View>
-      {/* R2 brand moment: the website's signup gradient behind the headline; the search overlaps its bottom edge. */}
-      <View testID="home.hero" style={styles.band}>
-        <LinearGradient
-          testID="home.hero.gradient"
-          colors={gradients.signup.colors}
-          locations={gradients.signup.locations}
-          // 135deg: top-left to bottom-right, as on the website.
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-        <AppText variant="title" color="primaryForeground" accessibilityRole="header">
-          Your next clinical role, curated for you.
+      <HeroSlider testID="home.hero" paused={!focused}>
+        <LivePill />
+        <AppText variant="display" color="primary" accessibilityRole="header" style={styles.headline}>
+          Your next clinical role, <Text style={styles.curated}>curated</Text> for you.
         </AppText>
-        {/* Found on the phone at 2.0: the subtitle doubled and the band ate the screen. Capped at 1.3. */}
+        {/* Found on the phone at 2.0: the subtitle doubled and the hero ate the screen. Capped at 1.3. */}
         <AppText
           testID="home.hero.subtitle"
-          variant="secondary"
-          color="primaryForegroundMuted"
+          variant="body"
+          color="mutedForeground"
           maxFontSizeMultiplier={1.3}
+          style={styles.subtitle}
         >
           Browse verified healthcare openings across India — salary disclosed, credentials checked.
         </AppText>
-      </View>
-      <View testID="home.searchWrap" style={styles.searchWrap}>
-        <SearchField
+        {/* Website search card: role line, city line, brand "Search roles". One button that opens Search. */}
+        <PressableScale
           testID="home.search"
-          elevated
+          accessibilityRole="search"
           accessibilityLabel="Search jobs by role, specialty or city"
-          placeholder="Role or specialty, city or state"
+          pressScale={0.98}
           onPress={() => router.navigate('/search')}
-        />
-      </View>
+          style={styles.searchCard}
+        >
+          <View style={styles.searchLine}>
+            <Icon name={BRIEFCASE} tintColor={colors.mutedForeground} size={SEARCH_ICON} />
+            <AppText color="placeholder" numberOfLines={1} maxFontSizeMultiplier={1.5} style={styles.flex}>
+              Role or specialty
+            </AppText>
+          </View>
+          <View style={styles.searchLine}>
+            <Icon name={PIN} tintColor={colors.mutedForeground} size={SEARCH_ICON} />
+            <AppText color="placeholder" numberOfLines={1} maxFontSizeMultiplier={1.5} style={styles.flex}>
+              City or state
+            </AppText>
+          </View>
+          <View style={styles.searchCtaWrap}>
+            <View testID="home.search.cta" style={styles.searchCta}>
+              <Icon name={MAGNIFIER} tintColor={colors.brandForeground} size={SEARCH_ICON} />
+              <AppText variant="button" weight="medium" color="brandForeground" numberOfLines={1}>
+                Search roles
+              </AppText>
+            </View>
+          </View>
+        </PressableScale>
+      </HeroSlider>
       {showBanner && (
         <View style={styles.banner}>
           {signedIn ? (
@@ -260,6 +291,7 @@ export function HomeScreen() {
         onOpen={openJob}
         header={header}
         footer={footer}
+        trailer={<AppFooter testID="home.footer" />}
         refreshing={jobsQuery.isRefetching}
         onRefresh={() =>
           void Promise.all([jobsQuery.refetch(), signedIn ? profileQuery.refetch() : undefined])
@@ -269,29 +301,97 @@ export function HomeScreen() {
   );
 }
 
-/** The search field overlaps the band's bottom edge by this much. */
-const OVERLAP = 22;
 const TILE_ICON = 22;
 const TILE_PAD_TOP = spacing['3'];
 const TILE_PAD_BOTTOM = spacing['2'];
-/** Fits the icon and two 13-pt label lines, so a wrapped "International Jobs" keeps the three tiles equal. */
+/** Fits the icon and two label lines, so a wrapped "International Jobs" keeps the three tiles equal. */
 const TILE_MIN_HEIGHT =
   TILE_PAD_TOP + TILE_ICON + spacing['1'] + 2 * fontSizes.sm.lineHeight + TILE_PAD_BOTTOM;
+const SEARCH_ICON = 18;
+/** Each search line is one 44-pt row, as on the website (py-3 around 14-pt text). */
+const MIN_LINE = 44;
+const PULSE_DOT = 8;
+const BRIEFCASE = { ios: 'briefcase', android: 'work', web: 'work' } as const;
+const PIN = { ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' } as const;
+const MAGNIFIER = { ios: 'magnifyingglass', android: 'search', web: 'search' } as const;
+
+/** Website badge: glass pill with a brand dot that pings (animate-ping); a still dot with Reduce Motion. */
+function LivePill() {
+  const reduceMotion = useReducedMotion();
+  const ping = useSharedValue(0);
+  useEffect(() => {
+    if (reduceMotion) return;
+    ping.set(withRepeat(withTiming(1, { duration: 1200, easing: Easing.out(Easing.cubic) }), -1, false));
+  }, [reduceMotion, ping]);
+  const ring = useAnimatedStyle(() => ({
+    opacity: 0.6 * (1 - ping.get()),
+    transform: [{ scale: 1 + ping.get() * 1.2 }],
+  }));
+  return (
+    <GlassView testID="home.hero.badge" style={styles.badge}>
+      <View style={styles.pulse} accessible={false}>
+        {reduceMotion ? null : <Animated.View style={[styles.pulseDot, styles.pulseRing, ring]} />}
+        <View style={styles.pulseDot} />
+      </View>
+      <AppText variant="caption" color="primary" numberOfLines={2} style={styles.shrink}>
+        Verified hospitals · Live openings
+      </AppText>
+    </GlassView>
+  );
+}
 
 const styles = StyleSheet.create({
-  // No fixed height: the band grows with the text (320 pt, font scale 2).
-  band: {
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
     gap: spacing['2'],
-    paddingHorizontal: spacing['4'],
-    paddingTop: spacing['5'],
-    paddingBottom: spacing['5'] + OVERLAP,
-    backgroundColor: colors.primary,
+    paddingHorizontal: spacing['3'],
+    paddingVertical: spacing['1'] + spacing['0.5'],
+    borderRadius: radius.full,
+    borderColor: withAlpha(colors.brand, 0.25),
+  },
+  pulse: { width: PULSE_DOT, height: PULSE_DOT },
+  pulseDot: { width: PULSE_DOT, height: PULSE_DOT, borderRadius: PULSE_DOT / 2, backgroundColor: colors.brand },
+  pulseRing: { position: 'absolute' },
+  shrink: { flexShrink: 1 },
+  headline: { marginTop: spacing['4'] },
+  curated: { color: colors.brand },
+  subtitle: { marginTop: spacing['3'], lineHeight: 22 },
+  // Website: rounded-2xl, white/95, white/80 border, shadow-pop.
+  searchCard: {
+    marginTop: spacing['5'],
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: glass.border,
+    backgroundColor: glass.fillSolid,
+    boxShadow: shadows.pop,
     overflow: 'hidden',
   },
-  searchWrap: { marginTop: -OVERLAP, paddingHorizontal: spacing['4'] },
-  hero: { paddingHorizontal: spacing['4'], paddingTop: spacing['3'] },
+  searchLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['3'],
+    minHeight: MIN_LINE,
+    paddingHorizontal: spacing['4'],
+    paddingVertical: spacing['3'],
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.separator,
+  },
+  searchCtaWrap: { padding: spacing['3'] },
+  searchCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing['2'],
+    minHeight: MIN_LINE,
+    borderRadius: radius.md,
+    backgroundColor: colors.brand,
+    boxShadow: shadows.soft,
+  },
+  hero: { paddingHorizontal: spacing['4'], paddingTop: spacing['2'] },
   banner: { paddingHorizontal: spacing['4'], paddingTop: spacing['3'] },
-  tiles: { flexDirection: 'row', gap: spacing['2'] },
+  tiles: { flexDirection: 'row', gap: spacing['3'] },
   tile: {
     flex: 1,
     minHeight: TILE_MIN_HEIGHT,
@@ -302,10 +402,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing['1'],
     paddingTop: TILE_PAD_TOP,
     paddingBottom: TILE_PAD_BOTTOM,
-    borderRadius: radius.md,
-    // R2: elevated white tiles; the tonal surface2 was invisible on the canvas.
+    // D33: the website card (white, 16 rounded, faint edge, card shadow).
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardEdge,
     backgroundColor: colors.surface,
-    boxShadow: shadows.soft,
+    boxShadow: shadows.card,
   },
   chips: { paddingHorizontal: spacing['4'], paddingTop: spacing['4'] },
   // Title, then the count under it: side by side they broke at 320 pt.
@@ -313,7 +415,7 @@ const styles = StyleSheet.create({
     gap: spacing['0.5'],
     paddingHorizontal: spacing['4'],
     paddingTop: spacing['5'],
-    paddingBottom: spacing['2'],
+    paddingBottom: spacing['3'],
   },
   flex: { flex: 1 },
 });

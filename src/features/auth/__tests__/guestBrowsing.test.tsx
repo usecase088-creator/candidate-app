@@ -230,7 +230,9 @@ describe('review findings (independent review, 2026-11-01)', () => {
     await screen.findByTestId('job.header');
     await act(async () => useSession.getState().signOut('expired'));
     expect(await screen.findByTestId('login.screen')).toBeOnTheScreen();
-    expect(screen.getByTestId('login.notice')).toHaveTextContent('Your session has expired. Please sign in again.');
+    expect(screen.getByTestId('login.notice')).toHaveTextContent(
+      'Your session has expired. Please sign in again.',
+    );
   });
 
   it('"Browse jobs without signing in" after signing out of Settings leaves one tabs screen, not two', async () => {

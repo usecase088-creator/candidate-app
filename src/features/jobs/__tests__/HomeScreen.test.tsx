@@ -11,7 +11,7 @@ import { API } from '@/test/msw/handlers';
 import { installJobsBackend, makeJob } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
-import { colors, shadows } from '@/theme/tokens';
+import { colors, radius, shadows } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -74,34 +74,53 @@ afterEach(() => {
   dimensions = undefined;
 });
 
-describe('Home: hero band and tiles (R2)', () => {
-  it('the headline and subtitle sit on a navy gradient band in white and 80% white', async () => {
+// D33 (UI-ROUND3.md, client #1): the website hero replaces the R2 navy band: the photo slider (HeroSlider.test covers
+// the timing), a glass "Verified hospitals · Live openings" pill, the navy headline with "curated" in brand blue, the
+// muted subtitle and the website's white search card (role, city, "Search roles"), which opens Search.
+describe('Home: hero slider and tiles (D33)', () => {
+  it('the website hero: photos, live pill, navy headline with "curated" in brand blue, muted subtitle', async () => {
     installJobsBackend({ jobs: [nurse] });
     await home();
     await screen.findByTestId('job.card.n1');
-    expect(screen.getByTestId('home.hero.gradient')).toBeOnTheScreen();
+    expect(screen.getByTestId('home.hero.slide.0', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.queryByTestId('home.hero.gradient')).toBeNull(); // the R2 navy band is gone
+    expect(screen.getByTestId('home.hero.badge')).toHaveTextContent('Verified hospitals · Live openings');
     const headline = screen.getByRole('header', { name: 'Your next clinical role, curated for you.' });
-    expect(flat(headline.props.style).color).toBe(colors.primaryForeground);
+    expect(flat(headline.props.style)).toMatchObject({ color: colors.primary, fontSize: 26 });
+    expect(flat(screen.getByText('curated').props.style).color).toBe(colors.brand);
     const subtitle = screen.getByText(
       'Browse verified healthcare openings across India — salary disclosed, credentials checked.',
     );
-    expect(flat(subtitle.props.style).color).toBe(colors.primaryForegroundMuted);
-    // No fixed heights on the band: it grows with the text (font scale 2).
+    expect(flat(subtitle.props.style).color).toBe(colors.mutedForeground);
+    // No fixed heights on the hero: it grows with the text (font scale 2).
     expect(flat(screen.getByTestId('home.hero').props.style).height).toBeUndefined();
+    expect(screen.getByTestId('home.hero.dots')).toBeOnTheScreen();
   });
 
-  it('the search is white with the soft shadow and overlaps the band by 22 pt', async () => {
+  it('the search is the website card: role and city lines and a brand "Search roles" bar, with depth', async () => {
     installJobsBackend({ jobs: [nurse] });
     await home();
     await screen.findByTestId('job.card.n1');
-    expect(flat(screen.getByTestId('home.search').props.style)).toMatchObject({
-      backgroundColor: colors.surface,
-      boxShadow: shadows.soft,
-    });
-    expect(flat(screen.getByTestId('home.searchWrap').props.style).marginTop).toBe(-22);
+    const search = screen.getByRole('search', { name: 'Search jobs by role, specialty or city' });
+    expect(search.props.testID).toBe('home.search');
+    expect(within(search).getByText('Role or specialty')).toBeOnTheScreen();
+    expect(within(search).getByText('City or state')).toBeOnTheScreen();
+    expect(within(search).getByText('Search roles')).toBeOnTheScreen();
+    expect(flat(search.props.style)).toMatchObject({ borderRadius: radius.card, boxShadow: shadows.pop });
+    expect(flat(screen.getByTestId('home.search.cta').props.style).backgroundColor).toBe(colors.brand);
   });
 
-  it('the three tiles are white with the soft shadow, the same min height, icons on top', async () => {
+  it('the footer closes the page (client #5)', async () => {
+    installJobsBackend({ jobs: [nurse] });
+    await home();
+    await screen.findByTestId('job.card.n1');
+    expect(screen.getByTestId('home.footer')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('home.footer')).getByText("Made for India's healthcare workforce."),
+    ).toBeOnTheScreen();
+  });
+
+  it('the three tiles are white cards with depth (D33: radius 16, card shadow), the same min height, icons on top', async () => {
     atFontScale(1);
     installJobsBackend({ jobs: [nurse] });
     await home();
@@ -112,11 +131,13 @@ describe('Home: hero band and tiles (R2)', () => {
     for (const t of tiles) {
       expect(t).toMatchObject({
         backgroundColor: colors.surface,
-        boxShadow: shadows.soft,
+        borderRadius: radius.card,
+        borderColor: colors.cardEdge,
+        boxShadow: shadows.card,
         justifyContent: 'flex-start',
       });
-      // Two 13/18 label lines + the 22-pt icon + padding.
-      expect(t.minHeight).toBeGreaterThanOrEqual(12 + 22 + 4 + 2 * 18 + 8);
+      // Two 12/16 label lines (D33) + the 22-pt icon + padding.
+      expect(t.minHeight).toBeGreaterThanOrEqual(12 + 22 + 4 + 2 * 16 + 8);
     }
     expect(new Set(tiles.map((t) => t.minHeight)).size).toBe(1);
     // The labels are capped together (found on the phone: one shrank while the others grew).
@@ -134,7 +155,7 @@ describe('Home: hero band and tiles (R2)', () => {
     expect(screen.getByTestId('home.link.intl.chevron')).toBeOnTheScreen();
   });
 
-  it('the hero subtitle grows at most 1.3x (at 2.0 the band ate the screen)', async () => {
+  it('the hero subtitle grows at most 1.3x (at 2.0 the hero ate the screen)', async () => {
     installJobsBackend({ jobs: [nurse] });
     await home();
     expect(await screen.findByTestId('home.hero.subtitle')).toHaveProp('maxFontSizeMultiplier', 1.3);
@@ -212,9 +233,9 @@ describe('Home: loaded', () => {
     expect(screen.getByTestId('home.count')).toHaveTextContent('Showing 3 of 3 verified roles');
   });
 
-  // D32 JobRow: the same facts as the website card, in one compact row (role first, one meta line, salary, match pill);
-  // the whole row is the button, so there is no "View Details" slab any more.
-  it('a row has the website fields: role, hospital, verified, specialty, type, experience, salary, posted, match', async () => {
+  // D33: the website job card again (client #3, #4): the same facts in the website layout; "View Details" is drawn
+  // inside the card button, the match is a ring.
+  it('a card has the website fields: role, hospital, verified, specialty, type, experience, salary, posted, match', async () => {
     installJobsBackend({ jobs: [nurse] });
     await home();
     const card = await screen.findByTestId('job.card.n1');
@@ -222,10 +243,12 @@ describe('Home: loaded', () => {
     expect(c.getByText('Seed City Hospital')).toBeOnTheScreen();
     expect(c.getByTestId('job.verified.n1')).toBeOnTheScreen();
     expect(c.getByText('Staff Nurse')).toBeOnTheScreen();
-    expect(c.getByText(/Full-time · 1–5 yrs$/)).toBeOnTheScreen();
+    expect(c.getByText('Full-time')).toBeOnTheScreen();
+    expect(c.getByText('1–5 yrs')).toBeOnTheScreen();
     expect(c.getByText('₹3–4.5 LPA')).toBeOnTheScreen();
-    expect(c.getByText(/· Today$/)).toBeOnTheScreen();
-    expect(c.getByText('82% match')).toBeOnTheScreen();
+    expect(c.getByText('Today')).toBeOnTheScreen();
+    expect(c.getByTestId('job.match.n1').props.accessibilityLabel).toBe('82% match');
+    expect(c.getByText('View Details')).toBeOnTheScreen();
     expect(c.getByRole('button', { name: /^Staff Nurse at Seed City Hospital/ })).toBeOnTheScreen();
   });
 

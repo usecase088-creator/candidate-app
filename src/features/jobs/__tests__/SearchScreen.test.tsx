@@ -8,7 +8,7 @@ import { API } from '@/test/msw/handlers';
 import { installJobsBackend, makeJob } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
-import { colors } from '@/theme/tokens';
+import { colors, fontSizes, radius, shadows } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -87,6 +87,19 @@ describe('Search: text and city (website: lower-case includes, live)', () => {
     await search();
     expect(screen.getByTestId('search.query').props.placeholder).toBe('Role or specialty');
     expect(screen.getByTestId('search.city').props.placeholder).toBe('City or state');
+  });
+
+  it('D33: the fields and the Filters button sit in one white website search card', async () => {
+    installJobsBackend({ jobs: [nurse] });
+    await search();
+    const card = screen.getByTestId('search.card');
+    expect(StyleSheet.flatten(card.props.style)).toMatchObject({
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      boxShadow: shadows.card,
+    });
+    for (const id of ['search.query', 'search.city', 'search.filters'])
+      expect(within(card).getByTestId(id)).toBeOnTheScreen();
   });
 
   it('typing filters the list as you type', async () => {
@@ -199,7 +212,7 @@ describe('Search: filter sheet', () => {
     expect(ids()).toEqual(['d1']);
   });
 
-  it('D32 R2 (issue 17): the website captions sit under the section headers as 13-pt muted lines', async () => {
+  it('D32 R2 (issue 17): the website captions sit under the section headers as small muted lines (D33: 12 pt)', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
     await search();
     await screen.findByTestId('job.card.n1');
@@ -217,7 +230,7 @@ describe('Search: filter sheet', () => {
       const caption = within(header).getByTestId(`filters.group.${key}.meta`);
       expect(caption).toHaveTextContent(text);
       expect(StyleSheet.flatten(caption.props.style)).toMatchObject({
-        fontSize: 13,
+        fontSize: fontSizes.sm.fontSize,
         color: colors.mutedForeground,
       });
     }

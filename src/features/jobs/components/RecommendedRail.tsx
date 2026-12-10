@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -26,16 +27,16 @@ type Props = {
 };
 
 /**
- * Website RecommendedRail. D32: no panel around it; a small brand "Matched to your profile" pill and the section
- * header, then borderless white cards that bleed to the screen edges, each with the logo, the match as an animated
- * ring, the role, the hospital with its seal right after the name, and one meta line. A single card takes the full
+ * Website RecommendedRail. D33: a rounded panel with a soft brand wash (website look), the "Matched to your profile"
+ * pill and the section header, then white cards with depth that scroll sideways, each with the logo, the match as an
+ * animated ring, the hospital with its seal right after the name, the role and one meta line. A single card takes the full
  * content width. The prompt's "Build my CV" button opens the profile form.
  */
 export function RecommendedRail({ jobs, showPrompt, onOpen }: Props) {
   const router = useRouter();
   const { width: windowWidth } = useWindowDimensions();
-  // One card alone would leave a third of the row empty: it takes the content width (16-pt margins) instead.
-  const cardWidth = jobs.length === 1 ? windowWidth - spacing['4'] * 2 : CARD_WIDTH;
+  // One card alone would leave a third of the row empty: it takes the panel width (16-pt margin + 16-pt padding) instead.
+  const cardWidth = jobs.length === 1 ? windowWidth - spacing['4'] * 4 : CARD_WIDTH;
   if (jobs.length === 0) {
     if (!showPrompt) return null;
     return (
@@ -61,6 +62,15 @@ export function RecommendedRail({ jobs, showPrompt, onOpen }: Props) {
 
   return (
     <View testID="recommended.rail" style={styles.section}>
+      {/* Website: a soft brand wash from the top-left corner to white. */}
+      <LinearGradient
+        testID="recommended.rail.wash"
+        colors={[colors.brandSoft, colors.surface]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.7, y: 1 }}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
       {/* Website order: the tag, then the heading (side by side they wrapped at 320 pt). */}
       <View style={styles.heading}>
         <Pill testID="recommended.tag" label="Matched to your profile" tone="brand" icon={SPARKLES} />
@@ -91,11 +101,8 @@ export function RecommendedRail({ jobs, showPrompt, onOpen }: Props) {
               />
               <MatchRing testID={`recommended.match.${j.id}`} value={j.matchPercent} size={36} />
             </View>
-            <AppText variant="rowTitle" numberOfLines={2}>
-              {j.role}
-            </AppText>
             <View style={styles.hospital}>
-              <AppText variant="secondary" numberOfLines={1} style={styles.shrink}>
+              <AppText variant="secondary" weight="semibold" numberOfLines={1} style={styles.shrink}>
                 {j.hospital}
               </AppText>
               {j.hospitalVerified ? (
@@ -107,6 +114,9 @@ export function RecommendedRail({ jobs, showPrompt, onOpen }: Props) {
                 />
               ) : null}
             </View>
+            <AppText variant="rowTitle" numberOfLines={2} style={styles.role}>
+              {j.role}
+            </AppText>
             <AppText variant="secondary" color="mutedForeground" numberOfLines={2} tabular>
               {j.city} · {formatLPA(j.salaryMin, j.salaryMax)}
             </AppText>
@@ -118,26 +128,42 @@ export function RecommendedRail({ jobs, showPrompt, onOpen }: Props) {
 }
 
 const styles = StyleSheet.create({
-  section: { paddingTop: spacing['5'] },
-  heading: {
-    gap: spacing['1'],
-    paddingHorizontal: spacing['4'],
+  // Website RecommendedRail panel: rounded, faint edge, soft brand wash, card shadow.
+  section: {
+    marginHorizontal: spacing['4'],
+    marginTop: spacing['5'],
+    paddingTop: spacing['4'],
     paddingBottom: spacing['2'],
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardEdge,
+    backgroundColor: colors.surface,
+    boxShadow: shadows.card,
+    overflow: 'hidden',
+  },
+  heading: {
+    gap: spacing['2'],
+    paddingHorizontal: spacing['4'],
+    paddingBottom: spacing['1'],
   },
   shrink: { flexShrink: 1 },
-  row: { gap: spacing['3'], paddingHorizontal: spacing['4'], paddingVertical: spacing['2'] },
+  // Vertical room so the card shadows are not clipped by the scroll view.
+  row: { gap: spacing['3'], paddingHorizontal: spacing['4'], paddingTop: spacing['3'], paddingBottom: spacing['4'] },
   card: {
     gap: spacing['1'],
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing['3'],
-    boxShadow: shadows.soft,
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardEdge,
+    padding: spacing['4'],
+    boxShadow: shadows.card,
   },
+  role: { marginTop: spacing['1'] },
   cardTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing['2'],
+    marginBottom: spacing['3'],
   },
   hospital: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
   prompt: {

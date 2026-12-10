@@ -61,19 +61,33 @@ describe('Profile tab', () => {
     );
   });
 
-  it('D32 R2 (issue 13): the strength card is the app card: white, radius 12, soft shadow, no hairline border', async () => {
-    installJobsBackend({ me: applicantMe });
+  // Was D32 R2 (radius 12, soft shadow, no border). D33: the website card (radius 16, faint edge, card shadow).
+  it('D33: the strength card, the section cards and the stat tiles are website cards', async () => {
+    installJobsBackend({ me: richMe });
     await openProfile();
-    const style = StyleSheet.flatten(screen.getByTestId('profile.strength').props.style);
-    expect(style).toMatchObject({
+    const card = {
       backgroundColor: colors.surface,
-      borderRadius: radius.md,
-      boxShadow: shadows.soft,
-    });
-    expect(style.borderWidth ?? 0).toBe(0);
+      borderRadius: radius.card,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.cardEdge,
+      boxShadow: shadows.card,
+    };
+    expect(StyleSheet.flatten(screen.getByTestId('profile.strength').props.style)).toMatchObject(card);
+    expect(StyleSheet.flatten(screen.getByTestId('profile.section.about.card').props.style)).toMatchObject(
+      card,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('profile.stat.experience').props.style)).toMatchObject(card);
   });
 
-  it("the website strength checklist: all eight items, done or not, and the website's \"x of y complete\"", async () => {
+  it('D33: stat labels are the website eyebrow (uppercase, tracked, muted)', async () => {
+    installJobsBackend({ me: richMe });
+    await openProfile();
+    const label = StyleSheet.flatten(screen.getByTestId('profile.stat.experience.label').props.style);
+    expect(label).toMatchObject({ textTransform: 'uppercase', color: colors.mutedForeground });
+    expect(label.letterSpacing).toBeGreaterThan(0);
+  });
+
+  it('the website strength checklist: all eight items, done or not, and the website\'s "x of y complete"', async () => {
     installJobsBackend({ me: applicantMe });
     await openProfile();
     expect(screen.getByTestId('profile.strength.subtitle')).toHaveTextContent('3 of 8 complete');

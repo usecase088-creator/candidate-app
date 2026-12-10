@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
-import { colors, radius } from '@/theme/tokens';
+import { colors, fontSizes, radius } from '@/theme/tokens';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { Chip } from '../Chip';
@@ -29,11 +29,10 @@ describe('Chip (D32)', () => {
     expect(style.borderWidth ?? 0).toBe(0);
   });
 
-  it('labels in the secondary ramp (13/18) at medium weight, foreground when idle', async () => {
+  it('labels in the D33 secondary ramp (12/16) at medium weight, foreground when idle', async () => {
     await renderWithProviders(<Chip testID="c" label="Nursing" selected={false} onPress={() => {}} />);
     expect(flat(screen.getByTestId('c.label').props.style)).toMatchObject({
-      fontSize: 13,
-      lineHeight: 18,
+      ...fontSizes.sm,
       fontFamily: 'Inter_500Medium',
       color: colors.foreground,
     });

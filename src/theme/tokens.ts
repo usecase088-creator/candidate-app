@@ -62,12 +62,14 @@ export const colors = {
   /** D32: "done" status (the website already uses emerald for application statuses; its blue --success stays on the web). */
   successSoft: '#E6F8F1',
   successText: '#047857',
+  /** D33: the faint edge the website draws around white cards. */
+  cardEdge: 'rgba(15,23,42,0.06)',
 } as const;
 
 export type ColorToken = keyof typeof colors;
 
 /** D32: one radius family. sm = small controls, md = buttons / inputs / cards / panels, lg = sheets, full = pills and avatars. */
-export const radius = { sm: 8, md: 12, lg: 20, full: 9999 } as const;
+export const radius = { sm: 8, md: 12, card: 16, lg: 20, full: 9999 } as const;
 
 /** 4-point scale (Tailwind units: 1 = 4 px). */
 export const spacing = {
@@ -94,18 +96,18 @@ export const fonts = {
 
 export type FontWeight = keyof typeof fonts;
 
-/** D32 type ramp (docs/design/UI-REDESIGN.md section 2). Few sizes; weight and colour carry the hierarchy. */
+/** D33 type ramp: the candidate website's sizes on a phone (UI-REDESIGN.md section 2b). Weight and colour carry the hierarchy. */
 export const fontSizes = {
   /** Only for text inside a 36-pt ring (MatchRing small); never for reading text. */
   '2xs': { fontSize: 11, lineHeight: 13 },
-  xs: { fontSize: 12, lineHeight: 16 },
-  sm: { fontSize: 13, lineHeight: 18 },
-  md: { fontSize: 14, lineHeight: 20 },
-  base: { fontSize: 15, lineHeight: 20 },
-  lg: { fontSize: 16, lineHeight: 22 },
+  xs: { fontSize: 11, lineHeight: 14 },
+  sm: { fontSize: 12, lineHeight: 16 },
+  md: { fontSize: 13, lineHeight: 18 },
+  base: { fontSize: 14, lineHeight: 20 },
+  lg: { fontSize: 15, lineHeight: 20 },
   xl: { fontSize: 17, lineHeight: 22 },
-  '2xl': { fontSize: 22, lineHeight: 28 },
-  '3xl': { fontSize: 28, lineHeight: 34 },
+  '2xl': { fontSize: 20, lineHeight: 26 },
+  '3xl': { fontSize: 26, lineHeight: 32 },
 } as const;
 
 /** Large titles use tight tracking (website: -0.02em on h1-h4; Inter needs it from 20 pt up). */
@@ -136,11 +138,30 @@ export const shadows = {
   soft: '0 1px 3px rgba(15,23,42,0.06), 0 2px 6px rgba(15,23,42,0.07)',
   card: '0 1px 3px rgba(15,23,42,0.06), 0 10px 28px -10px rgba(15,23,42,0.12)',
   pop: '0 10px 40px -10px rgba(11,30,63,0.18)',
+  /** D33: bottom action bars lift off the scrolling content (shadow cast upwards). */
+  bar: '0 -6px 20px -8px rgba(15,23,42,0.14)',
+} as const;
+
+/** D33 glass (website bg-white/80 + backdrop-blur over photos and gradients). iOS adds a real blur under `fill`. */
+export const glass = {
+  fill: 'rgba(255,255,255,0.78)',
+  /** Stronger fill where Android has no blur behind it. */
+  fillSolid: 'rgba(255,255,255,0.9)',
+  border: 'rgba(255,255,255,0.7)',
+  /** Glass on navy (dark bands, the CV header). */
+  darkFill: 'rgba(247,251,253,0.12)',
+  darkBorder: 'rgba(247,251,253,0.18)',
 } as const;
 
 /** D16. Website: 135deg linear gradient. */
 export const gradients = {
   signup: { colors: ['#0D1936', '#1D54C1', '#203378', '#0D1936'], locations: [0, 0.45, 0.8, 1] },
+  /** D33: website gov-jobs.tsx hero band (135deg). */
+  gov: { colors: ['#0F172A', '#1C3A2E', '#14532D'], locations: [0, 0.5, 1] },
+  /** D33: website foreign-jobs.tsx hero band (135deg). */
+  intl: { colors: ['#0F172A', '#1E1B4B', '#3B0764'], locations: [0, 0.4, 1] },
+  /** D33 #7: the website CV header (CvDocument: oklch(0.19 0.045 265) -> oklch(0.29 0.07 260) 55% -> oklch(0.55 0.18 262)). */
+  cv: { colors: ['#0A1328', '#152B4E', '#326AD9'], locations: [0, 0.55, 1] },
 } as const;
 
 /** Smallest comfortable touch target (Android 48 dp, iOS 44 pt). */

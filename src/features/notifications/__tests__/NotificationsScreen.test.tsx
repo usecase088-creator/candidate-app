@@ -1,12 +1,14 @@
 import { useFonts } from 'expo-font';
 import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { http, HttpResponse } from 'msw';
+import { StyleSheet } from 'react-native';
 
 import { applicantMe } from '@/test/fixtures/applications';
 import { API } from '@/test/msw/handlers';
 import { installJobsBackend } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
+import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -150,5 +152,24 @@ describe('Notifications', () => {
     await startSignedIn('/profile', 'profile.screen');
     await fireEvent.press(await screen.findByTestId('topbar.notifications'));
     expect(await screen.findByTestId('notifications.screen')).toBeOnTheScreen();
+  });
+});
+
+describe('D33 look', () => {
+  it('each notification is its own website card, 12 apart, with no hairlines between them', async () => {
+    setup([n({ id: 'a' }), n({ id: 'b', read: true })]);
+    await open();
+    const row = await screen.findByTestId('notifications.item.a');
+    expect(StyleSheet.flatten(row.props.style)).toMatchObject({
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      borderColor: colors.cardEdge,
+      boxShadow: shadows.card,
+      marginHorizontal: spacing['4'],
+      marginBottom: spacing['3'],
+    });
+    expect(
+      screen.queryAllByTestId(/^notifications\.separator/, { includeHiddenElements: true }),
+    ).toHaveLength(0);
   });
 });

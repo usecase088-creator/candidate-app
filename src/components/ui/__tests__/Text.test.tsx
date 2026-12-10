@@ -7,21 +7,22 @@ import { AppText, type TextVariant } from '../Text';
 
 const flat = (s: unknown) => StyleSheet.flatten(s as never) ?? {};
 
-// D32 type ramp: few sizes, weight and colour carry the hierarchy, and every variant caps how far it grows with the
-// phone's font size (the client saw "fonts very big in places" on Android).
+// D33 type ramp: the candidate website's own sizes on a phone (measured 2026-12-09 at 412 px: job title 14/600,
+// hospital and meta 12, pills 11, body 14, section titles 18, page titles 20-24, hero 25.6). The client found the
+// D32 ramp (platform-guide sizes, 1-2 pt larger) "too large, not minimal like the website". Caps unchanged.
 const RAMP: Record<TextVariant, { fontSize: number; lineHeight: number; fontFamily: string; cap: number }> = {
-  display: { fontSize: 28, lineHeight: 34, fontFamily: fonts.bold, cap: 1.4 },
-  title: { fontSize: 22, lineHeight: 28, fontFamily: fonts.semibold, cap: 1.4 },
+  display: { fontSize: 26, lineHeight: 32, fontFamily: fonts.semibold, cap: 1.4 },
+  title: { fontSize: 20, lineHeight: 26, fontFamily: fonts.semibold, cap: 1.4 },
   heading: { fontSize: 17, lineHeight: 22, fontFamily: fonts.semibold, cap: 1.5 },
-  rowTitle: { fontSize: 16, lineHeight: 22, fontFamily: fonts.semibold, cap: 1.5 },
-  body: { fontSize: 15, lineHeight: 20, fontFamily: fonts.regular, cap: 2 },
-  secondary: { fontSize: 13, lineHeight: 18, fontFamily: fonts.regular, cap: 2 },
-  label: { fontSize: 14, lineHeight: 20, fontFamily: fonts.medium, cap: 1.3 },
-  caption: { fontSize: 12, lineHeight: 16, fontFamily: fonts.medium, cap: 1.3 },
-  button: { fontSize: 15, lineHeight: 20, fontFamily: fonts.semibold, cap: 1.3 },
+  rowTitle: { fontSize: 14, lineHeight: 20, fontFamily: fonts.semibold, cap: 1.5 },
+  body: { fontSize: 14, lineHeight: 20, fontFamily: fonts.regular, cap: 2 },
+  secondary: { fontSize: 12, lineHeight: 16, fontFamily: fonts.regular, cap: 2 },
+  label: { fontSize: 13, lineHeight: 18, fontFamily: fonts.medium, cap: 1.3 },
+  caption: { fontSize: 11, lineHeight: 14, fontFamily: fonts.medium, cap: 1.3 },
+  button: { fontSize: 14, lineHeight: 20, fontFamily: fonts.semibold, cap: 1.3 },
 };
 
-describe('AppText ramp (D32)', () => {
+describe('AppText ramp (D33, website parity)', () => {
   it.each(Object.entries(RAMP))('%s has its size, weight and font-scale cap', async (variant, want) => {
     await renderWithProviders(
       <AppText testID="t" variant={variant as TextVariant}>
@@ -40,7 +41,7 @@ describe('AppText ramp (D32)', () => {
 
   it('defaults to body', async () => {
     await renderWithProviders(<AppText testID="t">x</AppText>);
-    expect(flat(screen.getByTestId('t').props.style)).toMatchObject({ fontSize: 15, lineHeight: 20 });
+    expect(flat(screen.getByTestId('t').props.style)).toMatchObject({ fontSize: 14, lineHeight: 20 });
   });
 
   it('tightens the tracking of display and title only', async () => {

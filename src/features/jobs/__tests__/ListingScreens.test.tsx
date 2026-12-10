@@ -5,7 +5,7 @@ import * as Network from 'expo-network';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as WebBrowser from 'expo-web-browser';
 import { delay, http, HttpResponse } from 'msw';
-import { StyleSheet } from 'react-native';
+import { processColor, StyleSheet } from 'react-native';
 
 import { appRoutes } from '@/test/appRoutes';
 import { govJob, intlJob } from '@/test/fixtures/jobs';
@@ -13,7 +13,7 @@ import { API } from '@/test/msw/handlers';
 import { installJobsBackend } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
-import { colors } from '@/theme/tokens';
+import { colors, fontSizes, gradients, radius, shadows } from '@/theme/tokens';
 
 import { formatDate } from '../logic/deadline';
 
@@ -114,6 +114,35 @@ describe('Government jobs', () => {
     );
   });
 
+  it('D33: the website hero band (green gradient) holds the subtitle and the stats; rows are separate cards', async () => {
+    installJobsBackend({ gov: [aiims, upsc] });
+    await gov();
+    await screen.findByTestId('gov.card.g1');
+    const hero = screen.getByTestId('gov.hero');
+    expect(hero).toHaveProp(
+      'colors',
+      gradients.gov.colors.map((c) => processColor(c)),
+    );
+    expect(
+      within(hero).getByText('Latest notifications — AIIMS, UPSC, State PSC, and more.'),
+    ).toBeOnTheScreen();
+    expect(within(hero).getByTestId('gov.stats')).toBeOnTheScreen();
+    expect(StyleSheet.flatten(within(hero).getByTestId('gov.stat.total').props.style)).toMatchObject({
+      color: colors.primaryForeground,
+    });
+    expect(StyleSheet.flatten(screen.getByTestId('gov.card.g1').props.style)).toMatchObject({
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      borderColor: colors.cardEdge,
+      boxShadow: shadows.card,
+      marginHorizontal: 16,
+      marginBottom: 12,
+    });
+    expect(
+      StyleSheet.flatten(screen.getByTestId('gov.card.g1').props.style).borderBottomColor,
+    ).toBeUndefined();
+  });
+
   it('a row shows authority, name, deadline and the "View / Apply" link button', async () => {
     installJobsBackend({ gov: [aiims] });
     await gov();
@@ -197,7 +226,8 @@ describe('Government jobs', () => {
     // The whole sentence stays in the tree (store rule); only the drawn lines are capped.
     expect(text).toHaveTextContent(/always apply through the official website of the authority/);
     expect(text).toHaveProp('numberOfLines', 2);
-    expect(StyleSheet.flatten(text.props.style)).toMatchObject({ fontSize: 13 });
+    // D33 secondary ramp (was 13 under D32).
+    expect(StyleSheet.flatten(text.props.style)).toMatchObject({ fontSize: fontSizes.sm.fontSize });
     expect(screen.getByTestId('gov.disclaimer.icon')).toBeOnTheScreen();
     expect(screen.getByTestId('gov.disclaimer.toggle')).toHaveTextContent('More');
     await fireEvent.press(screen.getByTestId('gov.disclaimer.toggle'));
@@ -308,6 +338,23 @@ describe('International jobs', () => {
     }
     expect(screen.getByText('🌍 All')).toBeOnTheScreen();
     expect(within(screen.getByTestId('intl.country.UAE')).getByText('🇦🇪 UAE')).toBeOnTheScreen();
+  });
+
+  it('D33: the website hero band (indigo gradient) holds the subtitle and the stats; rows are separate cards', async () => {
+    installJobsBackend({ intl: [uk, uae] });
+    await intl();
+    await screen.findByTestId('intl.card.i1');
+    const hero = screen.getByTestId('intl.hero');
+    expect(hero).toHaveProp(
+      'colors',
+      gradients.intl.colors.map((c) => processColor(c)),
+    );
+    expect(within(hero).getByTestId('intl.stats')).toBeOnTheScreen();
+    expect(StyleSheet.flatten(screen.getByTestId('intl.card.i1').props.style)).toMatchObject({
+      borderRadius: radius.card,
+      boxShadow: shadows.card,
+      marginBottom: 12,
+    });
   });
 
   it('a row shows every website column value', async () => {

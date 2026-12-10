@@ -97,7 +97,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       bundleIdentifier: bundleId,
       // Only standard HTTPS/TLS: exempt from US export rules, so App Store Connect asks no encryption questions.
       infoPlist: { ITSAppUsesNonExemptEncryption: false },
-      icon: './assets/expo.icon',
+      // R3 #10: the ApronHanger crest on the page colour (no transparency, as Apple requires).
+      icon: './assets/images/icon.png',
       // Apple required-reason APIs (docs/store/STORE-RULES.md, "Privacy manifests"). The Expo and Sentry packages ship
       // their own PrivacyInfo files, but Expo warns Apple does not always read manifests from static pods, so the app
       // declares the app-functionality reasons itself: user defaults (CA92.1), file timestamps (C617.1), system boot
@@ -149,7 +150,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           }
         : {}),
       adaptiveIcon: {
-        backgroundColor: '#E1F0FF', // tokens.brandSoft (D32)
+        // R3 #10: the ApronHanger crest inside the 66% safe zone, on the website page colour (tokens.background).
+        backgroundColor: '#F7FBFD',
         foregroundImage: './assets/images/android-icon-foreground.png',
         backgroundImage: './assets/images/android-icon-background.png',
         monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -225,8 +227,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'expo-splash-screen',
         {
           backgroundColor: '#0D172F', // tokens.navy (D32)
+          // R3 #10: the ApronHanger crest (484x650 px, 3:4); 120 dp wide keeps it at least 3x on every phone.
           image: './assets/images/splash-icon.png',
-          imageWidth: 76,
+          imageWidth: 120,
         },
       ],
     ],

@@ -10,8 +10,22 @@ export type CvItem = {
   /** Key procedures of a job: the website draws them as dark chips after the details. */
   keyChips?: string[];
 };
+export type CvSectionKind =
+  | 'experience'
+  | 'publications'
+  | 'procedures'
+  | 'highlights'
+  | 'registration'
+  | 'education'
+  | 'skills'
+  | 'certifications'
+  | 'systems'
+  | 'languages'
+  | 'availability';
 export type CvSection = {
   title: string;
+  /** What the section holds: the screen and the PDF lay it out by this, not by its (website) title. */
+  kind: CvSectionKind;
   items: CvItem[];
   /** Website layout: the wide main column or the sidebar. */
   column: 'main' | 'side';
@@ -20,11 +34,14 @@ export type CvSection = {
   /** Small lines under the items (Scholar, ORCID). */
   notes?: string[];
 };
+export type CvContactKind = 'email' | 'phone' | 'location';
 export type Cv = {
   name: string;
   titleLine: string;
   summary: string;
   contact: string[];
+  /** The same lines with what they are, for their icon (website: Mail, Phone, MapPin). */
+  contactLines: [CvContactKind, string][];
   /** The box on the right of the website header. */
   credentials: [string, string][];
   metrics: [string, string][];
@@ -127,6 +144,7 @@ export function buildCv(profile: Row): Cv {
   if (experience.length > 0) {
     sections.push({
       title: 'Clinical Experience',
+      kind: 'experience',
       column: 'main',
       items: experience.map((e) => ({
         heading: text(e.role),
@@ -145,6 +163,7 @@ export function buildCv(profile: Row): Cv {
     ].filter((x): x is string => Boolean(x));
     sections.push({
       title: 'Publications & Citations',
+      kind: 'publications',
       column: 'main',
       stats: [
         ['Total citations', citations || '0'],
@@ -163,6 +182,7 @@ export function buildCv(profile: Row): Cv {
   if (procedures.length > 0) {
     sections.push({
       title: 'Procedure Exposure',
+      kind: 'procedures',
       column: 'main',
       items: procedures.map((x) => ({ heading: text(x.name), tag: text(x.count) })),
     });
@@ -170,6 +190,7 @@ export function buildCv(profile: Row): Cv {
   if (highlights.length > 0) {
     sections.push({
       title: 'Audit, Teaching & Leadership',
+      kind: 'highlights',
       column: 'main',
       items: highlights.map((h) => ({
         heading: text(h.title),
@@ -182,6 +203,7 @@ export function buildCv(profile: Row): Cv {
   if (p.verified || text(p.registrationNumber) || text(p.registrationCouncil)) {
     sections.push({
       title: 'Registration',
+      kind: 'registration',
       column: 'side',
       items: (
         [
@@ -200,6 +222,7 @@ export function buildCv(profile: Row): Cv {
   if (qualifications.length > 0) {
     sections.push({
       title: 'Education',
+      kind: 'education',
       column: 'side',
       items: qualifications.map((q) => ({
         heading: text(q.degree),
@@ -209,24 +232,29 @@ export function buildCv(profile: Row): Cv {
     });
   }
   if (clinicalSkills.length > 0) {
-    sections.push({ title: 'Clinical Skills', column: 'side', items: [{ heading: '', chips: clinicalSkills }] });
+    sections.push({ title: 'Clinical Skills',
+      kind: 'skills', column: 'side', items: [{ heading: '', chips: clinicalSkills }] });
   }
   if (certifications.length > 0) {
     sections.push({
       title: 'Certifications',
+      kind: 'certifications',
       column: 'side',
       items: certifications.map((c) => ({ heading: text(c.name), sub: text(c.issuer), tag: text(c.year) })),
     });
   }
   if (technicalSkills.length > 0) {
-    sections.push({ title: 'Systems', column: 'side', items: [{ heading: '', chips: technicalSkills }] });
+    sections.push({ title: 'Systems',
+      kind: 'systems', column: 'side', items: [{ heading: '', chips: technicalSkills }] });
   }
   if (languages.length > 0) {
-    sections.push({ title: 'Languages', column: 'side', items: [{ heading: '', chips: languages }] });
+    sections.push({ title: 'Languages',
+      kind: 'languages', column: 'side', items: [{ heading: '', chips: languages }] });
   }
   const preferred = strings(p.preferredRoleTypes);
   sections.push({
     title: 'Availability',
+      kind: 'availability',
     column: 'side',
     // Website order: the availability, the expected salary, then the preferred role types.
     items: [
@@ -236,11 +264,20 @@ export function buildCv(profile: Row): Cv {
     ].filter((i) => i.heading || i.chips),
   });
 
+  const contactLines = (
+    [
+      ['email', text(p.email)],
+      ['phone', text(p.phone)],
+      ['location', text(p.state) || text(p.city)],
+    ] as [CvContactKind, string][]
+  ).filter(([, v]) => v);
+
   return {
     name: text(p.name),
     titleLine: join([p.grade, text(p.specialty) || text(p.role)], ' · ') || text(p.headline),
     summary: text(p.summary),
-    contact: [text(p.email), text(p.phone), text(p.state) || text(p.city)].filter(Boolean),
+    contact: contactLines.map(([, v]) => v),
+    contactLines,
     credentials: (
       [
         ['Registration', text(p.registrationNumber)],

@@ -1,3 +1,5 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import { type SymbolViewProps } from 'expo-symbols';
 import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
@@ -5,7 +7,7 @@ import { Pill, type PillTone } from '@/components/ui/Pill';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AppText } from '@/components/ui/Text';
-import { colors, ICON_BUTTON, radius, spacing, touchSlop } from '@/theme/tokens';
+import { colors, glass, gradients, ICON_BUTTON, radius, shadows, spacing, touchSlop } from '@/theme/tokens';
 
 import { type DeadlineInfo } from '../../logic/deadline';
 
@@ -23,42 +25,75 @@ const EXTERNAL_ICON = 22;
 export type ListingStat = { id: string; label: string; value: number };
 
 /**
- * D32 stats strip (replaces the navy hero of the gov and international screens): three cells, 22/600 tabular number
- * over a 12-pt muted label, tonal fill, 64 pt. testIDs: `{testID}.stats`, `{testID}.stat.{id}`.
+ * D33 hero band (website gov-jobs.tsx / foreign-jobs.tsx): the page gradient, a dark-glass icon tile beside the
+ * subtitle, and the stats (white 20/600 tabular numbers over muted captions) under a faint rule. The native stack
+ * header keeps the title. testIDs: `{testID}.hero`, `{testID}.stats`, `{testID}.stat.{id}`.
  */
-export function StatsStrip({ testID, stats }: { testID: string; stats: readonly ListingStat[] }) {
+export function ListingHero({
+  testID,
+  tone,
+  icon,
+  subtitle,
+  stats,
+}: {
+  testID: string;
+  tone: 'gov' | 'intl';
+  icon: SymbolViewProps['name'];
+  subtitle: string;
+  stats: readonly ListingStat[] | null;
+}) {
+  const g = gradients[tone];
   return (
-    <View testID={`${testID}.stats`} style={styles.strip}>
-      {stats.map((s) => (
-        <View
-          key={s.id}
-          accessible
-          accessibilityLabel={`${s.value} ${s.label}`}
-          accessibilityRole="text"
-          style={styles.cell}
-        >
-          <AppText
-            testID={`${testID}.stat.${s.id}`}
-            variant="title"
-            accessibilityRole="text"
-            tabular
-            numberOfLines={1}
-          >
-            {String(s.value)}
-          </AppText>
-          {/* Capped at 1.15: at font scale 2 "Open-ended" / "With Sponsorship" broke mid-word in a third of 320 pt. */}
-          <AppText
-            variant="caption"
-            color="mutedForeground"
-            numberOfLines={2}
-            align="center"
-            maxFontSizeMultiplier={1.15}
-          >
-            {s.label}
-          </AppText>
+    <LinearGradient
+      testID={`${testID}.hero`}
+      colors={g.colors}
+      locations={g.locations}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={styles.hero}
+    >
+      <View style={styles.heroTop}>
+        <View style={styles.heroTile}>
+          <Icon name={icon} size={24} tintColor={colors.primaryForeground} />
         </View>
-      ))}
-    </View>
+        <AppText variant="body" color="primaryForegroundMuted" style={styles.heroSubtitle}>
+          {subtitle}
+        </AppText>
+      </View>
+      {stats ? (
+        <View testID={`${testID}.stats`} style={styles.strip}>
+          {stats.map((s) => (
+            <View
+              key={s.id}
+              accessible
+              accessibilityLabel={`${s.value} ${s.label}`}
+              accessibilityRole="text"
+              style={styles.cell}
+            >
+              <AppText
+                testID={`${testID}.stat.${s.id}`}
+                variant="title"
+                color="primaryForeground"
+                accessibilityRole="text"
+                tabular
+                numberOfLines={1}
+              >
+                {String(s.value)}
+              </AppText>
+              {/* Capped at 1.15: at font scale 2 "Open-ended" / "With Sponsorship" broke mid-word in a third of 320 pt. */}
+              <AppText
+                variant="caption"
+                color="primaryForegroundMuted"
+                numberOfLines={2}
+                maxFontSizeMultiplier={1.15}
+              >
+                {s.label}
+              </AppText>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </LinearGradient>
   );
 }
 
@@ -167,34 +202,55 @@ export function ListingFooter({
   );
 }
 
-/** Shared row frame for the gov and international rows: 16-pt inset, hairline separator, trailing link button. */
+/** D33: each gov / international listing is its own website card (white, radius 16, faint edge, soft shadow, 12 apart). */
 export const listingRowStyles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing['2'],
     minHeight: 64,
+    marginHorizontal: spacing['4'],
+    marginBottom: spacing['3'],
     paddingLeft: spacing['4'],
     paddingRight: spacing['1'],
     paddingVertical: spacing['3'],
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.separator,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardEdge,
+    boxShadow: shadows.card,
   },
   text: { flex: 1, gap: spacing['1'] },
   pills: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing['2'], marginTop: 2 },
 });
 
 const styles = StyleSheet.create({
+  hero: {
+    paddingHorizontal: spacing['4'],
+    paddingTop: spacing['5'],
+    paddingBottom: spacing['5'],
+    gap: spacing['4'],
+  },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: spacing['3'] },
+  heroTile: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: glass.darkFill,
+    borderWidth: 1,
+    borderColor: glass.darkBorder,
+  },
+  heroSubtitle: { flex: 1 },
   strip: {
     flexDirection: 'row',
-    minHeight: 64,
-    backgroundColor: colors.surface2,
-    borderRadius: radius.md,
-    paddingVertical: spacing['2'],
-    paddingHorizontal: spacing['2'],
+    gap: spacing['4'],
+    paddingTop: spacing['4'],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: glass.darkBorder,
   },
-  cell: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: spacing['1'] },
+  cell: { flex: 1, gap: 2 },
   deadline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing['2'] },
   link: {
     width: ICON_BUTTON,
@@ -207,10 +263,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing['3'],
+    marginHorizontal: spacing['4'],
+    marginBottom: spacing['3'],
     paddingVertical: spacing['3'],
     paddingHorizontal: spacing['4'],
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.separator,
+    backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardEdge,
   },
   skeletonLines: { flex: 1, gap: spacing['2'] },
   skeletonPills: { flexDirection: 'row', gap: spacing['2'] },

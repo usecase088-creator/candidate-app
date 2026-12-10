@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { colors, fonts, MIN_TOUCH } from '@/theme/tokens';
+import { colors, fonts, fontSizes, MIN_TOUCH } from '@/theme/tokens';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { Button } from '../Button';
@@ -14,7 +14,8 @@ describe('AppText', () => {
     expect(flat(screen.getByTestId('t').props.style)).toMatchObject({
       fontFamily: fonts.regular,
       color: colors.foreground,
-      fontSize: 15,
+      // D33 body (was 15 under D32).
+      fontSize: fontSizes.base.fontSize,
     });
   });
 
@@ -27,7 +28,8 @@ describe('AppText', () => {
     expect(flat(screen.getByTestId('t').props.style)).toMatchObject({
       fontFamily: fonts.bold,
       color: colors.mutedForeground,
-      fontSize: 12,
+      // D33 caption (was 12 under D32).
+      fontSize: fontSizes.xs.fontSize,
     });
   });
 

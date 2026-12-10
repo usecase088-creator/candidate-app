@@ -2,7 +2,7 @@
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { http, HttpResponse } from 'msw';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import { api } from '@/api/client';
 import { secureStorage } from '@/lib/secureStorage';
@@ -13,9 +13,13 @@ import {
   askPushAfterApply,
   disablePush,
   enablePush,
+  markPushPrimerShown,
   PUSH_ASKED_KEY,
+  PUSH_PRIMER_KEY,
   PUSH_TOKEN_KEY,
   pushPermission,
+  setupPushChannel,
+  shouldShowPushPrimer,
   syncPushToken,
 } from '../pushService';
 
@@ -24,7 +28,8 @@ jest.mock('expo-notifications', () => ({
   requestPermissionsAsync: jest.fn(),
   getExpoPushTokenAsync: jest.fn(),
   setNotificationChannelAsync: jest.fn(() => Promise.resolve()),
-  AndroidImportance: { DEFAULT: 3 },
+  AndroidImportance: { DEFAULT: 3, HIGH: 4 },
+  AndroidNotificationVisibility: { PUBLIC: 1 },
 }));
 jest.mock('expo-device', () => ({ isDevice: true }));
 
@@ -38,6 +43,7 @@ beforeEach(async () => {
   (Device as { isDevice: boolean }).isDevice = true;
   await secureStorage.deleteItem(PUSH_TOKEN_KEY);
   await secureStorage.deleteItem(PUSH_ASKED_KEY);
+  await secureStorage.deleteItem(PUSH_PRIMER_KEY);
   api.setAuthToken('t');
   calls = [];
   bodies = [];
@@ -89,6 +95,45 @@ describe('pushPermission', () => {
     (Device as { isDevice: boolean }).isDevice = true;
     N.getPermissionsAsync.mockRejectedValue(new Error('x'));
     await expect(pushPermission()).resolves.toBe('unavailable');
+  });
+});
+
+// R3 #8: notifications made no sound. The backend sends channelId 'default' with sound 'default'; the channel must be
+// HIGH (heads-up + sound) and exist from app start, before the Android 13+ permission prompt.
+describe('setupPushChannel (Android)', () => {
+  const CHANNEL = {
+    name: 'ApronHanger',
+    importance: 4,
+    sound: 'default',
+    vibrationPattern: [0, 250, 250, 250],
+    lightColor: '#326AD9',
+    lockscreenVisibility: 1,
+    enableVibrate: true,
+  };
+  afterEach(() => jest.restoreAllMocks());
+
+  it('creates the "default" channel with sound, vibration and heads-up', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await setupPushChannel();
+    expect(N.setNotificationChannelAsync).toHaveBeenCalledWith('default', CHANNEL);
+  });
+
+  it('does nothing on iOS and never throws', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    await setupPushChannel();
+    expect(N.setNotificationChannelAsync).not.toHaveBeenCalled();
+    jest.replaceProperty(Platform, 'OS', 'android');
+    N.setNotificationChannelAsync.mockRejectedValueOnce(new Error('x'));
+    await expect(setupPushChannel()).resolves.toBeUndefined();
+  });
+
+  it('enablePush creates the channel before it asks (Android 13+ shows no prompt without one)', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await enablePush();
+    expect(N.setNotificationChannelAsync).toHaveBeenCalledWith('default', CHANNEL);
+    expect(N.setNotificationChannelAsync.mock.invocationCallOrder[0]).toBeLessThan(
+      N.requestPermissionsAsync.mock.invocationCallOrder[0] ?? 0,
+    );
   });
 });
 
@@ -213,5 +258,29 @@ describe('askPushAfterApply', () => {
     N.getPermissionsAsync.mockResolvedValue({ status: 'granted', granted: true, canAskAgain: true } as never);
     await askPushAfterApply();
     expect(alert).not.toHaveBeenCalled();
+  });
+});
+
+// R3 #9: a one-time "Turn on notifications" primer after sign-in.
+describe('push primer', () => {
+  it('shows when the phone can ask and it was never shown, and only once', async () => {
+    await expect(shouldShowPushPrimer()).resolves.toBe(true);
+    await markPushPrimerShown();
+    await expect(shouldShowPushPrimer()).resolves.toBe(false);
+  });
+
+  it('does not show when the phone already decided or cannot do push', async () => {
+    N.getPermissionsAsync.mockResolvedValue({ status: 'granted', granted: true, canAskAgain: true } as never);
+    await expect(shouldShowPushPrimer()).resolves.toBe(false);
+    N.getPermissionsAsync.mockResolvedValue({ status: 'denied', granted: false, canAskAgain: false } as never);
+    await expect(shouldShowPushPrimer()).resolves.toBe(false);
+    (Device as { isDevice: boolean }).isDevice = false;
+    N.getPermissionsAsync.mockResolvedValue({ status: 'undetermined', granted: false, canAskAgain: true } as never);
+    await expect(shouldShowPushPrimer()).resolves.toBe(false);
+  });
+
+  it('leaves the after-apply question as a fallback (its own key)', async () => {
+    await markPushPrimerShown();
+    expect(await secureStorage.getItem(PUSH_ASKED_KEY)).toBeNull();
   });
 });

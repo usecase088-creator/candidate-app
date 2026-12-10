@@ -11,7 +11,7 @@ import { appRoutes } from '@/test/appRoutes';
 import { loginResponse, recruiterUser } from '@/test/fixtures/auth';
 import { API } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
-import { colors } from '@/theme/tokens';
+import { colors, fontSizes, radius, shadows } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -73,18 +73,34 @@ describe('layout (website wording)', () => {
     expect(screen.getByRole('button', { name: 'Create an account' })).toBeOnTheScreen();
   });
 
-  it('D32: 28-pt hero title, "Forgot password?" on the Password label row, one navy primary button', async () => {
+  it('D32: display hero title (D33: 26 pt), "Forgot password?" on the Password label row, one navy primary button', async () => {
     await openLogin();
     expect(
       StyleSheet.flatten(screen.getByRole('header', { name: 'Welcome back' }).props.style),
     ).toMatchObject({
-      fontSize: 28,
+      fontSize: fontSizes['3xl'].fontSize,
     });
     expect(
       within(screen.getByTestId('login.password.labelRow')).getByTestId('login.forgot'),
     ).toBeOnTheScreen();
     expect(tint('login.submit')).toBe(colors.primary);
     expect(screen.queryByTestId('login.submit.gradient')).toBeNull();
+  });
+
+  it('D33: "New to ApronHanger?" is the website card with the gradient "Create an account" button and the three promises', async () => {
+    await openLogin();
+    const card = screen.getByTestId('login.signupCard');
+    expect(StyleSheet.flatten(card.props.style)).toMatchObject({
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      boxShadow: shadows.card,
+    });
+    const inCard = within(card);
+    expect(inCard.getByText('New to ApronHanger?')).toBeOnTheScreen();
+    expect(inCard.getByTestId('login.signup')).toHaveProp('accessibilityRole', 'button');
+    expect(inCard.getByTestId('login.signup.gradient')).toBeOnTheScreen();
+    for (const promise of ['100% Free', 'Verified Hospitals', 'Fast Response'])
+      expect(inCard.getByText(promise)).toBeOnTheScreen();
   });
 
   it('has the Sign In / Create Account tabs, Sign In selected', async () => {

@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { colors, fonts, radius } from '@/theme/tokens';
+import { colors, fonts, fontSizes, radius } from '@/theme/tokens';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { Avatar } from '../Avatar';
@@ -21,16 +21,18 @@ describe('Avatar', () => {
     });
     expect(flat(initials.props.style)).toMatchObject({
       color: colors.brand,
-      fontSize: 16,
+      // D33: rowTitle ramp (was 16 under D32).
+      fontSize: fontSizes.base.fontSize,
       fontFamily: fonts.semibold,
     });
     expect(screen.queryByTestId('av.image')).toBeNull();
   });
 
+  // D33 ramp: label / rowTitle / title (13 / 14 / 20; were 14 / 16 / 22 under D32).
   it.each([
-    [40, 14],
-    [56, 16],
-    [88, 22],
+    [40, fontSizes.md.fontSize],
+    [56, fontSizes.base.fontSize],
+    [88, fontSizes['2xl'].fontSize],
   ])('size %i uses a %i-pt initial', async (size, fontSize) => {
     await renderWithProviders(<Avatar testID="av" name="Asha" size={size as 40 | 56 | 88} />);
     expect(flat(screen.getByTestId('av').props.style)).toMatchObject({ width: size, height: size });

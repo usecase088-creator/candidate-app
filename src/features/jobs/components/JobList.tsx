@@ -16,11 +16,13 @@ type Props = {
   header?: ReactElement | null;
   /** Rendered under the header when `jobs` is empty, or instead of the jobs while loading/failed. */
   footer?: ReactElement | null;
+  /** Full-width block after everything else (Home: the website footer). */
+  trailer?: ReactElement | null;
   refreshing: boolean;
   onRefresh: () => void;
 };
 
-/** FlashList of job rows (Home, Search, Saved; D32). The server sends at most 50 jobs, so there is no paging. */
+/** FlashList of job cards (Home, Search, Saved; D33 website cards with a 12-pt gap). The server sends at most 50 jobs, so there is no paging. */
 export function JobList({
   testID,
   jobs,
@@ -29,6 +31,7 @@ export function JobList({
   onOpen,
   header,
   footer,
+  trailer,
   refreshing,
   onRefresh,
 }: Props) {
@@ -42,16 +45,23 @@ export function JobList({
       )}
       extraData={savedIds}
       ListHeaderComponent={header}
-      ListFooterComponent={footer ? <View style={styles.footer}>{footer}</View> : null}
+      ListFooterComponent={
+        footer || trailer ? (
+          <>
+            {footer ? <View style={styles.footer}>{footer}</View> : null}
+            {trailer}
+          </>
+        ) : null
+      }
       refreshing={refreshing}
       onRefresh={onRefresh}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.content}
+      contentContainerStyle={trailer ? undefined : styles.content}
     />
   );
 }
 
-// D32: rows run edge to edge with their own 16-pt inset; headers and footers bring their own margins.
+// D33: each card brings its own 16-pt side margins and 12-pt gap; headers and footers bring their own margins.
 const styles = StyleSheet.create({
   content: { paddingBottom: spacing['6'] },
   footer: { paddingHorizontal: spacing['4'] },

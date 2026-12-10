@@ -14,14 +14,13 @@ export type ListGroupProps = {
   header?: string;
   /** Muted secondary text below the rows. */
   footer?: string;
-  /** Left inset of the separators (iOS only): 16, or the leading slot width + 16. */
+  /** Left inset of the separators: 16, or the leading slot width + 16. */
   separatorInset?: number;
   children: ReactNode;
 };
 
 /**
- * D32 grouped list. iOS: white container, radius 12, hairline border, separators inset. Android: flat, separators full
- * width. The platform look lives in listGroupStyle.ios.ts / .android.ts.
+ * Grouped list. D33: one website card on every platform (listGroupStyle.ts), separators inset.
  */
 export function ListGroup({
   testID,

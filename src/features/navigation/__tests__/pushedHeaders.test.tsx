@@ -95,7 +95,8 @@ describe('pushed screens: native header', () => {
   it('the tabs keep their own chrome (no second header from the stack)', async () => {
     installJobsBackend({ jobs: [] });
     await startSignedIn('/', 'home.screen');
-    expect(screen.getAllByText('ApronHanger')).toHaveLength(1);
+    // D33: the footer repeats the wordmark at the end of the page; the header brand must still be there once.
+    expect(screen.getAllByTestId('topbar.brand')).toHaveLength(1);
   });
 });
 

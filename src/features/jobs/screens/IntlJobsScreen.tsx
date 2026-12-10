@@ -16,9 +16,9 @@ import {
   DeadlinePill,
   ExternalLinkButton,
   ListingFooter,
+  ListingHero,
   ListingSkeleton,
   listingRowStyles,
-  StatsStrip,
 } from '../components/listings/ListingParts';
 import { useOpenLink } from '../components/listings/useOpenLink';
 import { queryView } from '../hooks/queryView';
@@ -59,37 +59,43 @@ export function IntlJobsScreen() {
       : null;
 
   const header = (
-    <View style={styles.header}>
-      <AppText variant="secondary" color="mutedForeground">
-        Verified international listings — salary disclosed, visa status included.
-      </AppText>
-      {stats ? <StatsStrip testID="intl" stats={stats} /> : null}
-      <SearchField
-        testID="intl.search"
-        placeholder="Search by role, specialty, city…"
-        accessibilityLabel="Search international jobs"
-        value={search}
-        onChangeText={setSearch}
+    <View>
+      <ListingHero
+        testID="intl"
+        tone="intl"
+        icon={GLOBE_ICON}
+        subtitle="Verified international listings — salary disclosed, visa status included."
+        stats={stats}
       />
-      {view === 'ready' && jobs.length > 0 && (
-        // The chip row bleeds to the screen edges so the last chip scrolls out instead of clipping at the margin.
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipsRow}
-          contentContainerStyle={styles.chips}
-        >
-          {countries.map((c) => (
-            <Chip
-              key={c}
-              testID={`intl.country.${c}`}
-              label={`${flagOf(c)} ${c}`.trim()}
-              selected={country === c}
-              onPress={() => setCountry(c)}
-            />
-          ))}
-        </ScrollView>
-      )}
+      <View style={styles.header}>
+        <SearchField
+          testID="intl.search"
+          placeholder="Search by role, specialty, city…"
+          accessibilityLabel="Search international jobs"
+          value={search}
+          onChangeText={setSearch}
+          elevated
+        />
+        {view === 'ready' && jobs.length > 0 && (
+          // The chip row bleeds to the screen edges so the last chip scrolls out instead of clipping at the margin.
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.chipsRow}
+            contentContainerStyle={styles.chips}
+          >
+            {countries.map((c) => (
+              <Chip
+                key={c}
+                testID={`intl.country.${c}`}
+                label={`${flagOf(c)} ${c}`.trim()}
+                selected={country === c}
+                onPress={() => setCountry(c)}
+              />
+            ))}
+          </ScrollView>
+        )}
+      </View>
     </View>
   );
 
@@ -209,7 +215,7 @@ const IntlRow = memo(function IntlRow({ job, onOpen }: { job: IntlJob; onOpen: (
   );
 });
 
-// D32: the header keeps its own 16-pt inset; rows run edge to edge and inset themselves (like JobList).
+// D33: the hero band runs edge to edge; the header keeps its own 16-pt inset; rows are inset cards.
 const styles = StyleSheet.create({
   content: { paddingBottom: spacing['6'] },
   header: {

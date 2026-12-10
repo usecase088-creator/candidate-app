@@ -177,8 +177,15 @@ describe('brand colours (D32): the Expo template blue is gone', () => {
     },
   );
 
-  it('the Android adaptive icon background is brandSoft', () => {
-    expect(configFor({ APP_VARIANT: 'production' }).android?.adaptiveIcon?.backgroundColor).toBe('#E1F0FF');
+  // R3 #10: the ApronHanger crest sits on the website's page colour (tokens.background), like the iOS icon.
+  it('the Android adaptive icon background is the page colour behind the logo', () => {
+    expect(configFor({ APP_VARIANT: 'production' }).android?.adaptiveIcon?.backgroundColor).toBe('#F7FBFD');
+  });
+
+  // R3 #10: the Expo template's Icon Composer bundle (assets/expo.icon) is gone; iOS uses the logo icon.
+  it('iOS uses the ApronHanger icon, not the Expo template bundle', () => {
+    const c = configFor({ APP_VARIANT: 'production' });
+    expect(c.ios?.icon ?? c.icon).toBe('./assets/images/icon.png');
   });
 
   it('no file still uses the template blues', () => {

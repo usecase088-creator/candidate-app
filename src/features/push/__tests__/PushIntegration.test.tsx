@@ -18,7 +18,7 @@ import { colors } from '@/theme/tokens';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
 
 import { resetPushListenerForTests } from '../PushListener';
-import { PUSH_TOKEN_KEY } from '../pushService';
+import { PUSH_PRIMER_KEY, PUSH_TOKEN_KEY } from '../pushService';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -55,6 +55,40 @@ beforeEach(() => {
     }),
     http.get(`${API}/api/applications`, () => HttpResponse.json([])),
   );
+});
+
+// R3 #9: the one-time "Turn on notifications" primer on the tabs after sign-in.
+describe('push primer after sign-in', () => {
+  // The whole app plus the primer's 1.2 s wait: more than the default 5 s on a busy laptop.
+  jest.setTimeout(20_000);
+  it('shows once on the tabs; Not now closes it and the tabs keep working', async () => {
+    await startSignedIn('/profile', 'profile.screen');
+    expect(await screen.findByTestId('push.primer', {}, { timeout: 4000 })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('push.primer.later'));
+    await waitFor(() => expect(screen.queryByTestId('push.primer')).toBeNull());
+    expect(await secureStorage.getItem(PUSH_PRIMER_KEY)).toBe('1');
+    expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('tabs.applications'));
+    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+  });
+
+  it('Turn on leads to the system prompt and registers the phone', async () => {
+    await startSignedIn('/profile', 'profile.screen');
+    await fireEvent.press(await screen.findByTestId('push.primer.enable', {}, { timeout: 4000 }));
+    await waitFor(() => expect(calls).toEqual(['POST']));
+    expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not shown again once it was shown on this phone', async () => {
+    await secureStorage.setItem(PUSH_PRIMER_KEY, '1');
+    const read = jest.spyOn(secureStorage, 'getItem');
+    await startSignedIn('/profile', 'profile.screen');
+    // renderRouter runs fake timers: waitFor moves them on until the primer has looked at its key.
+    await waitFor(() => expect(read).toHaveBeenCalledWith(PUSH_PRIMER_KEY), { timeout: 4000 });
+    await act(async () => undefined);
+    expect(screen.queryByTestId('push.primer')).toBeNull();
+    read.mockRestore();
+  });
 });
 
 describe('tapping a notification', () => {

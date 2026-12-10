@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
-import { colors, fonts, radius } from '@/theme/tokens';
+import { colors, fonts, fontSizes, radius } from '@/theme/tokens';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { Button } from '../Button';
@@ -49,10 +49,13 @@ describe('Button (D32)', () => {
     expect(s.borderRadius).toBe(radius.md);
   });
 
-  it('label is the button text style (15 semibold, capped at 1.3x)', async () => {
+  it('label is the D33 button text style (14 semibold, capped at 1.3x)', async () => {
     await renderWithProviders(<Button testID="b" label="Apply now" onPress={() => {}} />);
     const label = screen.getByText('Apply now');
-    expect(flat(label.props.style)).toMatchObject({ fontSize: 15, fontFamily: fonts.semibold });
+    expect(flat(label.props.style)).toMatchObject({
+      fontSize: fontSizes.base.fontSize,
+      fontFamily: fonts.semibold,
+    });
     expect(label).toHaveProp('maxFontSizeMultiplier', 1.3);
   });
 

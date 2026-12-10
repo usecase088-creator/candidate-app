@@ -4,7 +4,7 @@ import { Dimensions, StyleSheet } from 'react-native';
 
 import { makeJob } from '@/test/msw/jobs';
 import { renderWithProviders, screen, within } from '@/test/render';
-import { colors } from '@/theme/tokens';
+import { colors, radius, shadows } from '@/theme/tokens';
 
 import type { MatchedJob } from '../../logic/match';
 import { RecommendedRail } from '../RecommendedRail';
@@ -19,10 +19,27 @@ const show = (jobs: MatchedJob[]) =>
   renderWithProviders(<RecommendedRail jobs={jobs} showPrompt={false} onOpen={jest.fn()} />);
 
 describe('RecommendedRail', () => {
-  it('one job: the card takes the full content width (no empty third of the row)', async () => {
+  // D33: the rail sits in the website's rounded panel (16-pt margins outside, 16-pt padding inside), so one card is
+  // the window minus 64 (was minus 32 when the cards bled to the screen edges).
+  it('one job: the card takes the full panel width (no empty third of the row)', async () => {
     await show([matched('a')]);
     const width = Dimensions.get('window').width;
-    expect(flat(screen.getByTestId('recommended.job.a').props.style).width).toBe(width - 32);
+    expect(flat(screen.getByTestId('recommended.job.a').props.style).width).toBe(width - 64);
+  });
+
+  it('D33 website look: a rounded tinted panel; each job a white card with the faint edge and the card shadow', async () => {
+    await show([matched('a'), matched('b')]);
+    expect(flat(screen.getByTestId('recommended.rail').props.style)).toMatchObject({
+      borderRadius: radius.lg,
+      marginHorizontal: 16,
+    });
+    expect(screen.getByTestId('recommended.rail.wash')).toBeOnTheScreen();
+    expect(flat(screen.getByTestId('recommended.job.a').props.style)).toMatchObject({
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      borderColor: colors.cardEdge,
+      boxShadow: shadows.card,
+    });
   });
 
   it('several jobs: fixed-width cards that scroll', async () => {

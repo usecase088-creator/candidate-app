@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { processColor, StyleSheet } from 'react-native';
 
-import { colors, radius } from '@/theme/tokens';
+import { colors, fontSizes, radius } from '@/theme/tokens';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { EmptyState } from '../EmptyState';
@@ -80,10 +80,10 @@ describe('ErrorState', () => {
     it('heading title and muted body message, both centred, message capped at 320 wide', async () => {
       await renderWithProviders(<ErrorState testID="e" message="Please try again later." />);
       const title = screen.getByText('Something went wrong');
-      expect(flat(title.props.style)).toMatchObject({ fontSize: 17, textAlign: 'center' });
+      expect(flat(title.props.style)).toMatchObject({ fontSize: fontSizes.xl.fontSize, textAlign: 'center' });
       const message = screen.getByText('Please try again later.');
       expect(flat(message.props.style)).toMatchObject({
-        fontSize: 15,
+        fontSize: fontSizes.base.fontSize,
         color: colors.mutedForeground,
         textAlign: 'center',
         maxWidth: 320,
@@ -168,11 +168,11 @@ describe('EmptyState', () => {
         />,
       );
       expect(flat(screen.getByText('No results').props.style)).toMatchObject({
-        fontSize: 17,
+        fontSize: fontSizes.xl.fontSize,
         textAlign: 'center',
       });
       expect(flat(screen.getByText('Try other words.').props.style)).toMatchObject({
-        fontSize: 15,
+        fontSize: fontSizes.base.fontSize,
         color: colors.mutedForeground,
         textAlign: 'center',
         maxWidth: 320,

@@ -11,6 +11,7 @@ import { API } from '@/test/msw/handlers';
 import { installJobsBackend, makeJob } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
+import { colors, radius } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -213,7 +214,7 @@ describe('Job details: content (website wording)', () => {
   });
 });
 
-describe('Job details: D32 layout', () => {
+describe('Job details: D33 layout (website job page)', () => {
   it('Apply Now and Save sit in the sticky bar at the bottom, not inside the content', async () => {
     installJobsBackend({ jobs: [full] });
     await open();
@@ -227,37 +228,96 @@ describe('Job details: D32 layout', () => {
     expect(within(screen.getByTestId('job.screen.scroll')).queryByTestId('job.apply')).toBeNull();
   });
 
-  it('the header has no card border, one brand "Verified Hospital" pill and the tags as pills', async () => {
+  // D33 (client issue #6 "too filled"): the website's job page. Header card, tag chips under it, one white card per
+  // section with a small uppercase label, in the website's order (content, then Compensation, then Match insights).
+  it('the header is a white card with the logo, the role (max 3 lines), one Verified pill and an icon meta row', async () => {
     installJobsBackend({ jobs: [full] });
     await open();
     const header = await screen.findByTestId('job.header');
-    expect(flat(header.props.style).borderWidth).toBeUndefined();
+    expect(flat(header.props.style)).toMatchObject({
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+    });
+    expect(within(header).getByTestId('job.logo')).toBeOnTheScreen();
     expect(within(header).getByTestId('job.verified')).toHaveTextContent('Verified Hospital');
     expect(screen.getAllByText('Verified Hospital')).toHaveLength(1);
-    expect(within(header).getByTestId('job.tag.0')).toHaveTextContent('GNM');
-    expect(within(header).getByTestId('job.logo')).toBeOnTheScreen();
+    const title = within(header).getByRole('header', { name: 'Staff Nurse' });
+    expect(title.props.numberOfLines).toBe(3);
+    expect(flat(title.props.style).fontSize).toBe(20);
+    for (const id of ['location', 'type', 'posted']) {
+      expect(within(header).getByTestId(`job.meta.${id}.icon`)).toBeOnTheScreen();
+    }
   });
 
-  it('section headers are 17/600 sentence case and the stats are a flat grid without tiles', async () => {
+  it('the tags are outlined pills in their own row under the header card', async () => {
     installJobsBackend({ jobs: [full] });
     await open();
-    const heading = await screen.findByText('About the role');
-    expect(flat(heading.props.style).fontSize).toBe(17);
-    expect(flat(heading.props.style).textTransform).toBeUndefined();
-    expect(flat(screen.getByText('Compensation').props.style).fontSize).toBe(17);
-    const stat = screen.getByTestId('job.stats.experience');
-    expect(flat(stat.props.style).borderWidth).toBeUndefined();
-    expect(flat(stat.props.style).backgroundColor).toBeUndefined();
-    expect(flat(screen.getByTestId('job.salary').props.style).fontVariant).toEqual(['tabular-nums']);
+    const tags = await screen.findByTestId('job.tags');
+    expect(within(screen.getByTestId('job.header')).queryByTestId('job.tag.0')).toBeNull();
+    const tag = within(tags).getByTestId('job.tag.0');
+    expect(tag).toHaveTextContent('GNM');
+    expect(flat(tag.props.style)).toMatchObject({
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.full,
+    });
   });
 
-  it('match insights is a tinted panel with its title', async () => {
+  it('one card per section, in the website order, each with a 12/600 uppercase muted label', async () => {
+    installJobsBackend({ jobs: [full] });
+    await open();
+    await screen.findByTestId('job.match');
+    const order = screen
+      .getAllByTestId(/^job\.(section\.[a-z]+|compensation|match)$/)
+      .map((el) => el.props.testID as string);
+    expect(order).toEqual([
+      'job.section.description',
+      'job.section.responsibilities',
+      'job.section.requirements',
+      'job.section.perks',
+      'job.section.hospital',
+      'job.compensation',
+      'job.match',
+    ]);
+    for (const id of order) {
+      expect(flat(screen.getByTestId(id).props.style)).toMatchObject({
+        backgroundColor: colors.surface,
+        borderRadius: radius.card,
+      });
+    }
+    for (const label of ['About the role', 'About Seed City Hospital', 'Compensation', 'Match insights']) {
+      const style = flat(screen.getByText(label).props.style);
+      expect(style).toMatchObject({
+        fontSize: 12,
+        textTransform: 'uppercase',
+        color: colors.mutedForeground,
+      });
+      expect(style.letterSpacing).toBeGreaterThan(0);
+      // Screen readers (and Maestro's `Match insights` text match) get the words, not shouted capitals.
+      expect(screen.getByText(label).props.accessibilityLabel).toBe(label);
+    }
+    expect(screen.getByRole('header', { name: 'About the role' })).toBeOnTheScreen();
+  });
+
+  it('compensation: 20/600 salary with a smaller LPA, the stats as a 2x2 grid of tiles', async () => {
+    installJobsBackend({ jobs: [full] });
+    await open();
+    const salary = await screen.findByTestId('job.salary');
+    expect(flat(salary.props.style).fontSize).toBe(20);
+    expect(flat(salary.props.style).fontVariant).toEqual(['tabular-nums']);
+    expect(flat(screen.getByTestId('job.salary.unit').props.style).color).toBe(colors.mutedForeground);
+    const stat = screen.getByTestId('job.stats.experience');
+    expect(flat(stat.props.style)).toMatchObject({ backgroundColor: colors.surface2, borderWidth: 1 });
+    expect(flat(screen.getByText('Experience').props.style).textTransform).toBe('uppercase');
+  });
+
+  it('match insights is a compact white card with the label and the ring', async () => {
     installJobsBackend({ jobs: [full] });
     await open();
     const panel = await screen.findByTestId('job.match');
     expect(within(panel).getByText('Match insights')).toBeOnTheScreen();
     expect(within(panel).getByText("Your profile matches 82% of this role's criteria.")).toBeOnTheScreen();
-    // D32 signature touch: the score as a 44-pt animated ring inside the panel.
+    // D32 signature touch: the score as a 44-pt animated ring inside the card.
     const ring = within(panel).getByTestId('job.match.ring');
     expect(ring.props.accessibilityLabel).toBe('82% match');
     expect(StyleSheet.flatten(ring.props.style).width).toBe(44);

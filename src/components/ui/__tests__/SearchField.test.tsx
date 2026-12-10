@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { colors, fonts, radius, shadows } from '@/theme/tokens';
+import { colors, fonts, fontSizes, radius, shadows } from '@/theme/tokens';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { SEARCH_ICONS, SearchField, withWebName } from '../SearchField';
@@ -21,7 +21,7 @@ describe('SearchField (editable)', () => {
     expect(input.props.accessibilityLabel).toBe('Search jobs');
     expect(flat(input.props.style)).toMatchObject({
       fontFamily: fonts.regular,
-      fontSize: 15,
+      fontSize: fontSizes.base.fontSize,
       color: colors.foreground,
     });
     const field = flat(screen.getByTestId('search.query.field').props.style);

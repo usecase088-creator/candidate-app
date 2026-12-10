@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/ui/Icon';
 import { useSession } from '@/features/auth/sessionStore';
 import { TopBar } from '@/features/notifications/components/TopBar';
+import { PushPrimer } from '@/features/push/PushPrimer';
 import { tabBarHeight, TAB_LABEL_MAX_SCALE, TAB_LABEL_SIZE } from '@/theme/tabBar';
 import { colors, fonts } from '@/theme/tokens';
 
@@ -63,51 +64,55 @@ export default function TabsLayout() {
   if (status === 'restoring') return null; // splash is still up
   if (status === 'signedOut' && endedReason !== undefined) return <Redirect href="/login" />;
   return (
-    <Tabs
-      screenOptions={{
-        // One slim top bar for the four tabs (D32): wordmark on Home, the tab's title elsewhere, bell on the right.
-        header: ({ route }) => <TopBar title={TABS.find((t) => t.name === route.name)?.headerTitle} />,
-        tabBarActiveTintColor: colors.brand,
-        tabBarInactiveTintColor: colors.mutedForeground,
-        // 4 tabs at 320 pt: no side padding, so "Applications" fits (label size: styles.label below).
-        // 4 tabs at 320 pt: "Applications" must not be cut off, so 11 pt and no side padding.
-        tabBarItemStyle: { paddingHorizontal: 0 },
-        // The bar must have room for the labels at large font sizes (src/theme/tabBar.ts).
-        tabBarStyle: { height: tabBarHeight(fontScale, insets.bottom) },
-      }}
-    >
-      {TABS.map((tab) => (
-        <Tabs.Screen
-          key={tab.name}
-          name={tab.name}
-          options={{
-            title: tab.title,
-            tabBarButtonTestID: tab.testID,
-            tabBarAccessibilityLabel: tab.title,
-            // At font scale 2 the labels were cut off by the bar: they grow at most 1.3 times, on one line.
-            tabBarLabel: ({ color }) => (
-              <Text
-                testID={`${tab.testID}.label`}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.75}
-                maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE}
-                style={[styles.label, { color }]}
-              >
-                {tab.title}
-              </Text>
-            ),
-            tabBarIcon: ({ color, size }) => (
-              <Icon
-                name={{ ios: tab.ios, android: tab.android, web: tab.android }}
-                tintColor={color}
-                size={size}
-              />
-            ),
-          }}
-        />
-      ))}
-    </Tabs>
+    <>
+      <Tabs
+        screenOptions={{
+          // One slim top bar for the four tabs (D32): wordmark on Home, the tab's title elsewhere, bell on the right.
+          header: ({ route }) => <TopBar title={TABS.find((t) => t.name === route.name)?.headerTitle} />,
+          tabBarActiveTintColor: colors.brand,
+          tabBarInactiveTintColor: colors.mutedForeground,
+          // 4 tabs at 320 pt: no side padding, so "Applications" fits (label size: styles.label below).
+          // 4 tabs at 320 pt: "Applications" must not be cut off, so 11 pt and no side padding.
+          tabBarItemStyle: { paddingHorizontal: 0 },
+          // The bar must have room for the labels at large font sizes (src/theme/tabBar.ts).
+          tabBarStyle: { height: tabBarHeight(fontScale, insets.bottom) },
+        }}
+      >
+        {TABS.map((tab) => (
+          <Tabs.Screen
+            key={tab.name}
+            name={tab.name}
+            options={{
+              title: tab.title,
+              tabBarButtonTestID: tab.testID,
+              tabBarAccessibilityLabel: tab.title,
+              // At font scale 2 the labels were cut off by the bar: they grow at most 1.3 times, on one line.
+              tabBarLabel: ({ color }) => (
+                <Text
+                  testID={`${tab.testID}.label`}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
+                  maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE}
+                  style={[styles.label, { color }]}
+                >
+                  {tab.title}
+                </Text>
+              ),
+              tabBarIcon: ({ color, size }) => (
+                <Icon
+                  name={{ ios: tab.ios, android: tab.android, web: tab.android }}
+                  tintColor={color}
+                  size={size}
+                />
+              ),
+            }}
+          />
+        ))}
+      </Tabs>
+      {/* R3 #9: the one-time "Turn on notifications" sheet for a signed-in candidate (never on web). */}
+      <PushPrimer />
+    </>
   );
 }
 

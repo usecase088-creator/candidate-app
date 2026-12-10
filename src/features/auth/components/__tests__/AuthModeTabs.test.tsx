@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
-import { colors, radius, shadows } from '@/theme/tokens';
+import { colors, fontSizes, radius, shadows } from '@/theme/tokens';
 
 import { AuthModeTabs } from '../AuthModeTabs';
 
@@ -26,12 +26,12 @@ describe('AuthModeTabs (D32 segmented control)', () => {
     });
   });
 
-  it('labels are 15/600 on up to two lines (no auto-shrink), and there is no "New" badge', async () => {
+  it('labels use the button size (D33: 14/600) on up to two lines (no auto-shrink), and there is no "New" badge', async () => {
     await render(<AuthModeTabs active="signup" />);
     for (const label of ['Sign In', 'Create Account']) {
       const text = screen.getByText(label);
       expect(text).toHaveProp('numberOfLines', 2);
-      expect(StyleSheet.flatten(text.props.style)).toMatchObject({ fontSize: 15 });
+      expect(StyleSheet.flatten(text.props.style)).toMatchObject({ fontSize: fontSizes.base.fontSize }); // D33 button size (was 15)
     }
     expect(screen.queryByText('New')).toBeNull();
   });

@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { colors, fonts, spacing } from '@/theme/tokens';
+import { colors, fonts, fontSizes, spacing, touchSlop } from '@/theme/tokens';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { SectionHeader } from '../SectionHeader';
@@ -12,7 +12,10 @@ describe('SectionHeader', () => {
   it('is a header named after its title', async () => {
     await renderWithProviders(<SectionHeader testID="home.recommended" title="Recommended for you" />);
     const title = screen.getByRole('header', { name: 'Recommended for you' });
-    expect(flat(title.props.style)).toMatchObject({ fontSize: 17, fontFamily: fonts.semibold });
+    expect(flat(title.props.style)).toMatchObject({
+      fontSize: fontSizes.xl.fontSize,
+      fontFamily: fonts.semibold,
+    });
     expect(screen.getByTestId('home.recommended')).toBeOnTheScreen();
     expect(screen.queryByTestId('home.recommended.meta')).toBeNull();
     expect(screen.queryByTestId('home.recommended.action')).toBeNull();
@@ -22,7 +25,10 @@ describe('SectionHeader', () => {
     await renderWithProviders(<SectionHeader testID="h" title="Saved" meta="4 jobs" />);
     const meta = screen.getByTestId('h.meta');
     expect(meta).toHaveTextContent('4 jobs');
-    expect(flat(meta.props.style)).toMatchObject({ fontSize: 13, color: colors.mutedForeground });
+    expect(flat(meta.props.style)).toMatchObject({
+      fontSize: fontSizes.sm.fontSize,
+      color: colors.mutedForeground,
+    });
   });
 
   it('renders the action as a brand text button with its own testID and calls it', async () => {
@@ -36,12 +42,13 @@ describe('SectionHeader', () => {
     );
     const button = screen.getByRole('button', { name: 'See all' });
     expect(button).toHaveProp('testID', 'home.recent.seeAll');
-    // R3 a11y P2-9: the 20-pt label line padded to the 48 target (was 12: 44).
-    expect(button).toHaveProp('hitSlop', 14);
+    // R3 a11y P2-9: the label line padded to the 48 target (was 12: 44). D33: the label line is 18, so 15.
+    expect(button).toHaveProp('hitSlop', touchSlop(fontSizes.md.lineHeight));
+    expect(fontSizes.md.lineHeight + 2 * touchSlop(fontSizes.md.lineHeight)).toBeGreaterThanOrEqual(48);
     await fireEvent.press(button);
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(flat(screen.getByTestId('home.recent.seeAll.label').props.style)).toMatchObject({
-      fontSize: 14,
+      fontSize: fontSizes.md.fontSize,
       fontFamily: fonts.medium,
       color: colors.brand,
     });

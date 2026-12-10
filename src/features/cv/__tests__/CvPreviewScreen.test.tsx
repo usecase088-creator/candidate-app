@@ -2,7 +2,7 @@ import { useFonts } from 'expo-font';
 import * as Sharing from 'expo-sharing';
 import * as WebBrowser from 'expo-web-browser';
 import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import { applicantMe } from '@/test/fixtures/applications';
 import { installJobsBackend } from '@/test/msw/jobs';
@@ -117,7 +117,7 @@ describe('CV preview', () => {
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('https://res.example/my-cv.pdf');
   });
 
-  it('D32: Download PDF, Attached Document and Edit CV are rows in one group', async () => {
+  it('D33 #7: Download PDF, Attached Document and Edit CV are compact buttons above the CV', async () => {
     installJobsBackend({ me: { ...full, cvUrl: 'https://res.example/my-cv.pdf' } });
     await open();
     expect(await screen.findByTestId('cv.actions')).toBeOnTheScreen();
@@ -180,5 +180,122 @@ describe('CV preview', () => {
     await startSignedIn('/profile', 'profile.screen');
     await fireEvent.press(await screen.findByTestId('profile.cv'));
     expect(await screen.findByTestId('cv.screen')).toBeOnTheScreen();
+  });
+
+  describe('D33 #7: it reads as a CV document, not a settings page', () => {
+    const doctor = {
+      ...full,
+      cvUrl: 'https://res.example/my-cv.pdf',
+      profile: {
+        ...full.profile,
+        email: 'ananya@example.test',
+        phone: '9830012345',
+        state: 'West Bengal',
+        registrationNumber: 'WBMC/2017/45821',
+        registrationCouncil: 'West Bengal Medical Council',
+        licenseStatus: 'Active',
+        yearsExperience: 7,
+        procedures: [{ name: 'Angiography', count: 850 }],
+        experience: [
+          {
+            role: 'Consultant',
+            hospital: 'AMRI',
+            city: 'Kolkata',
+            start: '2021-08-01',
+            current: true,
+            summary: 'Leads the cath lab.',
+          },
+        ],
+      },
+    };
+
+    it('one sheet: navy gradient header, Doctor CV pill, amber rule, then the white paper', async () => {
+      installJobsBackend({ me: doctor });
+      await open();
+      expect(await screen.findByTestId('cv.sheet')).toBeOnTheScreen();
+      expect(screen.getByTestId('cv.header.gradient')).toBeOnTheScreen();
+      expect(screen.getByTestId('cv.badge')).toHaveTextContent('Doctor CV');
+      expect(screen.getByTestId('cv.header.accent')).toBeOnTheScreen();
+      expect(screen.getByTestId('cv.paper')).toBeOnTheScreen();
+    });
+
+    it('contact lines carry their icon (e-mail, phone, location)', async () => {
+      installJobsBackend({ me: doctor });
+      await open();
+      expect(await screen.findByTestId('cv.contact.email')).toHaveTextContent('ananya@example.test');
+      expect(screen.getByTestId('cv.contact.email.icon')).toBeOnTheScreen();
+      expect(screen.getByTestId('cv.contact.phone')).toHaveTextContent('9830012345');
+      expect(screen.getByTestId('cv.contact.location')).toHaveTextContent('West Bengal');
+    });
+
+    it('registration sits in a dark glass box in the header', async () => {
+      installJobsBackend({ me: doctor });
+      await open();
+      const box = await screen.findByTestId('cv.registration');
+      expect(box).toHaveTextContent(/WBMC\/2017\/45821/);
+      expect(box).toHaveTextContent(/Active/);
+    });
+
+    it('the figures are stat tiles: Experience and Procedure volume', async () => {
+      installJobsBackend({ me: doctor });
+      await open();
+      expect(await screen.findByTestId('cv.metric.Experience')).toHaveTextContent(/7\+ yrs/);
+      expect(screen.getByTestId('cv.metric.Procedure volume')).toHaveTextContent(/850\+/);
+    });
+
+    it('section titles are small uppercase tracked headings with a rule, like a printed CV', async () => {
+      installJobsBackend({ me: doctor });
+      await open();
+      const title = await screen.findByTestId('cv.section.experience.title');
+      expect(title).toHaveTextContent('Clinical Experience');
+      const style = StyleSheet.flatten(title.props.style);
+      expect(style.textTransform).toBe('uppercase');
+      expect(style.letterSpacing).toBeGreaterThan(0);
+      expect(screen.getByTestId('cv.section.experience.rule')).toBeOnTheScreen();
+    });
+
+    it('an experience entry: role, organisation · city, dates on the right, description', async () => {
+      installJobsBackend({ me: doctor });
+      await open();
+      const entry = await screen.findByTestId('cv.entry.experience.0');
+      expect(entry).toHaveTextContent(/Consultant/);
+      expect(screen.getByTestId('cv.entry.experience.0.sub')).toHaveTextContent('AMRI · Kolkata');
+      expect(screen.getByTestId('cv.entry.experience.0.dates')).toHaveTextContent(/Aug 2021 - Present/);
+      expect(screen.getByTestId('cv.entry.experience.0.body')).toHaveTextContent('Leads the cath lab.');
+    });
+
+    it('a publication reads as a reference: authors and journal muted, DOI small', async () => {
+      installJobsBackend({
+        me: {
+          ...doctor,
+          profile: {
+            ...doctor.profile,
+            publicationDetails: [{ title: 'Primary PCI', authors: 'Sengupta A', journal: 'IHJ', doi: '10.1/x' }],
+          },
+        },
+      });
+      await open();
+      const sub = await screen.findByTestId('cv.entry.publications.0.sub');
+      expect(StyleSheet.flatten(sub.props.style).color).toBe('#596475');
+      const doi = screen.getByTestId('cv.entry.publications.0.body');
+      expect(StyleSheet.flatten(doi.props.style).fontSize).toBe(12);
+    });
+
+    it('procedures show their counts', async () => {
+      installJobsBackend({ me: doctor });
+      await open();
+      expect(await screen.findByTestId('cv.entry.procedures.0')).toHaveTextContent(/Angiography.*850/);
+    });
+
+    it('shows "Preparing…" on Download PDF while the PDF is made', async () => {
+      installJobsBackend({ me: doctor });
+      let finish: (v: boolean) => void = () => {};
+      jest.mocked(Sharing.isAvailableAsync).mockReturnValueOnce(new Promise((r) => (finish = r)));
+      await open();
+      await fireEvent.press(await screen.findByTestId('cv.pdf'));
+      expect(screen.getByTestId('cv.pdf')).toBeBusy();
+      finish(true);
+      await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalled());
+    });
   });
 });

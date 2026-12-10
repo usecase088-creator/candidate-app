@@ -147,3 +147,5 @@ appId: work.apronhanger.candidate.dev
       id: home.screen
     timeout: 20000
 - assertVisible: Your next clinical role, curated for you.
+# R3 #9: the one-time notifications sheet after sign-in (real phones only).
+- runFlow: pushPrimer.yaml

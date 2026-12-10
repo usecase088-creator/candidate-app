@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
-import { colors, fonts, spacing } from '@/theme/tokens';
+import { colors, fonts, fontSizes, spacing } from '@/theme/tokens';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { ListRow } from '../ListRow';
@@ -89,10 +89,13 @@ describe('ListRow', () => {
     const subtitle = screen.getByTestId('a.subtitle');
     expect(subtitle).toHaveTextContent('Job alerts and application updates');
     expect(subtitle).toHaveProp('numberOfLines', 2);
-    expect(flat(subtitle.props.style)).toMatchObject({ fontSize: 13, color: colors.mutedForeground });
+    expect(flat(subtitle.props.style)).toMatchObject({
+      fontSize: fontSizes.sm.fontSize,
+      color: colors.mutedForeground,
+    });
   });
 
-  it('title is body 15/500 on up to two lines by default (R3 a11y: one line cut titles at large text), rowTitle 16/600 on request', async () => {
+  it('title is body 14/500 on up to two lines by default (R3 a11y: one line cut titles at large text), rowTitle 14/600 on request (D33 ramp)', async () => {
     await renderWithProviders(
       <>
         <ListRow testID="a" title="Settings row" />
@@ -102,12 +105,12 @@ describe('ListRow', () => {
     const a = screen.getByTestId('a.title');
     expect(a).toHaveProp('numberOfLines', 2);
     expect(flat(a.props.style)).toMatchObject({
-      fontSize: 15,
+      fontSize: fontSizes.base.fontSize,
       fontFamily: fonts.medium,
       color: colors.foreground,
     });
     expect(flat(screen.getByTestId('b.title').props.style)).toMatchObject({
-      fontSize: 16,
+      fontSize: fontSizes.base.fontSize,
       fontFamily: fonts.semibold,
     });
   });

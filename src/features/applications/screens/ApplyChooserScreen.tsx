@@ -87,12 +87,11 @@ function Chooser({ job, me, hasFormCv }: ApplyReady) {
             <AppText variant="label" numberOfLines={1}>
               Quick Apply
             </AppText>
-            <AppText variant="caption" weight="regular" numberOfLines={1}>
+            <AppText variant="secondary" numberOfLines={1}>
               {me.name}
             </AppText>
             <AppText
-              variant="caption"
-              weight="regular"
+              variant="secondary"
               color="mutedForeground"
               numberOfLines={2}
               textBreakStrategy="balanced"

@@ -1,7 +1,8 @@
 // One application with its answer card (website: the row and CandidateActionCard in routes/applications.tsx). It lives on
 // its own screen because forms and file pickers inside a recycled list would lose what was typed (D27).
 // D32: native header titled "Application" (the role is the hero title, said once), identity block, then the panel that
-// needs the candidate, then the vertical timeline, then "View job" as a row.
+// needs the candidate, then the vertical timeline, then "View job" as a row. D33: header, progress and View job are
+// website cards (radius 16, faint edge, card shadow) 12 apart.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
@@ -85,7 +86,7 @@ function Details({ application: a }: { application: Application }) {
 
   return (
     <>
-      <View style={styles.identity}>
+      <View testID="application.hero" style={[styles.card, styles.identity]}>
         <LogoTile testID="application.logo" name={a.job.hospital} uri={a.job.hospitalLogoUrl} size={48} />
         <View style={styles.text}>
           <AppText variant="title" numberOfLines={2}>
@@ -107,13 +108,13 @@ function Details({ application: a }: { application: Application }) {
 
       <ActionCard application={a} />
 
-      <View style={styles.card}>
+      <View testID="application.progress" style={styles.card}>
         <AppText variant="heading">Progress</AppText>
         <VerticalTimeline testID="application.timeline" application={a} />
         {a.finalStatusNote && !noteInTimeline ? <AppText>{a.finalStatusNote}</AppText> : null}
       </View>
 
-      <View style={[styles.card, styles.rowCard]}>
+      <View testID="application.viewjob.card" style={[styles.card, styles.rowCard]}>
         <ListRow
           testID="application.viewjob"
           title="View job"
@@ -149,16 +150,19 @@ function DetailsSkeleton({ testID }: { testID: string }) {
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: spacing['4'] },
+  // D33: website cards 12 apart.
+  stack: { gap: spacing['3'] },
   center: { alignItems: 'center', gap: spacing['3'], paddingVertical: spacing['6'] },
   identity: { flexDirection: 'row', gap: spacing['3'], alignItems: 'flex-start' },
   text: { flexShrink: 1, flexGrow: 1, gap: spacing['0.5'] },
   pill: { marginTop: spacing['1'] },
   card: {
     gap: spacing['3'],
-    borderRadius: radius.md,
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardEdge,
     backgroundColor: colors.surface,
-    boxShadow: shadows.soft,
+    boxShadow: shadows.card,
     padding: spacing['4'],
   },
   rowCard: { padding: 0, overflow: 'hidden' },

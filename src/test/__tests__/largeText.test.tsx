@@ -59,7 +59,7 @@ describe('large text (font scale 2, 320 pt)', () => {
       ),
     );
     await startSignedIn('/', 'home.screen');
-    expect(screen.getByTestId('topbar.brand')).toHaveProp('maxFontSizeMultiplier', 1.5);
+    expect(screen.getByTestId('topbar.brand.text')).toHaveProp('maxFontSizeMultiplier', 1.5);
     expect(await screen.findByTestId('topbar.notifications.count')).toHaveProp('maxFontSizeMultiplier', 1);
   });
 

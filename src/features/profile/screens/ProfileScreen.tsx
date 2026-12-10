@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { AppFooter } from '@/components/ui/AppFooter';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
@@ -247,7 +248,8 @@ export function ProfileScreen() {
           onPress={() => void signOut('user')}
         />
       </ListGroup>
-      <View style={styles.bottom} />
+      {/* D33: the footer closes the page (no strip of background under it). */}
+      <AppFooter testID="profile.footer" />
     </Screen>
   );
 }
@@ -268,14 +270,15 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing['4'],
     padding: spacing['4'],
     gap: spacing['4'],
-    // D32 R2 (issue 13): the one card style (as the application cards): white, radius 12, soft shadow, no border.
+    // D33: the website card (as the application cards): white, radius 16, faint edge, card shadow.
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    boxShadow: shadows.soft,
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardEdge,
+    boxShadow: shadows.card,
   },
   strengthRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['4'] },
   strengthText: { flex: 1, gap: spacing['0.5'] },
   // Rows sit inside the card: pull them to its edges so the pressed state and separators run full width.
   checklist: { marginHorizontal: -spacing['4'], paddingTop: spacing['1'] },
-  bottom: { height: spacing['8'] },
 });

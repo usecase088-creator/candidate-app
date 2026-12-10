@@ -3,7 +3,8 @@
 type ResponseListener = (response: unknown) => void;
 const responseListeners = new Set<ResponseListener>();
 
-export const AndroidImportance = { DEFAULT: 3 };
+export const AndroidImportance = { DEFAULT: 3, HIGH: 4 };
+export const AndroidNotificationVisibility = { PUBLIC: 1 };
 export const setNotificationHandler = jest.fn();
 export const setNotificationChannelAsync = jest.fn(async () => undefined);
 export const getPermissionsAsync = jest.fn(async () => ({

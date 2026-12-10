@@ -1,7 +1,7 @@
 import { createRef } from 'react';
 import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
 
-import { colors, fonts, radius } from '@/theme/tokens';
+import { colors, fonts, fontSizes, radius } from '@/theme/tokens';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { PasswordInput } from '../PasswordInput';
@@ -72,8 +72,8 @@ describe('TextInput', () => {
 
 // D32: 48-pt field, radius 12, 15-pt text, placeholder token, 1-px border at rest, 1.5-px ring when focused,
 // 1.5-px destructive + 13-pt message on error, muted fill when disabled (no opacity), `required`, `labelAccessory`.
-describe('TextInput (D32)', () => {
-  it('is a 48-pt field with radius 12, 15-pt text and the placeholder token', async () => {
+describe('TextInput (D32 shape, D33 type)', () => {
+  it('is a 48-pt field with radius 12, 14-pt body text and the placeholder token', async () => {
     await renderWithProviders(<TextInput testID="i" label="Email" placeholder="you@example.com" />);
     expect(flat(screen.getByTestId('i.field').props.style)).toMatchObject({
       minHeight: 48,
@@ -81,7 +81,7 @@ describe('TextInput (D32)', () => {
       backgroundColor: colors.surface,
     });
     const input = screen.getByTestId('i');
-    expect(flat(input.props.style).fontSize).toBe(15);
+    expect(flat(input.props.style).fontSize).toBe(fontSizes.base.fontSize);
     expect(input).toHaveProp('placeholderTextColor', colors.placeholder);
   });
 
@@ -132,14 +132,14 @@ describe('TextInput (D32)', () => {
     expect(onBlur).toHaveBeenCalledTimes(1);
   });
 
-  it('error: 1.5-px destructive border even while focused, 13-pt message', async () => {
+  it('error: 1.5-px destructive border even while focused, 12-pt message', async () => {
     await renderWithProviders(<TextInput testID="i" label="Email" error="Required" />);
     await fireEvent(screen.getByTestId('i'), 'focus');
     expect(flat(screen.getByTestId('i.field').props.style)).toMatchObject({
       borderWidth: 1.5,
       borderColor: colors.destructive,
     });
-    expect(flat(screen.getByTestId('i.error').props.style)).toMatchObject({ fontSize: 13, lineHeight: 18 });
+    expect(flat(screen.getByTestId('i.error').props.style)).toMatchObject(fontSizes.sm);
   });
 
   it('disabled: muted fill and mutedForeground text, no opacity', async () => {

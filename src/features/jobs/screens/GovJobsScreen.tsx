@@ -16,9 +16,9 @@ import {
   DeadlinePill,
   ExternalLinkButton,
   ListingFooter,
+  ListingHero,
   ListingSkeleton,
   listingRowStyles,
-  StatsStrip,
 } from '../components/listings/ListingParts';
 import { useOpenLink } from '../components/listings/useOpenLink';
 import { queryView } from '../hooks/queryView';
@@ -86,19 +86,25 @@ export function GovJobsScreen() {
       : null;
 
   const header = (
-    <View style={styles.header}>
-      <AppText variant="secondary" color="mutedForeground">
-        Latest notifications — AIIMS, UPSC, State PSC, and more.
-      </AppText>
-      {stats ? <StatsStrip testID="gov" stats={stats} /> : null}
-      <Disclaimer />
-      <SearchField
-        testID="gov.search"
-        placeholder="Search by authority or exam name…"
-        accessibilityLabel="Search government jobs"
-        value={search}
-        onChangeText={setSearch}
+    <View>
+      <ListingHero
+        testID="gov"
+        tone="gov"
+        icon={GOV_ICON}
+        subtitle="Latest notifications — AIIMS, UPSC, State PSC, and more."
+        stats={stats}
       />
+      <View style={styles.header}>
+        <Disclaimer />
+        <SearchField
+          testID="gov.search"
+          placeholder="Search by authority or exam name…"
+          accessibilityLabel="Search government jobs"
+          value={search}
+          onChangeText={setSearch}
+          elevated
+        />
+      </View>
     </View>
   );
 
@@ -179,7 +185,7 @@ const GovRow = memo(function GovRow({ job, onOpen }: { job: GovJob; onOpen: (url
   );
 });
 
-// D32: the header keeps its own 16-pt inset; rows run edge to edge and inset themselves (like JobList).
+// D33: the hero band runs edge to edge; the header keeps its own 16-pt inset; rows are inset cards.
 const styles = StyleSheet.create({
   content: { paddingBottom: spacing['6'] },
   header: {

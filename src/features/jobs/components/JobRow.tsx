@@ -2,17 +2,28 @@ import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { Job } from '@/api/schemas/jobs';
+import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { LogoTile } from '@/components/ui/LogoTile';
-import { Pill } from '@/components/ui/Pill';
-import { PressableScale } from '@/components/ui/PressableScale';
 import { AppText } from '@/components/ui/Text';
-import { colors, spacing } from '@/theme/tokens';
+import { colors, ICON_BUTTON, logoTints, radius, shadows, spacing } from '@/theme/tokens';
 
 import { formatExp, formatLPA, postedLabel } from '../logic/format';
+import { MatchRing } from './MatchRing';
 import { SaveButton } from './SaveButton';
+import { VerifiedBadge } from './VerifiedBadge';
+import { withAlpha } from './withAlpha';
 
 const LOGO = 40;
+const RING = 36;
+const PIN = { ios: 'mappin', android: 'location_on', web: 'location_on' } as const;
+
+/** Website pill-blue / pill-indigo / pill-violet (styles.css): soft fill, AA text, a 1-pt border in the text hue. */
+const TAGS = {
+  type: { bg: colors.skySoft, fg: colors.skyText },
+  exp: { bg: colors.indigoSoft, fg: colors.indigoText },
+  salary: { bg: logoTints[5].bg, fg: logoTints[5].fg },
+} as const;
 
 type Props = {
   job: Job;
@@ -22,16 +33,15 @@ type Props = {
 };
 
 /**
- * D32 job row (replaces the 300-pt JobCard in Home, Search and Saved): logo, role, hospital with an inline verified
- * check, one meta line, salary in tabular figures and the match as a pill. About 116 pt, so 4-5 jobs fit a small
- * screen. The whole row is one button; the bookmark is a sibling target, never nested inside the row button
+ * D33 job card (UI-ROUND3.md, client #3 and #4): the website JobCard on a phone, used by Home, Search and Saved. One
+ * white card per job with a 12-pt gap: logo, hospital + Verified, location, role, specialty, the type / experience /
+ * salary pills, then "Today" and the match ring + "View Details". The whole card is one button ("View Details" is
+ * drawn inside it, not a second button); the bookmark is a sibling target over the top-right corner, never nested
  * (a button inside a button hides it from TalkBack and VoiceOver).
- * testIDs kept from JobCard: `job.card.{id}`, `job.open.{id}`, `job.title.{id}`, `job.save.{id}`; new `job.match.{id}`.
+ * testIDs: `job.card|open|title|save|match|logo|verified|details.{id}`, pills `job.type|exp|salary.{id}`.
  */
 function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
   const experience = formatExp(job.experienceMin, job.experienceMax);
-  const meta = [job.specialty, job.type, experience].filter(Boolean).join(' · ');
-  const where = `${job.location} · ${postedLabel(job.postedDays)}`;
   const salary = formatLPA(job.salaryMin, job.salaryMax);
   const match = job.matchPercent != null ? `${Math.round(job.matchPercent)}% match` : null;
   const spoken = [
@@ -46,49 +56,90 @@ function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
     .join(', ');
 
   return (
-    <View testID={`job.card.${job.id}`} style={styles.row}>
-      <PressableScale
-        testID={`job.open.${job.id}`}
-        accessibilityLabel={spoken}
-        pressScale={0.99}
-        onPress={() => onOpen(job)}
-        style={styles.main}
-      >
-        <LogoTile testID={`job.logo.${job.id}`} name={job.hospital} uri={job.hospitalLogoUrl} size={LOGO} />
-        <View style={styles.text}>
-          <AppText testID={`job.title.${job.id}`} variant="rowTitle" numberOfLines={2}>
-            {job.role}
-          </AppText>
-          <View style={styles.hospital}>
-            <AppText variant="label" weight="regular" numberOfLines={1} style={styles.shrink}>
-              {job.hospital}
-            </AppText>
-            {job.hospitalVerified ? (
-              <Icon
-                testID={`job.verified.${job.id}`}
-                name={{ ios: 'checkmark.seal.fill', android: 'verified', web: 'verified' }}
-                tintColor={colors.brand}
-                size={14}
-              />
+    <View testID={`job.card.${job.id}`} style={styles.wrap}>
+      <Card testID={`job.open.${job.id}`} accessibilityLabel={spoken} onPress={() => onOpen(job)}>
+        <View style={styles.top}>
+          <LogoTile testID={`job.logo.${job.id}`} name={job.hospital} uri={job.hospitalLogoUrl} size={LOGO} />
+          <View style={styles.who}>
+            <View style={styles.hospital}>
+              <AppText variant="secondary" weight="semibold" numberOfLines={2} style={styles.shrink}>
+                {job.hospital}
+              </AppText>
+              {job.hospitalVerified ? (
+                <View testID={`job.verified.${job.id}`}>
+                  <VerifiedBadge />
+                </View>
+              ) : null}
+            </View>
+            {job.location ? (
+              <View style={styles.place}>
+                <Icon name={PIN} tintColor={colors.mutedForeground} size={12} />
+                <AppText variant="secondary" color="mutedForeground" numberOfLines={2} style={styles.shrink}>
+                  {job.location}
+                </AppText>
+              </View>
             ) : null}
           </View>
-          <AppText variant="secondary" color="mutedForeground" numberOfLines={2}>
-            {meta}
+        </View>
+
+        <AppText testID={`job.title.${job.id}`} variant="rowTitle" numberOfLines={2} style={styles.role}>
+          {job.role}
+        </AppText>
+        {job.specialty ? (
+          <AppText variant="secondary" color="mutedForeground" numberOfLines={1}>
+            {job.specialty}
           </AppText>
-          {/* Own line: next to the salary it shrank to "K..." at 320 pt. Two lines: the city must not be cut. */}
-          <AppText variant="secondary" color="mutedForeground" numberOfLines={2}>
-            {where}
+        ) : null}
+
+        <View style={styles.tags}>
+          {job.type ? <Tag testID={`job.type.${job.id}`} label={job.type} tone={TAGS.type} /> : null}
+          {experience ? <Tag testID={`job.exp.${job.id}`} label={experience} tone={TAGS.exp} /> : null}
+          {salary ? <Tag testID={`job.salary.${job.id}`} label={salary} tone={TAGS.salary} tabular /> : null}
+        </View>
+
+        <View style={styles.bottom}>
+          <AppText variant="caption" weight="regular" color="mutedForeground" style={styles.shrink}>
+            {postedLabel(job.postedDays)}
           </AppText>
-          <View style={styles.bottom}>
-            <AppText variant="body" weight="semibold" tabular numberOfLines={1}>
-              {salary}
-            </AppText>
-            {match ? <Pill testID={`job.match.${job.id}`} label={match} tone="brand" tabular /> : null}
+          <View style={styles.actions}>
+            {job.matchPercent != null ? (
+              <MatchRing testID={`job.match.${job.id}`} value={job.matchPercent} size={RING} />
+            ) : null}
+            {/* Website "View Details" (Button size sm, navy). Drawn only: the card itself is the button. */}
+            <View testID={`job.details.${job.id}`} style={styles.details}>
+              <AppText variant="caption" color="primaryForeground" numberOfLines={1}>
+                View Details
+              </AppText>
+            </View>
           </View>
         </View>
-      </PressableScale>
-      <SaveButton testID={`job.save.${job.id}`} saved={saved} onPress={() => onToggleSave(job)} />
-      <View testID={`job.separator.${job.id}`} style={styles.separator} pointerEvents="none" />
+      </Card>
+      <View style={styles.save}>
+        <SaveButton testID={`job.save.${job.id}`} saved={saved} onPress={() => onToggleSave(job)} />
+      </View>
+    </View>
+  );
+}
+
+function Tag({
+  testID,
+  label,
+  tone,
+  tabular,
+}: {
+  testID: string;
+  label: string;
+  tone: { bg: string; fg: string };
+  tabular?: boolean;
+}) {
+  return (
+    <View
+      testID={testID}
+      style={[styles.tag, { backgroundColor: tone.bg, borderColor: withAlpha(tone.fg, 0.22) }]}
+    >
+      <AppText variant="caption" tabular={tabular} numberOfLines={1} style={{ color: tone.fg }}>
+        {label}
+      </AppText>
     </View>
   );
 }
@@ -96,33 +147,41 @@ function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
 export const JobRow = memo(JobRowView);
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingLeft: spacing['4'],
-    paddingRight: spacing['1'],
-    paddingVertical: spacing['3'],
-    // R2: white rows read as one sheet on the canvas.
-    backgroundColor: colors.surface,
-  },
-  // R2: the hairline starts under the text column (16 margin + 40 logo + 12 gap), like a native inset list.
-  separator: {
-    position: 'absolute',
-    left: spacing['4'] + LOGO + spacing['3'],
-    right: 0,
-    bottom: 0,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.separator,
-  },
-  main: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: spacing['3'] },
-  text: { flex: 1, gap: 2 },
-  hospital: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
+  // Website: separate cards, 16-pt side margins, 12-pt gap (client #4).
+  wrap: { marginHorizontal: spacing['4'], marginBottom: spacing['3'] },
+  // Room on the right for the bookmark that sits over the corner.
+  top: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['3'], paddingRight: ICON_BUTTON - spacing['2'] },
+  who: { flex: 1, gap: spacing['1'] },
+  hospital: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing['1'] + spacing['0.5'], rowGap: spacing['0.5'] },
+  place: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
   shrink: { flexShrink: 1 },
+  role: { marginTop: spacing['3'] },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['1'] + spacing['0.5'], marginTop: spacing['3'] },
+  tag: {
+    borderWidth: 1,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing['2'] + spacing['0.5'],
+    paddingVertical: spacing['1'],
+  },
   bottom: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing['2'],
-    marginTop: spacing['1'],
+    justifyContent: 'space-between',
     flexWrap: 'wrap',
+    gap: spacing['2'],
+    marginTop: spacing['4'],
+    paddingTop: spacing['3'],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.separator,
   },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing['3'] },
+  details: {
+    minHeight: 32,
+    justifyContent: 'center',
+    paddingHorizontal: spacing['3'],
+    borderRadius: radius.sm,
+    backgroundColor: colors.primary,
+    boxShadow: shadows.soft,
+  },
+  save: { position: 'absolute', top: spacing['1'], right: spacing['1'] },
 });

@@ -19,7 +19,7 @@ import { API } from '@/test/msw/handlers';
 import { installJobsBackend } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
-import { colors } from '@/theme/tokens';
+import { colors, fontSizes, radius, shadows, spacing } from '@/theme/tokens';
 
 import { APPLICATIONS_KEY } from '../hooks/queryKeys';
 import { APPLICATIONS_LIST_PROPS } from '../screens/ApplicationsScreen';
@@ -62,8 +62,22 @@ describe('My Applications: content (website wording)', () => {
     const fetched = await screen.findByTestId('applications.fetched');
     expect(fetched).toHaveTextContent(/· fetched at \d{2}:\d{2} (am|pm)$/);
     const style = StyleSheet.flatten(fetched.props.style);
-    expect(style.fontSize).toBe(12);
+    expect(style.fontSize).toBe(fontSizes.sm.fontSize);
     expect(style.color).toBe(colors.mutedForeground);
+  });
+
+  it('D33: each application is its own website card (white, radius 16, faint edge, card shadow, 12 apart)', async () => {
+    installApplicationsBackend({ apps: [applied] as never });
+    await open();
+    const card = StyleSheet.flatten((await screen.findByTestId(`application.row.${applied.id}`)).props.style);
+    expect(card).toMatchObject({
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      borderColor: colors.cardEdge,
+      boxShadow: shadows.card,
+      marginHorizontal: spacing['4'],
+      marginBottom: spacing['3'],
+    });
   });
 
   it('says "1 application" for one', async () => {

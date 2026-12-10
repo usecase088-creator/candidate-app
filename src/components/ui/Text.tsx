@@ -9,17 +9,17 @@ import {
   headingLetterSpacing,
 } from '@/theme/tokens';
 
-// D32 ramp. `cap` = maxFontSizeMultiplier: body grows to 2x for readers who need it; titles, labels, pills and
+// D33 ramp (website sizes on a phone). `cap` = maxFontSizeMultiplier: body grows to 2x for readers who need it; titles, labels, pills and
 // button text are capped so chrome never bursts (docs/design/UI-REDESIGN.md section 2).
 const VARIANTS = {
   /** Auth hero titles only. */
-  display: { size: fontSizes['3xl'], weight: 'bold', heading: true, tight: true, cap: 1.4 },
+  display: { size: fontSizes['3xl'], weight: 'semibold', heading: true, tight: true, cap: 1.4 },
   /** Screen titles without a native header; the job role on details. */
   title: { size: fontSizes['2xl'], weight: 'semibold', heading: true, tight: true, cap: 1.4 },
   /** Section and panel headers. */
   heading: { size: fontSizes.xl, weight: 'semibold', heading: true, tight: false, cap: 1.5 },
   /** List rows and card titles. */
-  rowTitle: { size: fontSizes.lg, weight: 'semibold', heading: false, tight: false, cap: 1.5 },
+  rowTitle: { size: fontSizes.base, weight: 'semibold', heading: false, tight: false, cap: 1.5 },
   body: { size: fontSizes.base, weight: 'regular', heading: false, tight: false, cap: 2 },
   /** Meta lines. */
   secondary: { size: fontSizes.sm, weight: 'regular', heading: false, tight: false, cap: 2 },

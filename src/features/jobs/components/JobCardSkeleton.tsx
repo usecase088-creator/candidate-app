@@ -1,25 +1,29 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Skeleton } from '@/components/ui/Skeleton';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
-/** Placeholder with the shape of a JobCard while the list loads. */
+/** Placeholder with the shape of the D33 job card (JobRow) while the list loads. */
 export function JobCardSkeleton({ testID }: { testID?: string }) {
   return (
     <View testID={testID} style={styles.card}>
       <View style={styles.top}>
-        <Skeleton width={44} height={44} radius={radius.md} />
+        <Skeleton width={40} height={40} radius={radius.sm} />
         <View style={styles.lines}>
-          <Skeleton width="70%" height={14} />
+          <Skeleton width="70%" height={12} />
           <Skeleton width="45%" height={12} />
         </View>
       </View>
-      <Skeleton width="60%" height={18} />
+      <Skeleton width="60%" height={14} />
       <Skeleton width="35%" height={12} />
       <View style={styles.pills}>
-        <Skeleton width={72} height={24} radius={radius.full} />
-        <Skeleton width={64} height={24} radius={radius.full} />
-        <Skeleton width={96} height={24} radius={radius.full} />
+        <Skeleton width={64} height={22} radius={radius.full} />
+        <Skeleton width={56} height={22} radius={radius.full} />
+        <Skeleton width={84} height={22} radius={radius.full} />
+      </View>
+      <View style={styles.bottom}>
+        <Skeleton width={36} height={11} />
+        <Skeleton width={92} height={32} radius={radius.sm} />
       </View>
     </View>
   );
@@ -38,15 +42,24 @@ export function JobListSkeleton({ testID }: { testID: string }) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing['5'],
-    marginBottom: spacing['4'],
+    backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardEdge,
+    boxShadow: shadows.card,
+    padding: spacing['4'],
+    marginBottom: spacing['3'],
     gap: spacing['3'],
   },
   top: { flexDirection: 'row', gap: spacing['3'], alignItems: 'center' },
   lines: { flex: 1, gap: spacing['2'] },
   pills: { flexDirection: 'row', gap: spacing['2'] },
+  bottom: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: spacing['3'],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.separator,
+  },
 });

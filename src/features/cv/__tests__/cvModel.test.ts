@@ -203,3 +203,41 @@ describe('website layout (CvDocument): the PDF matches the website card', () => 
     expect(html).toMatch(/linear-gradient\(135deg/);
   });
 });
+
+describe('D33 #7: a CV document (screen and PDF draw the same parts)', () => {
+  const cv = buildCv(profile);
+
+  it('gives every section a stable kind, so the screen and the PDF lay it out without matching on titles', () => {
+    expect(cv.sections.map((s) => s.kind)).toEqual([
+      'experience',
+      'publications',
+      'procedures',
+      'highlights',
+      'registration',
+      'education',
+      'skills',
+      'certifications',
+      'systems',
+      'languages',
+      'availability',
+    ]);
+  });
+
+  it('says what each contact line is, so it can carry the e-mail, phone or location icon', () => {
+    expect(cv.contactLines).toEqual([
+      ['email', 'ananya@example.test'],
+      ['phone', '9830012345'],
+      ['location', 'West Bengal'],
+    ]);
+    expect(buildCv({ name: 'A', city: 'Pune' }).contactLines).toEqual([['location', 'Pune']]);
+  });
+
+  it('the PDF has the amber rule under the header, icons on the contact lines and a ruled heading per section', () => {
+    const html = buildCvHtml(cv);
+    expect(html).toContain('class="accent"');
+    expect(html).toMatch(/<span class="ci email"><svg[\s\S]*?ananya@example\.test/);
+    expect(html).toMatch(/<span class="ci phone"><svg/);
+    expect(html).toMatch(/<span class="ci location"><svg/);
+    expect(html).toMatch(/<h3 class="sh"><span class="ico"><svg[\s\S]*?Clinical Experience/);
+  });
+});

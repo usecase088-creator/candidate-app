@@ -98,9 +98,10 @@ describe('colours (docs/reference/THEME.md)', () => {
 });
 
 // D32: the website's six radii (8/10/12/16/20/24) read as six different components on a phone; the app keeps one family.
-describe('radius (D32 family)', () => {
-  it('has exactly four radii: 8 / 12 / 20 / pill', () => {
-    expect(radius).toEqual({ sm: 8, md: 12, lg: 20, full: 9999 });
+// D33: the website's white cards are radius 16 (UI-ROUND3.md), so the family gains `card`.
+describe('radius (D33 family)', () => {
+  it('has exactly five radii: 8 / 12 / 16 card / 20 / pill', () => {
+    expect(radius).toEqual({ sm: 8, md: 12, card: 16, lg: 20, full: 9999 });
   });
 });
 
@@ -209,5 +210,19 @@ describe('shadows and gradients', () => {
       colors: ['#0D1936', '#1D54C1', '#203378', '#0D1936'],
       locations: [0, 0.45, 0.8, 1],
     });
+  });
+
+  it('D33: copies the gov and international hero gradients (website gov-jobs.tsx, foreign-jobs.tsx); text stays AA', () => {
+    expect(gradients.gov).toEqual({ colors: ['#0F172A', '#1C3A2E', '#14532D'], locations: [0, 0.5, 1] });
+    expect(gradients.intl).toEqual({ colors: ['#0F172A', '#1E1B4B', '#3B0764'], locations: [0, 0.4, 1] });
+    const blend = (bg: string) => {
+      const ch = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+      const mix = [1, 3, 5].map((i) => Math.round(0.8 * ch('#F7FBFD', i) + 0.2 * ch(bg, i)));
+      return `#${mix.map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+    };
+    for (const stop of [...gradients.gov.colors, ...gradients.intl.colors]) {
+      expect(contrast(colors.primaryForeground, stop)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(blend(stop), stop)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

@@ -44,6 +44,8 @@ appId: work.apronhanger.candidate.dev
     visible:
       id: home.screen
     timeout: 20000
+# R3 #9: the one-time notifications sheet after sign-in (real phones only).
+- runFlow: _common/pushPrimer.yaml
 - stopApp
 - launchApp:
     clearState: false

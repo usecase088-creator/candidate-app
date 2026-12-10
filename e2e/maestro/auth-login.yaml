@@ -59,6 +59,8 @@ appId: work.apronhanger.candidate.dev
       id: home.screen
     timeout: 20000
 - assertVisible: Your next clinical role, curated for you.
+# R3 #9: the one-time notifications sheet after sign-in (real phones only).
+- runFlow: _common/pushPrimer.yaml
 - tapOn:
     id: tabs.profile
 # On a small iPhone the button is below the fold; a tap outside the screen would hit the tab bar instead.

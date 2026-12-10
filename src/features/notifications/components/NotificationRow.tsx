@@ -4,15 +4,13 @@ import type { AppNotification } from '@/api/schemas/notifications';
 import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { AppText } from '@/components/ui/Text';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
 import { NOTIFICATION_ICONS, notificationKind } from '../notificationKind';
 import { relativeTime } from '../relativeTime';
 
 const CIRCLE = 36;
 const DOT = 8;
-/** Separator inset under a row: padding 16 + circle 36 + gap 12. */
-export const NOTIFICATION_ROW_INSET = spacing['4'] + CIRCLE + spacing['3'];
 
 /**
  * D32 notification row (72 pt): icon circle by kind with a brand dot while unread, semibold title + relative time on
@@ -24,7 +22,7 @@ export function NotificationRow({ item, onPress }: { item: AppNotification; onPr
     <PressableScale
       testID={testID}
       accessibilityLabel={`${item.read ? '' : 'Unread. '}${item.title}. ${item.message}`}
-      pressScale={1}
+      pressScale={0.98}
       onPress={onPress}
       style={styles.row}
     >
@@ -66,6 +64,7 @@ export function NotificationRow({ item, onPress }: { item: AppNotification; onPr
 }
 
 const styles = StyleSheet.create({
+  // D33: one website card per notification (white, radius 16, faint edge, card shadow), 12 apart.
   row: {
     minHeight: 72,
     flexDirection: 'row',
@@ -73,6 +72,13 @@ const styles = StyleSheet.create({
     gap: spacing['3'],
     paddingHorizontal: spacing['4'],
     paddingVertical: spacing['3'],
+    marginHorizontal: spacing['4'],
+    marginBottom: spacing['3'],
+    backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardEdge,
+    boxShadow: shadows.card,
   },
   circle: {
     width: CIRCLE,
@@ -91,7 +97,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     backgroundColor: colors.brand,
     borderWidth: 1.5,
-    borderColor: colors.background,
+    borderColor: colors.surface,
   },
   text: { flex: 1, gap: spacing['0.5'] },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },

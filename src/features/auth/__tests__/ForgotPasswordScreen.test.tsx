@@ -8,6 +8,7 @@ import { resetSessionForTests } from '@/features/auth/sessionStore';
 import { appRoutes } from '@/test/appRoutes';
 import { API } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
+import { fontSizes } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -303,6 +304,6 @@ describe('layout (D32)', () => {
     // Form steps: title left-aligned with the form.
     expect(
       StyleSheet.flatten(screen.getByRole('header', { name: 'Reset Password' }).props.style),
-    ).toMatchObject({ fontSize: 28 });
+    ).toMatchObject({ fontSize: fontSizes['3xl'].fontSize }); // D33 display (was 28)
   });
 });

@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Screen } from '@/components/ui/Screen';
@@ -56,46 +57,49 @@ export function SearchScreen() {
   // removable chip, the active filters as removable chips (+ Clear all), then the results heading with the count.
   const header = (
     <View style={styles.header}>
-      <SearchField
-        testID="search.query"
-        accessibilityLabel="Role or specialty"
-        placeholder="Role or specialty"
-        value={filterState.query}
-        onChangeText={setQuery}
-        returnKeyType="next"
-      />
-      <SearchField
-        testID="search.city"
-        accessibilityLabel="City or state"
-        placeholder="City or state"
-        icon={{ ios: 'mappin.and.ellipse', android: 'location_on' }}
-        value={filterState.city}
-        onChangeText={setCity}
-      />
-
-      <View style={styles.toolbar}>
-        <Button
-          testID="search.filters"
-          label={active > 0 ? `Filters (${active})` : 'Filters'}
-          accessibilityLabel={active > 0 ? `Filters, ${active} active` : 'Filters'}
-          variant="secondary"
-          size="sm"
-          fullWidth={false}
-          icon={{ ios: 'line.3.horizontal.decrease', android: 'tune', web: 'tune' }}
-          // Website: filters need an account (a guest is sent to sign-in and comes back here).
-          onPress={() => (signedIn ? router.push('/filters') : goToSignIn('/search'))}
+      {/* D33: the website search card (white, radius 16, card shadow) holding both fields and the Filters button. */}
+      <Card testID="search.card" style={styles.card}>
+        <SearchField
+          testID="search.query"
+          accessibilityLabel="Role or specialty"
+          placeholder="Role or specialty"
+          value={filterState.query}
+          onChangeText={setQuery}
+          returnKeyType="next"
         />
-        {filterState.category ? (
-          <Chip
-            testID="search.category"
-            label={filterState.category}
-            accessibilityLabel={`${filterState.category}, tap to remove`}
-            selected
-            onPress={() => setCategory(null)}
-            onRemove={() => setCategory(null)}
+        <SearchField
+          testID="search.city"
+          accessibilityLabel="City or state"
+          placeholder="City or state"
+          icon={{ ios: 'mappin.and.ellipse', android: 'location_on' }}
+          value={filterState.city}
+          onChangeText={setCity}
+        />
+
+        <View style={styles.toolbar}>
+          <Button
+            testID="search.filters"
+            label={active > 0 ? `Filters (${active})` : 'Filters'}
+            accessibilityLabel={active > 0 ? `Filters, ${active} active` : 'Filters'}
+            variant="secondary"
+            size="sm"
+            fullWidth={false}
+            icon={{ ios: 'line.3.horizontal.decrease', android: 'tune', web: 'tune' }}
+            // Website: filters need an account (a guest is sent to sign-in and comes back here).
+            onPress={() => (signedIn ? router.push('/filters') : goToSignIn('/search'))}
           />
-        ) : null}
-      </View>
+          {filterState.category ? (
+            <Chip
+              testID="search.category"
+              label={filterState.category}
+              accessibilityLabel={`${filterState.category}, tap to remove`}
+              selected
+              onPress={() => setCategory(null)}
+              onRemove={() => setCategory(null)}
+            />
+          ) : null}
+        </View>
+      </Card>
 
       {/* Website "Active filters": one removable chip per filter, then Clear all (the panel's reset). */}
       <ActiveFilterChips
@@ -160,6 +164,7 @@ export function SearchScreen() {
 
 const styles = StyleSheet.create({
   header: { gap: spacing['3'], paddingHorizontal: spacing['4'], paddingTop: spacing['4'] },
+  card: { gap: spacing['3'], padding: spacing['3'] },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing['2'] },
   // Title, then the count under it: side by side they broke at 320 pt.
   heading: {

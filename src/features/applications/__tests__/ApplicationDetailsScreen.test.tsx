@@ -5,6 +5,7 @@ import * as Network from 'expo-network';
 import * as WebBrowser from 'expo-web-browser';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { delay, http, HttpResponse } from 'msw';
+import { StyleSheet } from 'react-native';
 
 import {
   applied,
@@ -19,6 +20,7 @@ import { API } from '@/test/msw/handlers';
 import { installJobsBackend, makeJob } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
+import { colors, radius, shadows } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -93,6 +95,23 @@ describe('Application details: content', () => {
     // View job is a list row with a chevron, no longer a button.
     expect(screen.getByTestId('application.viewjob.chevron')).toBeOnTheScreen();
     expect(screen.getByTestId('application.viewjob.title')).toHaveTextContent('View job');
+  });
+
+  it('D33: the header, the progress and View job are website cards (white, radius 16, faint edge, card shadow)', async () => {
+    setup([applied]);
+    await open(applied.id);
+    await screen.findByRole('header', { name: 'ICU Nurse' });
+    for (const id of ['application.hero', 'application.progress', 'application.viewjob.card']) {
+      expect(StyleSheet.flatten(screen.getByTestId(id).props.style)).toMatchObject({
+        backgroundColor: colors.surface,
+        borderRadius: radius.card,
+        borderColor: colors.cardEdge,
+        boxShadow: shadows.card,
+      });
+    }
+    expect(
+      within(screen.getByTestId('application.hero')).getByLabelText('Status: Applied'),
+    ).toBeOnTheScreen();
   });
 
   it("View job opens the job page (the website's role link)", async () => {

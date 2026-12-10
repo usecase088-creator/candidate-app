@@ -11,7 +11,7 @@ import { installJobsBackend } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
 import { REFRESH_KEY, TOKEN_KEY } from '@/features/auth/sessionStore';
-import { colors, fonts } from '@/theme/tokens';
+import { colors, fonts, fontSizes } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -88,7 +88,7 @@ describe('Delete account', () => {
     }
     for (const id of ['delete.removed.title', 'delete.kept.title']) {
       expect(StyleSheet.flatten(screen.getByTestId(id).props.style)).toMatchObject({
-        fontSize: 14,
+        fontSize: fontSizes.md.fontSize, // D33 label size (was 14)
         fontFamily: fonts.semibold,
       });
     }

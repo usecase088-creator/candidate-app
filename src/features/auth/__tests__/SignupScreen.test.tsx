@@ -11,7 +11,7 @@ import { appRoutes } from '@/test/appRoutes';
 import { candidateUser } from '@/test/fixtures/auth';
 import { API } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
-import { colors } from '@/theme/tokens';
+import { colors, fontSizes } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -98,11 +98,11 @@ describe('details step', () => {
     expect(screen.getByTestId('auth.tab.signup').props.accessibilityState).toMatchObject({ selected: true });
   });
 
-  it('D32: 28-pt hero title, "Candidate" as a brand pill, Send OTP is the navy primary button (no gradient)', async () => {
+  it('D32: display hero title (D33: 26 pt), "Candidate" as a brand pill, Send OTP is the navy primary button (no gradient)', async () => {
     await openSignup();
     expect(
       StyleSheet.flatten(screen.getByRole('header', { name: 'Create your account' }).props.style),
-    ).toMatchObject({ fontSize: 28 });
+    ).toMatchObject({ fontSize: fontSizes['3xl'].fontSize });
     expect(screen.getByTestId('signup.role')).toHaveTextContent('Candidate');
     expect(StyleSheet.flatten(screen.getByTestId('signup.submit').props.style).backgroundColor).toBe(
       colors.primary,

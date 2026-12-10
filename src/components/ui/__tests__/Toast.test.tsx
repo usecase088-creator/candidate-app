@@ -2,7 +2,7 @@ import { act } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
-import { colors, motion, radius, shadows } from '@/theme/tokens';
+import { colors, fontSizes, motion, radius, shadows } from '@/theme/tokens';
 import { fireEvent, render, renderWithProviders, screen } from '@/test/render';
 
 import { type ToastPlacement, type ToastVariant, useToast } from '../Toast';
@@ -175,7 +175,10 @@ describe('D32 look', () => {
     expect(icon).toHaveProp('name', 'exclamationmark.circle.fill');
     expect(flat(icon.props.style)).toMatchObject({ width: 20, height: 20 });
     const text = screen.getByText('Invalid OTP.');
-    expect(flat(text.props.style)).toMatchObject({ color: colors.foreground, fontSize: 15 });
+    expect(flat(text.props.style)).toMatchObject({
+      color: colors.foreground,
+      fontSize: fontSizes.base.fontSize,
+    });
     // R3 #6: 2 lines cut server messages at 320 pt / large text; 4 lines, and the toast grows.
     expect(text).toHaveProp('numberOfLines', 4);
   });

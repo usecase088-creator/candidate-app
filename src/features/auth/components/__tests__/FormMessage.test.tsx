@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import { colors } from '@/theme/tokens';
+import { colors, fontSizes } from '@/theme/tokens';
 
 import { FormMessage } from '../FormMessage';
 
@@ -21,8 +21,7 @@ describe('FormMessage (D32 auth message box)', () => {
     expect(box('m').borderWidth ?? 0).toBe(0);
     expect(screen.getByTestId('m.icon', { includeHiddenElements: true }).props.size).toBeDefined();
     expect(StyleSheet.flatten(screen.getByText('Enter a valid email').props.style)).toMatchObject({
-      fontSize: 14,
-      lineHeight: 20,
+      ...fontSizes.md, // D33 label size (was 14/20)
       color: colors.errorText,
     });
   });

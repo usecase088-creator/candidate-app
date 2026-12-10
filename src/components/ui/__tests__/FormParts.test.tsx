@@ -1,7 +1,7 @@
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
-import { colors } from '@/theme/tokens';
+import { colors, fontSizes } from '@/theme/tokens';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { Checkbox } from '../Checkbox';
@@ -84,13 +84,13 @@ describe('Checkbox', () => {
     expect(screen.queryByText('✓')).toBeNull();
   });
 
-  it('sets a string label in the body ramp (15/20)', async () => {
+  it('sets a string label in the D33 body ramp (14/20)', async () => {
     await renderWithProviders(
       <Checkbox testID="c" checked={false} onChange={() => {}} accessibilityLabel="x">
         I agree
       </Checkbox>,
     );
-    expect(flat(screen.getByText('I agree').props.style)).toMatchObject({ fontSize: 15, lineHeight: 20 });
+    expect(flat(screen.getByText('I agree').props.style)).toMatchObject(fontSizes.base);
   });
 
   it('fires a selection haptic without shrinking the row', async () => {
@@ -130,7 +130,7 @@ describe('FormErrorBox', () => {
 });
 
 describe('TextButton', () => {
-  // D32: a compact link (14/500 brand, 8-pt vertical padding, hitSlop 12 reaches 44) instead of a 48-pt block.
+  // D33: label ramp 13/18 (was 14/20 under D32). D32: a compact link (500 brand, 8-pt vertical padding, hitSlop 12 reaches 44) instead of a 48-pt block.
   // The old "at least 48 tall" assertion encoded the pre-D32 layout; the touch target now comes from hitSlop.
   it('is a brand-coloured button with a testID whose touch target reaches 44 through hitSlop', async () => {
     const onPress = jest.fn();
@@ -140,13 +140,13 @@ describe('TextButton', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Forgot password?' }));
     expect(onPress).toHaveBeenCalled();
     const label = screen.getByText('Forgot password?');
-    expect(flat(label.props.style)).toMatchObject({ color: colors.brand, fontSize: 14, lineHeight: 20 });
+    expect(flat(label.props.style)).toMatchObject({ color: colors.brand, ...fontSizes.md });
     const button = screen.getByTestId('login.forgot');
     const style = flat(button.props.style);
     expect(style).toMatchObject({ paddingVertical: 8, alignSelf: 'flex-start' });
     expect(style.minHeight).toBeUndefined();
     expect(button.props.hitSlop).toBe(12);
-    expect(20 + 8 * 2 + 12 * 2).toBeGreaterThanOrEqual(44);
+    expect(fontSizes.md.lineHeight + 8 * 2 + 12 * 2).toBeGreaterThanOrEqual(44);
   });
 
   it('keeps the given colour and spoken label', async () => {

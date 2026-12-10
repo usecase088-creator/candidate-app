@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { colors, logoTints, radius } from '@/theme/tokens';
+import { colors, fontSizes, logoTints, radius } from '@/theme/tokens';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { initialsOf, LogoTile, tintFor } from '../LogoTile';
@@ -63,7 +63,10 @@ describe('LogoTile', () => {
       borderRadius: radius.sm,
       backgroundColor: tintFor(NAME).bg,
     });
-    expect(flat(initials.props.style)).toMatchObject({ color: tintFor(NAME).fg, fontSize: 14 });
+    expect(flat(initials.props.style)).toMatchObject({
+      color: tintFor(NAME).fg,
+      fontSize: fontSizes.md.fontSize,
+    });
     expect(screen.queryByTestId('logo.image')).toBeNull();
   });
 
@@ -89,8 +92,13 @@ describe('LogoTile', () => {
     );
     expect(flat(screen.getByTestId('m').props.style)).toMatchObject({ width: 48, borderRadius: radius.md });
     expect(flat(screen.getByTestId('l').props.style)).toMatchObject({ width: 56, borderRadius: radius.md });
-    expect(flat(screen.getByTestId('m.initials').props.style)).toMatchObject({ fontSize: 16 });
-    expect(flat(screen.getByTestId('l.initials').props.style)).toMatchObject({ fontSize: 16 });
+    // D33 rowTitle (was 16 under D32); the 40 tile uses the label size.
+    expect(flat(screen.getByTestId('m.initials').props.style)).toMatchObject({
+      fontSize: fontSizes.base.fontSize,
+    });
+    expect(flat(screen.getByTestId('l.initials').props.style)).toMatchObject({
+      fontSize: fontSizes.base.fontSize,
+    });
   });
 
   it('caps the initials at 1.2x font scale so the tile never overflows', async () => {

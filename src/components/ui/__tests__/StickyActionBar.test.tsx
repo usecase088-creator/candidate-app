@@ -1,7 +1,7 @@
 import { Keyboard, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { colors } from '@/theme/tokens';
+import { colors, shadows } from '@/theme/tokens';
 import { act, fireEvent, render, renderHook, renderWithProviders, screen } from '@/test/render';
 
 import { Button } from '../Button';
@@ -31,7 +31,7 @@ const emit = (event: string) =>
 
 // D32: the primary CTA sits in a bar pinned above the bottom inset (job details Apply, apply chooser, builder steps).
 describe('StickyActionBar', () => {
-  it('is a toolbar on a white surface with a hairline top border and 16/12 padding', async () => {
+  it('is a lifted toolbar on a white surface with a hairline top border, an upward shadow and 16/12 padding', async () => {
     await renderWithProviders(
       <StickyActionBar testID="job.bar">
         <Button testID="job.apply" label="Apply now" onPress={() => {}} />
@@ -48,7 +48,9 @@ describe('StickyActionBar', () => {
       paddingTop: 12,
       paddingBottom: 12,
     });
-    expect(flat(bar.props.style).boxShadow).toBeUndefined();
+    // D33 (client: "buttons have no depth"): the bar lifts off the content with the website's upward shadow.
+    expect(shadows.bar).toMatch(/^0 -\d+px/);
+    expect(flat(bar.props.style).boxShadow).toBe(shadows.bar);
     expect(screen.getByRole('button', { name: 'Apply now' })).toBeOnTheScreen();
   });
 

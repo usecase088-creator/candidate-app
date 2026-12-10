@@ -1,0 +1,21 @@
+# R3 #9: on a real phone the "Turn on notifications" sheet (push.primer) opens about a second after the first sign-in on
+# that phone. Close it with "Not now" when it shows; never "Turn on" (the system prompt would follow). Does nothing on an
+# emulator or simulator (no push there) or when it was already shown. Used with `runFlow` after landing on Home.
+appId: work.apronhanger.candidate.dev
+---
+- extendedWaitUntil:
+    visible:
+      id: push.primer
+    timeout: 4000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: push.primer
+    commands:
+      - tapOn:
+          id: push.primer.later
+      - extendedWaitUntil:
+          notVisible:
+            id: push.primer
+          timeout: 5000

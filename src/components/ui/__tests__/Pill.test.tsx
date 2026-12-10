@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { colors, radius } from '@/theme/tokens';
+import { colors, fontSizes, radius } from '@/theme/tokens';
 import { renderWithProviders, screen } from '@/test/render';
 
 import { Pill, type PillTone, pillTones } from '../Pill';
@@ -34,10 +34,10 @@ describe('Pill', () => {
     expect(style.borderWidth).toBeUndefined();
   });
 
-  it('uses the caption ramp (12/16, medium) capped at 1.3x font scale', async () => {
+  it('uses the D33 caption ramp (11/14, medium) capped at 1.3x font scale', async () => {
     await renderWithProviders(<Pill testID="p" label="Verified" tone="brand" />);
     const label = screen.getByTestId('p.label');
-    expect(flat(label.props.style)).toMatchObject({ fontSize: 12, lineHeight: 16 });
+    expect(flat(label.props.style)).toMatchObject(fontSizes.xs);
     expect(label).toHaveProp('maxFontSizeMultiplier', 1.3);
   });
 

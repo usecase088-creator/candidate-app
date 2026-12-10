@@ -33,7 +33,13 @@ export function ProfileStats({ stats }: { stats: ProfileStat[] }) {
           accessibilityLabel={`${s.label}: ${s.value}`}
           style={styles.stat}
         >
-          <AppText variant="caption" color="mutedForeground" numberOfLines={1}>
+          <AppText
+            testID={`profile.stat.${s.key}.label`}
+            variant="caption"
+            color="mutedForeground"
+            numberOfLines={1}
+            style={styles.eyebrow}
+          >
             {s.label}
           </AppText>
           <AppText variant="rowTitle" tabular numberOfLines={1}>
@@ -62,7 +68,9 @@ export function ProfileSections({ view, onEdit }: Props) {
         title={title}
         action={{ label: 'Edit', testID: `${id(key)}.edit`, onPress: () => onEdit(key) }}
       />
-      <View style={styles.card}>{body}</View>
+      <View testID={`${id(key)}.card`} style={styles.card}>
+        {body}
+      </View>
     </View>
   );
   const entries = <T,>(key: SectionKey, items: T[], render: (item: T) => ReactNode) =>
@@ -274,22 +282,29 @@ function Field({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  stats: { gap: spacing['2'], paddingHorizontal: spacing['4'] },
+  // Vertical padding leaves room for the card shadow inside the horizontal scroller.
+  stats: { gap: spacing['3'], paddingHorizontal: spacing['4'], paddingVertical: spacing['2'] },
+  // D33: the website card everywhere (white, radius 16, faint edge, card shadow).
   stat: {
-    minWidth: 96,
-    gap: spacing['0.5'],
+    minWidth: 104,
+    gap: spacing['1'],
     paddingHorizontal: spacing['3'],
-    paddingVertical: spacing['2'],
-    borderRadius: radius.md,
+    paddingVertical: spacing['3'],
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardEdge,
     backgroundColor: colors.surface,
-    boxShadow: shadows.soft,
+    boxShadow: shadows.card,
   },
-  // The one card style (strength card, application cards): white, radius 12, soft shadow, no border.
+  // Website stat labels: small uppercase eyebrow, tracked ~0.06em.
+  eyebrow: { textTransform: 'uppercase', letterSpacing: 0.6 },
   card: {
     marginHorizontal: spacing['4'],
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    boxShadow: shadows.soft,
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardEdge,
+    boxShadow: shadows.card,
     overflow: 'hidden',
   },
   pad: { padding: spacing['4'], gap: spacing['3'] },

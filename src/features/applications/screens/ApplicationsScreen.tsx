@@ -59,7 +59,8 @@ export function ApplicationsScreen() {
             {fetched ? (
               <AppText
                 testID="applications.fetched"
-                variant="caption"
+                // D33: the website meta size (12); the caption ramp dropped to 11.
+                variant="secondary"
                 weight="regular"
                 color="mutedForeground"
               >
@@ -167,9 +168,11 @@ const styles = StyleSheet.create({
   inset: { paddingHorizontal: spacing['4'] },
   skeleton: {
     gap: spacing['3'],
-    borderRadius: radius.md,
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardEdge,
     backgroundColor: colors.surface,
-    boxShadow: shadows.soft,
+    boxShadow: shadows.card,
     padding: spacing['4'],
     marginHorizontal: spacing['4'],
     marginBottom: spacing['3'],

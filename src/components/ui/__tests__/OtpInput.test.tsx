@@ -1,6 +1,6 @@
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 
-import { colors, radius } from '@/theme/tokens';
+import { colors, fontSizes, radius } from '@/theme/tokens';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { OtpInput } from '../OtpInput';
@@ -90,7 +90,7 @@ describe('boxes (D32)', () => {
     });
   });
 
-  it('fill with surface2 once they hold a digit, and show it at 22/600 tabular', async () => {
+  it('fill with surface2 once they hold a digit, and show it at the D33 title size (20)/600 tabular', async () => {
     await setup({ value: '12' }).render();
     expect(flat(screen.getByTestId('signup.otp.box.0', HIDDEN).props.style).backgroundColor).toBe(
       colors.surface2,
@@ -99,7 +99,7 @@ describe('boxes (D32)', () => {
       colors.surface,
     );
     expect(flat(screen.getByText('1', HIDDEN).props.style)).toMatchObject({
-      fontSize: 22,
+      fontSize: fontSizes['2xl'].fontSize,
       fontFamily: 'Inter_600SemiBold',
       fontVariant: ['tabular-nums'],
     });

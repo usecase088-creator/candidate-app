@@ -9,7 +9,6 @@ import type { AppNotification } from '@/api/schemas/notifications';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Screen } from '@/components/ui/Screen';
-import { Separator } from '@/components/ui/Separator';
 import { ListRowSkeleton } from '@/components/ui/SkeletonPresets';
 import { AppText } from '@/components/ui/Text';
 import { TextButton } from '@/components/ui/TextButton';
@@ -17,7 +16,7 @@ import { queryView } from '@/features/jobs/hooks/queryView';
 import { resolveLink } from '@/lib/linking';
 import { colors, spacing } from '@/theme/tokens';
 
-import { NOTIFICATION_ROW_INSET, NotificationRow } from '../components/NotificationRow';
+import { NotificationRow } from '../components/NotificationRow';
 import { useMarkAllRead, useMarkRead, useNotifications } from '../hooks/useNotifications';
 
 const EMPTY_ICON = { ios: 'bell.slash', android: 'notifications_off', web: 'notifications_off' } as const;
@@ -70,7 +69,6 @@ export function NotificationsScreen() {
           data={items}
           keyExtractor={(n) => n.id}
           renderItem={({ item }) => <NotificationRow item={item} onPress={() => open(item)} />}
-          ItemSeparatorComponent={() => <Separator inset={NOTIFICATION_ROW_INSET} />}
           ListHeaderComponent={
             <View testID="notifications.actions" style={styles.actions}>
               <AppText testID="notifications.unread" variant="secondary" color="mutedForeground" tabular>
@@ -112,5 +110,6 @@ const styles = StyleSheet.create({
     gap: spacing['2'],
     paddingHorizontal: spacing['4'],
     paddingTop: spacing['2'],
+    paddingBottom: spacing['3'],
   },
 });

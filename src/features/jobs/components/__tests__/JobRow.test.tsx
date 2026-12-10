@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
-import { colors } from '@/theme/tokens';
+import { colors, radius, shadows, spacing } from '@/theme/tokens';
 import { makeJob } from '@/test/msw/jobs';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
@@ -29,55 +29,104 @@ const job = makeJob({
   matchPercent: 52,
 });
 
-// D32 JobRow (docs/design/UI-REDESIGN.md, audit B 5.4): one compact row per job instead of a 300-pt card with a
-// "View Details" slab. 4-5 jobs fit a small screen. Same testIDs the screens and Maestro flows use.
-describe('JobRow', () => {
-  it('keeps the card, open and save testIDs the screens and flows rely on', async () => {
+// D33 (UI-ROUND3.md, client #3 and #4): the website job card (candidates/src/components/jobs/JobCard.tsx). One white
+// card per job with depth and a 12-pt gap, 16-pt side margins: logo, hospital + Verified, location, role, specialty,
+// tinted type / experience / salary pills, then "Today" left and the match ring + navy "View Details" right.
+// Was the D32 compact row (role first, one meta line, match pill, hairline between rows).
+describe('JobRow (website job card)', () => {
+  it('keeps the card, open, title, save, logo and verified testIDs the screens and flows rely on', async () => {
     await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
-    expect(screen.getByTestId('job.card.n1')).toBeOnTheScreen();
-    expect(screen.getByTestId('job.open.n1')).toBeOnTheScreen();
-    expect(screen.getByTestId('job.title.n1')).toBeOnTheScreen();
-    expect(screen.getByTestId('job.save.n1')).toBeOnTheScreen();
+    for (const id of ['job.card.n1', 'job.open.n1', 'job.title.n1', 'job.save.n1', 'job.logo.n1', 'job.verified.n1']) {
+      expect(screen.getByTestId(id)).toBeOnTheScreen();
+    }
   });
 
-  it('the whole row opens the job and reads as one sentence to a screen reader', async () => {
+  it('the whole card opens the job and reads as one sentence to a screen reader', async () => {
     const onOpen = jest.fn();
     await renderWithProviders(<JobRow job={job} saved={false} onOpen={onOpen} onToggleSave={() => {}} />);
-    const row = screen.getByRole('button', {
-      // R3 a11y P2-8: the experience and the place are spoken too (they are cut on screen at large text).
+    const card = screen.getByRole('button', {
+      // R3 a11y P2-8: the experience and the place are spoken too.
       name: 'Staff Nurse at Seed City Multispeciality Hospital, verified hospital, 1–5 yrs, Kolkata, West Bengal, ₹3–4.5 LPA, 52% match',
     });
-    await fireEvent.press(row);
+    await fireEvent.press(card);
     expect(onOpen).toHaveBeenCalledWith(job);
   });
 
-  it('role first (16 semibold), hospital, one meta line, salary with tabular digits', async () => {
+  it('is a separate white card: radius 16, faint edge, card shadow, 16-pt side margins and a 12-pt gap', async () => {
     await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
-    const role = screen.getByText('Staff Nurse');
-    expect(flat(role.props.style)).toMatchObject({ fontSize: 16 });
-    expect(role).toHaveProp('numberOfLines', 2);
-    expect(screen.getByText('Seed City Multispeciality Hospital')).toHaveProp('numberOfLines', 1);
-    expect(screen.getByText('Nursing · Full-time · 1–5 yrs')).toBeOnTheScreen();
-    const salary = screen.getByText('₹3–4.5 LPA');
-    expect(flat(salary.props.style)).toMatchObject({ fontVariant: ['tabular-nums'] });
-    expect(screen.getByText('Kolkata, West Bengal · Today')).toBeOnTheScreen();
-    // R3 a11y P2-8: meta and place may take two lines (one line cut the experience and the city at large text).
-    expect(screen.getByText('Nursing · Full-time · 1–5 yrs')).toHaveProp('numberOfLines', 2);
-    expect(screen.getByText('Kolkata, West Bengal · Today')).toHaveProp('numberOfLines', 2);
+    expect(flat(screen.getByTestId('job.card.n1').props.style)).toMatchObject({
+      marginHorizontal: spacing['4'],
+      marginBottom: spacing['3'],
+    });
+    expect(flat(screen.getByTestId('job.open.n1').props.style)).toMatchObject({
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      borderColor: colors.cardEdge,
+      boxShadow: shadows.card,
+    });
+    // The D32 hairline between rows is gone: cards have their own edges (client #4).
+    expect(screen.queryByTestId('job.separator.n1')).toBeNull();
   });
 
-  it('shows the match as a pill, and no pill when there is no score (guest)', async () => {
-    const { rerender } = await renderWithProviders(
-      <JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />,
-    );
-    expect(screen.getByTestId('job.match.n1')).toHaveTextContent('52% match');
-    await rerender(
+  it('website order and sizes: hospital 12 semibold, location, role 14 semibold, specialty 12 muted', async () => {
+    await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
+    const hospital = screen.getByText('Seed City Multispeciality Hospital');
+    expect(flat(hospital.props.style)).toMatchObject({ fontSize: 12, fontFamily: 'Inter_600SemiBold' });
+    expect(hospital).toHaveProp('numberOfLines', 2);
+    expect(screen.getByText('Kolkata, West Bengal')).toBeOnTheScreen();
+    const role = screen.getByTestId('job.title.n1');
+    expect(role).toHaveTextContent('Staff Nurse');
+    expect(flat(role.props.style)).toMatchObject({ fontSize: 14, fontFamily: 'Inter_600SemiBold' });
+    const specialty = screen.getByText('Nursing');
+    expect(flat(specialty.props.style)).toMatchObject({ fontSize: 12, color: colors.mutedForeground });
+  });
+
+  it('type, experience and salary are outlined tinted pills; salary in tabular digits', async () => {
+    await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
+    for (const [id, text] of [
+      ['job.type.n1', 'Full-time'],
+      ['job.exp.n1', '1–5 yrs'],
+      ['job.salary.n1', '₹3–4.5 LPA'],
+    ] as const) {
+      const pill = screen.getByTestId(id);
+      expect(pill).toHaveTextContent(text);
+      const s = flat(pill.props.style);
+      expect(s.borderRadius).toBe(radius.full);
+      expect(s.borderWidth).toBe(1);
+      expect(s.backgroundColor).toBeDefined();
+    }
+    expect(flat(screen.getByText('₹3–4.5 LPA').props.style)).toMatchObject({ fontVariant: ['tabular-nums'] });
+  });
+
+  it('bottom row: "Today" left; the match ring and a navy "View Details" right (not a second button)', async () => {
+    await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
+    expect(screen.getByText('Today')).toBeOnTheScreen();
+    const ring = screen.getByTestId('job.match.n1');
+    expect(ring.props.accessibilityLabel).toBe('52% match');
+    expect(flat(ring.props.style).width).toBe(36);
+    const details = screen.getByTestId('job.details.n1');
+    expect(details).toHaveTextContent('View Details');
+    expect(flat(details.props.style).backgroundColor).toBe(colors.primary);
+    // Inside the card button: no nested button for TalkBack / VoiceOver.
+    expect(screen.queryByRole('button', { name: 'View Details' })).toBeNull();
+  });
+
+  it('no ring when there is no score (guest)', async () => {
+    await renderWithProviders(
       <JobRow job={{ ...job, matchPercent: null }} saved={false} onOpen={() => {}} onToggleSave={() => {}} />,
     );
     expect(screen.queryByTestId('job.match.n1')).toBeNull();
+    expect(screen.getByTestId('job.details.n1')).toBeOnTheScreen();
   });
 
-  it('the bookmark is a separate 44-pt target with a light haptic, not nested in the row button', async () => {
+  it('older jobs say "3d ago" like the website', async () => {
+    await renderWithProviders(
+      <JobRow job={{ ...job, postedDays: 3 }} saved={false} onOpen={() => {}} onToggleSave={() => {}} />,
+    );
+    expect(screen.getByText('3d ago')).toBeOnTheScreen();
+  });
+
+  it('the bookmark is a separate 44-pt target with a light haptic, not nested in the card button', async () => {
     const onToggleSave = jest.fn();
     await renderWithProviders(
       <JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={onToggleSave} />,
@@ -93,35 +142,14 @@ describe('JobRow', () => {
 
   it('saved: the bookmark says so and is filled', async () => {
     await renderWithProviders(<JobRow job={job} saved onOpen={() => {}} onToggleSave={() => {}} />);
-    // PressableScale now always adds `disabled` to the caller's state (R3 #12).
     expect(screen.getByRole('button', { name: 'Remove from saved jobs' }).props.accessibilityState).toEqual({
       selected: true,
       disabled: false,
     });
   });
 
-  it('a hospital without a logo gets its initials; the verified check sits inline', async () => {
+  it('a hospital without a logo gets its initials', async () => {
     await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
     expect(screen.getByText('SC')).toBeOnTheScreen();
-    expect(screen.getByTestId('job.verified.n1')).toBeOnTheScreen();
-  });
-
-  // Was "no card background: rows sit on the canvas" with a full-bleed bottom border. R2 issue 15: white rows read as
-  // one sheet, and the hairline is inset under the text column (16 margin + 40 logo + 12 gap), not edge to edge.
-  it('no border or radius: a white row with a hairline inset under the text column', async () => {
-    await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
-    const s = flat(screen.getByTestId('job.card.n1').props.style);
-    expect(s.borderWidth).toBeUndefined();
-    expect(s.borderRadius).toBeUndefined();
-    expect(s.borderBottomWidth).toBeUndefined();
-    expect(s.backgroundColor).toBe(colors.surface);
-    expect(flat(screen.getByTestId('job.separator.n1').props.style)).toMatchObject({
-      position: 'absolute',
-      left: 16 + 40 + 12,
-      right: 0,
-      bottom: 0,
-      height: StyleSheet.hairlineWidth,
-      backgroundColor: colors.separator,
-    });
   });
 });

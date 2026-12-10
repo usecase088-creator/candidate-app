@@ -6,6 +6,8 @@ import { Controller, type FieldErrors, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Icon } from '@/components/ui/Icon';
 import { LottieAnimation } from '@/components/ui/LottieAnimation';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Screen } from '@/components/ui/Screen';
@@ -21,11 +23,15 @@ import { loginErrorMessage, ROLE_MISMATCH_MESSAGE, signOutNotice } from '@/featu
 import { useSession } from '@/features/auth/sessionStore';
 import { hasSignInTarget, takeSignInTarget } from '@/features/auth/signInGate';
 import { firstError, loginSchema, type LoginValues } from '@/features/auth/validation';
-import { spacing } from '@/theme/tokens';
+import { colors, radius, spacing } from '@/theme/tokens';
 
 /** Website: success animation, then go in after 1.2 s (D19). */
 const SUCCESS_DELAY_MS = 1200;
 const FIELD_ORDER = ['email', 'password'] as const;
+const SPARKLES = { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' } as const;
+const CHECK = { ios: 'checkmark.circle', android: 'check_circle', web: 'check_circle' } as const;
+/** Website auth.tsx card footer. */
+const PROMISES = ['100% Free', 'Verified Hospitals', 'Fast Response'] as const;
 
 export default function Login() {
   const toast = useToast();
@@ -194,24 +200,36 @@ export default function Login() {
           </View>
         </View>
 
+        {/* D33: the website "New to ApronHanger?" card (auth.tsx): sparkle tile, title, text, gradient button, promises. */}
         <View style={styles.footer}>
-          <View style={styles.footerLine}>
-            <AppText color="mutedForeground" align="center">
+          <Card testID="login.signupCard" style={styles.signupCard}>
+            <View style={styles.sparkle}>
+              <Icon name={SPARKLES} size={22} tintColor={colors.brand} />
+            </View>
+            <AppText variant="heading" align="center">
               New to ApronHanger?
             </AppText>
-            <TextButton
+            {/* Website wording kept (login page card). */}
+            <AppText variant="secondary" color="mutedForeground" align="center">
+              Build your verified candidate profile and unlock one-click applications to top hospitals.
+            </AppText>
+            <Button
               testID="login.signup"
               label="Create an account"
+              variant="gradient"
               onPress={() => router.replace('/signup')}
             />
-          </View>
-          {/* Website wording kept (login page card). */}
-          <AppText variant="secondary" color="mutedForeground" align="center">
-            Build your verified candidate profile and unlock one-click applications to top hospitals.
-          </AppText>
-          <AppText variant="caption" color="mutedForeground" align="center">
-            100% Free • Verified Hospitals • Fast Response
-          </AppText>
+            <View style={styles.promises}>
+              {PROMISES.map((p) => (
+                <View key={p} style={styles.promise}>
+                  <Icon name={CHECK} size={14} tintColor={colors.mutedForeground} />
+                  <AppText variant="caption" color="mutedForeground">
+                    {p}
+                  </AppText>
+                </View>
+              ))}
+            </View>
+          </Card>
           <TrustLine testID="login.trust" />
         </View>
       </View>
@@ -227,12 +245,23 @@ const styles = StyleSheet.create({
   labelLink: { marginVertical: -spacing['2'] },
   centre: { alignItems: 'center' },
   // Pushed to the bottom of a tall screen; on a short one it follows the form.
-  footer: { marginTop: 'auto', gap: spacing['2'], alignItems: 'center' },
-  footerLine: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  footer: { marginTop: 'auto', gap: spacing['4'] },
+  signupCard: { alignItems: 'stretch', gap: spacing['3'], padding: spacing['5'] },
+  sparkle: {
+    alignSelf: 'center',
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    columnGap: spacing['1'],
+    backgroundColor: colors.brandSoft,
   },
+  promises: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    columnGap: spacing['3'],
+    rowGap: spacing['1'],
+  },
+  promise: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
 });

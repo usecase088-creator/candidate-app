@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
-import { colors, radius } from '@/theme/tokens';
+import { colors, fontSizes, radius } from '@/theme/tokens';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { Stepper } from '../Stepper';
@@ -57,12 +57,12 @@ describe('Stepper (D32)', () => {
     expect(screen.queryByText('+')).toBeNull();
   });
 
-  it('shows the value at 15/600 with tabular digits', async () => {
+  it('shows the value at the D33 body size (14)/600 with tabular digits', async () => {
     await setup(5);
     const value = screen.getByTestId('filters.salary.value');
     expect(value).toHaveTextContent('5 LPA');
     expect(flat(value.props.style)).toMatchObject({
-      fontSize: 15,
+      fontSize: fontSizes.base.fontSize,
       fontFamily: 'Inter_600SemiBold',
       fontVariant: ['tabular-nums'],
     });

@@ -2,7 +2,7 @@ import { Children, type ReactNode, useEffect, useState } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, spacing } from '@/theme/tokens';
+import { colors, shadows, spacing } from '@/theme/tokens';
 
 import { KEYBOARD_HIDE, KEYBOARD_SHOW } from './keyboardEvents';
 
@@ -75,6 +75,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.separator,
+    boxShadow: shadows.bar,
     paddingHorizontal: spacing['4'],
     paddingTop: spacing['3'],
   },

@@ -106,11 +106,14 @@ export function ApplicationCard({
 }
 
 const styles = StyleSheet.create({
+  // D33: the website card (radius 16, faint edge, card shadow), 12 apart.
   card: {
     gap: spacing['3'],
-    borderRadius: radius.md,
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardEdge,
     backgroundColor: colors.surface,
-    boxShadow: shadows.soft,
+    boxShadow: shadows.card,
     padding: spacing['4'],
     marginHorizontal: spacing['4'],
     marginBottom: spacing['3'],
