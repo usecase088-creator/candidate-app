@@ -1,9 +1,11 @@
 import { useRouter } from 'expo-router';
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
+import { type SymbolViewProps } from 'expo-symbols';
 import { StyleSheet, View } from 'react-native';
 
 import { AppFooter } from '@/components/ui/AppFooter';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
 import { ListGroup } from '@/components/ui/ListGroup';
@@ -28,6 +30,10 @@ import { useCandidateMe } from '../hooks/useCandidateMe';
 const ICONS = {
   edit: { ios: 'pencil', android: 'edit', web: 'edit' },
   cv: { ios: 'doc.text', android: 'description', web: 'description' },
+  download: { ios: 'arrow.down.to.line', android: 'download', web: 'download' },
+  location: { ios: 'mappin', android: 'location_on', web: 'location_on' },
+  mail: { ios: 'envelope', android: 'mail', web: 'mail' },
+  phone: { ios: 'phone', android: 'call', web: 'call' },
   settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
   signOut: { ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' },
   done: { ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' },
@@ -59,7 +65,9 @@ export function ProfileScreen() {
   const checklist = profile ? profileChecklist(profile) : [];
   const doneCount = checklist.filter((item) => item.done).length;
   const openBuilder = () => router.push('/profile-builder');
-  const openStep = (step: number) => router.push({ pathname: '/profile-builder', params: { step: String(step) } });
+  const openCv = () => router.push('/cv-preview');
+  const openStep = (step: number) =>
+    router.push({ pathname: '/profile-builder', params: { step: String(step) } });
   const editSection = (key: SectionKey) => openStep(SECTION_STEP[key]);
   // M4: no profile yet (website "Your CV hasn't been built yet"): the one filled CTA lives in the empty card.
   const heroCta = view === 'ready' && !profile;
@@ -68,11 +76,16 @@ export function ProfileScreen() {
   return (
     <Screen testID="profile.screen" edges={[]} scroll padded={false}>
       {view === 'loading' && (
-        <View testID="profile.loading" accessible accessibilityLabel="Loading" style={styles.hero}>
-          <Skeleton width={88} height={88} radius={radius.full} />
-          <Skeleton width={180} height={22} />
-          <Skeleton width={220} height={13} />
-        </View>
+        <Card testID="profile.loading" style={styles.hero}>
+          <View accessible accessibilityLabel="Loading" style={styles.loadingRow}>
+            <Skeleton width={72} height={72} radius={radius.full} />
+            <View style={styles.loadingLines}>
+              <Skeleton width="70%" height={22} />
+              <Skeleton width="90%" height={13} />
+            </View>
+          </View>
+          <Skeleton width="60%" height={13} />
+        </Card>
       )}
       {(view === 'error' || view === 'offline') && (
         <ErrorState
@@ -84,67 +97,68 @@ export function ProfileScreen() {
       )}
       {view === 'ready' && me && (
         <>
-          <View style={styles.hero}>
-            <AvatarSection avatarUrl={me.avatarUrl} name={name} />
-            <View style={styles.identity}>
-              <AppText testID="profile.name" variant="title" align="center" numberOfLines={2}>
+          {/* UI round 3: the website profile header (routes/profile.tsx ph-hero) as a card: avatar left with the
+              name and headline beside it, the verified badge, the contact lines with their icons, then the website's
+              compact "Edit profile" / "View CV" buttons. */}
+          <Card testID="profile.hero" style={styles.hero}>
+            <AvatarSection testID="profile.hero.top" avatarUrl={me.avatarUrl} name={name}>
+              <AppText testID="profile.name" variant="title" numberOfLines={2}>
                 {name}
               </AppText>
-              {details?.verified ? (
-                <View style={styles.badge}>
-                  <Pill
-                    testID="profile.verified"
-                    label={details.verified}
-                    tone="brand"
-                    icon={ICONS.verified}
-                  />
-                </View>
-              ) : null}
               {headline ? (
                 <AppText
                   testID="profile.headline"
                   variant="secondary"
                   color="mutedForeground"
-                  align="center"
                   numberOfLines={2}
                 >
                   {headline}
                 </AppText>
               ) : null}
-              <AppText
-                testID="profile.email"
-                variant="secondary"
-                color="mutedForeground"
-                align="center"
-                numberOfLines={1}
-              >
-                {me.email ?? ''}
-              </AppText>
+            </AvatarSection>
+            {details?.verified ? (
+              <View style={styles.badge}>
+                <Pill testID="profile.verified" label={details.verified} tone="brand" icon={ICONS.verified} />
+              </View>
+            ) : null}
+            <View style={styles.contacts}>
               {details?.location ? (
-                <AppText
-                  testID="profile.location"
-                  variant="secondary"
-                  color="mutedForeground"
-                  align="center"
-                  numberOfLines={1}
-                >
+                <ContactLine testID="profile.location" icon={ICONS.location}>
                   {details.location}
-                </AppText>
+                </ContactLine>
               ) : null}
+              <ContactLine testID="profile.email" icon={ICONS.mail}>
+                {me.email ?? ''}
+              </ContactLine>
               {details?.phone ? (
-                <AppText
-                  testID="profile.phone"
-                  variant="secondary"
-                  color="mutedForeground"
-                  align="center"
-                  numberOfLines={1}
-                  tabular
-                >
+                <ContactLine testID="profile.phone" icon={ICONS.phone} tabular>
                   {details.phone}
-                </AppText>
+                </ContactLine>
               ) : null}
             </View>
-          </View>
+            {!heroCta ? (
+              <View style={styles.actions}>
+                <Button
+                  testID="profile.hero.edit"
+                  label="Edit profile"
+                  icon={ICONS.edit}
+                  variant="outline"
+                  size="sm"
+                  fullWidth={false}
+                  onPress={openBuilder}
+                />
+                <Button
+                  testID="profile.hero.cv"
+                  label="View CV"
+                  icon={ICONS.download}
+                  variant="brand"
+                  size="sm"
+                  fullWidth={false}
+                  onPress={openCv}
+                />
+              </View>
+            ) : null}
+          </Card>
 
           {details ? (
             <View style={styles.statsWrap}>
@@ -230,7 +244,7 @@ export function ProfileScreen() {
           testID="profile.cv"
           title="My CV"
           leading={<Icon name={ICONS.cv} size={ICON_SIZE} tintColor={colors.brand} />}
-          onPress={() => router.push('/cv-preview')}
+          onPress={openCv}
         />
       </ListGroup>
       <ListGroup testID="profile.group.account" header="Account" separatorInset={ROW_INSET}>
@@ -254,15 +268,44 @@ export function ProfileScreen() {
   );
 }
 
+/** The website ph-contact-item: a 14-pt brand icon and a 12-pt muted line. */
+function ContactLine({
+  testID,
+  icon,
+  tabular,
+  children,
+}: {
+  testID: string;
+  icon: SymbolViewProps['name'];
+  tabular?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.contact}>
+      <Icon testID={`${testID}.icon`} name={icon} size={14} tintColor={colors.brand} />
+      <AppText
+        testID={testID}
+        variant="secondary"
+        color="mutedForeground"
+        numberOfLines={1}
+        tabular={tabular}
+        style={styles.contactText}
+      >
+        {children}
+      </AppText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  hero: {
-    alignItems: 'center',
-    gap: spacing['2'],
-    paddingTop: spacing['6'],
-    paddingHorizontal: spacing['5'],
-  },
-  identity: { alignSelf: 'stretch', alignItems: 'center', gap: spacing['1'] },
-  badge: { maxWidth: '100%' },
+  hero: { marginTop: spacing['4'], marginHorizontal: spacing['4'], gap: spacing['3'] },
+  loadingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['4'] },
+  loadingLines: { flex: 1, gap: spacing['2'] },
+  badge: { alignSelf: 'flex-start', maxWidth: '100%' },
+  contacts: { gap: spacing['2'] },
+  contact: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },
+  contactText: { flexShrink: 1 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'], paddingTop: spacing['1'] },
   statsWrap: { marginTop: spacing['4'], marginBottom: -spacing['2'] },
   empty: { gap: spacing['2'] },
   strength: {

@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
 import { http, HttpResponse } from 'msw';
@@ -11,7 +11,7 @@ import { appRoutes } from '@/test/appRoutes';
 import { candidateUser } from '@/test/fixtures/auth';
 import { API } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
-import { colors, fontSizes } from '@/theme/tokens';
+import { colors, fontSizes, radius } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -98,16 +98,44 @@ describe('details step', () => {
     expect(screen.getByTestId('auth.tab.signup').props.accessibilityState).toMatchObject({ selected: true });
   });
 
-  it('D32: display hero title (D33: 26 pt), "Candidate" as a brand pill, Send OTP is the navy primary button (no gradient)', async () => {
+  it('D33 website look: title with the "Candidate" pill beside it, Send OTP is the website gradient button', async () => {
     await openSignup();
     expect(
       StyleSheet.flatten(screen.getByRole('header', { name: 'Create your account' }).props.style),
     ).toMatchObject({ fontSize: fontSizes['3xl'].fontSize });
-    expect(screen.getByTestId('signup.role')).toHaveTextContent('Candidate');
-    expect(StyleSheet.flatten(screen.getByTestId('signup.submit').props.style).backgroundColor).toBe(
-      colors.primary,
-    );
-    expect(screen.queryByTestId('signup.submit.gradient')).toBeNull();
+    // Website auth.tsx: the pill sits on the title row (wraps under it on a narrow screen).
+    const titleRow = screen.getByTestId('signup.titleRow');
+    expect(StyleSheet.flatten(titleRow.props.style)).toMatchObject({
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+    });
+    expect(within(titleRow).getByTestId('signup.role')).toHaveTextContent('Candidate');
+    expect(within(titleRow).getByRole('header', { name: 'Create your account' })).toBeOnTheScreen();
+    // D33 changes D32 here: the website's sign-up button is the "btn-shiny-premium" gradient (sign-in stays navy).
+    expect(screen.getByTestId('signup.submit.gradient')).toBeOnTheScreen();
+  });
+
+  it('D33 website look: each consent is its own bordered box, tinted once ticked', async () => {
+    await openSignup();
+    for (const id of ['signup.terms', 'signup.privacy', 'signup.alerts']) {
+      expect(StyleSheet.flatten(screen.getByTestId(id).props.style)).toMatchObject({
+        borderWidth: 1,
+        borderColor: colors.border,
+        borderRadius: radius.sm,
+      });
+    }
+    await fireEvent.press(screen.getByTestId('signup.terms'));
+    expect(StyleSheet.flatten(screen.getByTestId('signup.terms').props.style)).toMatchObject({
+      borderColor: colors.brand,
+      backgroundColor: colors.brandSoft,
+    });
+  });
+
+  it('D33 website look: "Already have an account?" sits in a white card', async () => {
+    await openSignup();
+    const card = screen.getByTestId('signup.signinCard');
+    expect(within(card).getByText('Already have an account?')).toBeOnTheScreen();
+    expect(within(card).getByTestId('signup.signin')).toBeOnTheScreen();
   });
 
   it('validates with the website rules; the red box shows the first error in website order (email first)', async () => {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/Avatar';
@@ -15,17 +15,30 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import { useAvatar } from '../hooks/useAvatar';
 import { type PhotoAction, PhotoSheet } from './PhotoSheet';
 
+/** UI round 3: the website header avatar (68 + its 3-pt ring), on the left of the name. */
+const SIZE = 72;
 const BADGE = 28;
 /** Pads the 28-pt badge's touch area to 44 without changing its drawn size. */
 const BADGE_SLOP = (44 - BADGE) / 2;
 const CAMERA = { ios: 'camera', android: 'photo_camera', web: 'photo_camera' } as const;
 
 /**
- * Profile picture (D32 hero): 88-pt avatar with a brand ring and a camera badge. D32 R2 (issue 12): one control;
+ * Profile picture (UI round 3: the website header row): 72-pt avatar with a brand ring and a camera badge on the left;
+ * `children` (name, headline) and the photo hint sit beside it, left-aligned. D32 R2 (issue 12): one control;
  * the avatar and the badge both open the photo sheet (Take photo / Choose from gallery / Remove photo / Cancel).
  * Same type and size rules as the website (5 MB), its hint under the avatar and its success toasts.
  */
-export function AvatarSection({ avatarUrl, name }: { avatarUrl?: string | null; name: string }) {
+export function AvatarSection({
+  testID,
+  avatarUrl,
+  name,
+  children,
+}: {
+  testID: string;
+  avatarUrl?: string | null;
+  name: string;
+  children?: ReactNode;
+}) {
   const { set, remove } = useAvatar();
   const toast = useToast();
   const [sheet, setSheet] = useState(false);
@@ -72,40 +85,45 @@ export function AvatarSection({ avatarUrl, name }: { avatarUrl?: string | null; 
   const open = () => setSheet(true);
   return (
     <View style={styles.wrap}>
-      <View style={styles.avatarWrap}>
-        <PressableScale
-          testID="profile.photo.open"
-          accessibilityLabel="Profile photo"
-          accessibilityHint="Opens the photo options"
-          accessibilityState={{ busy }}
-          disabled={busy}
-          onPress={open}
-          style={styles.avatarPress}
-        >
-          <Avatar testID="profile.photo" name={name} uri={avatarUrl} size={88} ring />
-          {busy ? (
-            <View testID="profile.photo.busy" style={styles.busy}>
-              <ActivityIndicator color={colors.brandForeground} />
-            </View>
-          ) : null}
-        </PressableScale>
-        <PressableScale
-          testID="profile.photo.change"
-          accessibilityLabel="Change photo"
-          // The avatar itself opens the same sheet: one element for screen readers, the badge is for touch only.
-          accessible={false}
-          importantForAccessibility="no"
-          hitSlop={BADGE_SLOP}
-          disabled={busy}
-          onPress={open}
-          style={styles.badge}
-        >
-          <Icon name={CAMERA} size={16} tintColor={colors.brandForeground} />
-        </PressableScale>
+      <View testID={testID} style={styles.row}>
+        <View style={styles.avatarWrap}>
+          <PressableScale
+            testID="profile.photo.open"
+            accessibilityLabel="Profile photo"
+            accessibilityHint="Opens the photo options"
+            accessibilityState={{ busy }}
+            disabled={busy}
+            onPress={open}
+            style={styles.avatarPress}
+          >
+            <Avatar testID="profile.photo" name={name} uri={avatarUrl} size={SIZE} ring />
+            {busy ? (
+              <View testID="profile.photo.busy" style={styles.busy}>
+                <ActivityIndicator color={colors.brandForeground} />
+              </View>
+            ) : null}
+          </PressableScale>
+          <PressableScale
+            testID="profile.photo.change"
+            accessibilityLabel="Change photo"
+            // The avatar itself opens the same sheet: one element for screen readers, the badge is for touch only.
+            accessible={false}
+            importantForAccessibility="no"
+            hitSlop={BADGE_SLOP}
+            disabled={busy}
+            onPress={open}
+            style={styles.badge}
+          >
+            <Icon name={CAMERA} size={16} tintColor={colors.brandForeground} />
+          </PressableScale>
+        </View>
+        <View style={styles.side}>
+          {children}
+          <AppText testID="profile.photo.hint" variant="caption" color="mutedForeground">
+            Max file size: 5MB • JPG, PNG, or WEBP
+          </AppText>
+        </View>
       </View>
-      <AppText testID="profile.photo.hint" variant="caption" color="mutedForeground" align="center">
-        Max file size: 5MB • JPG, PNG, or WEBP
-      </AppText>
       <PhotoSheet
         visible={sheet}
         canRemove={Boolean(avatarUrl)}
@@ -117,7 +135,6 @@ export function AvatarSection({ avatarUrl, name }: { avatarUrl?: string | null; 
           testID="profile.photo.error"
           variant="secondary"
           color="errorText"
-          align="center"
           accessibilityLiveRegion="polite"
         >
           {message}
@@ -138,9 +155,11 @@ export function AvatarSection({ avatarUrl, name }: { avatarUrl?: string | null; 
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing['2'], alignItems: 'center' },
-  avatarWrap: { width: 88, height: 88 },
-  avatarPress: { width: 88, height: 88, borderRadius: radius.full },
+  wrap: { gap: spacing['2'], alignItems: 'flex-start' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing['4'], alignSelf: 'stretch' },
+  side: { flex: 1, minWidth: 0, gap: spacing['1'] },
+  avatarWrap: { width: SIZE, height: SIZE },
+  avatarPress: { width: SIZE, height: SIZE, borderRadius: radius.full },
   busy: {
     ...StyleSheet.absoluteFill,
     borderRadius: radius.full,

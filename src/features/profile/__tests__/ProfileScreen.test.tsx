@@ -79,6 +79,57 @@ describe('Profile tab', () => {
     expect(StyleSheet.flatten(screen.getByTestId('profile.stat.experience').props.style)).toMatchObject(card);
   });
 
+  describe('UI round 3: the website profile header', () => {
+    it('is a website card with the avatar on the left and the name and headline beside it, left-aligned', async () => {
+      installJobsBackend({ me: richMe });
+      await openProfile();
+      expect(StyleSheet.flatten(screen.getByTestId('profile.hero').props.style)).toMatchObject({
+        backgroundColor: colors.surface,
+        borderRadius: radius.card,
+        borderColor: colors.cardEdge,
+        boxShadow: shadows.card,
+      });
+      const top = screen.getByTestId('profile.hero.top');
+      expect(StyleSheet.flatten(top.props.style)).toMatchObject({ flexDirection: 'row' });
+      expect(within(top).getByTestId('profile.photo.open')).toBeOnTheScreen();
+      expect(within(top).getByTestId('profile.name')).toHaveTextContent('Demo Applicant');
+      expect(within(top).getByTestId('profile.photo.hint')).toBeOnTheScreen();
+      expect(StyleSheet.flatten(screen.getByTestId('profile.name').props.style).textAlign).not.toBe('center');
+    });
+
+    it('contact lines carry the website icons (pin, mail, phone)', async () => {
+      installJobsBackend({ me: richMe });
+      await openProfile();
+      expect(await screen.findByTestId('profile.location.icon')).toBeOnTheScreen();
+      expect(screen.getByTestId('profile.email.icon')).toBeOnTheScreen();
+      expect(screen.getByTestId('profile.phone.icon')).toBeOnTheScreen();
+    });
+
+    it('has the website "Edit profile" and "View CV" buttons, which open the builder and the CV', async () => {
+      installJobsBackend({ me: applicantMe });
+      await openProfile();
+      expect(screen.getByTestId('profile.hero.edit')).toHaveTextContent('Edit profile');
+      expect(screen.getByTestId('profile.hero.cv')).toHaveTextContent('View CV');
+      await fireEvent.press(screen.getByTestId('profile.hero.edit'));
+      expect(await screen.findByTestId('builder.screen')).toBeOnTheScreen();
+    });
+
+    it('"View CV" opens the CV', async () => {
+      installJobsBackend({ me: applicantMe });
+      await openProfile();
+      await fireEvent.press(screen.getByTestId('profile.hero.cv'));
+      expect(await screen.findByTestId('cv.screen')).toBeOnTheScreen();
+    });
+
+    it('no header buttons before the CV exists (the empty card has the one "Build my CV")', async () => {
+      installJobsBackend({ me: { ...applicantMe, profile: null } });
+      await startSignedIn('/profile', 'profile.screen');
+      expect(await screen.findByTestId('profile.empty')).toBeOnTheScreen();
+      expect(screen.queryByTestId('profile.hero.edit')).toBeNull();
+      expect(screen.queryByTestId('profile.hero.cv')).toBeNull();
+    });
+  });
+
   it('D33: stat labels are the website eyebrow (uppercase, tracked, muted)', async () => {
     installJobsBackend({ me: richMe });
     await openProfile();

@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { http, HttpResponse } from 'msw';
 import { StyleSheet } from 'react-native';
 
@@ -171,5 +171,22 @@ describe('D33 look', () => {
     expect(
       screen.queryAllByTestId(/^notifications\.separator/, { includeHiddenElements: true }),
     ).toHaveLength(0);
+  });
+
+  it('website row: title with the unread dot at its end, the message, then the time on its own line', async () => {
+    setup([n({ id: 'a' }), n({ id: 'b', read: true })]);
+    await open();
+    // NotificationsMenu.tsx: title 14 medium + 6-pt brand dot (justify-between), detail 12 muted, time 11 muted below.
+    const titleLine = await screen.findByTestId('notifications.item.a.titleLine');
+    expect(within(titleLine).getByTestId('notifications.item.a.title')).toBeOnTheScreen();
+    expect(within(titleLine).getByTestId('notifications.item.a.dot')).toBeOnTheScreen();
+    expect(within(titleLine).queryByTestId('notifications.item.a.time')).toBeNull();
+    expect(StyleSheet.flatten(screen.getByTestId('notifications.item.a.dot').props.style)).toMatchObject({
+      width: 6,
+      height: 6,
+      backgroundColor: colors.brand,
+    });
+    expect(screen.getByTestId('notifications.item.a.time')).toBeOnTheScreen();
+    expect(screen.queryByTestId('notifications.item.b.dot')).toBeNull();
   });
 });

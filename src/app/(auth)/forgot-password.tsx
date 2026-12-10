@@ -120,19 +120,19 @@ export default function ForgotPassword() {
   };
 
   const back = BACK[step];
+  // Website: the step's way back is a centred link under the button.
+  const backLink = back ? (
+    <BackLink
+      testID={back.testID}
+      label={back.label}
+      disabled={busy && step !== 'phone'}
+      onPress={step === 'phone' ? () => router.replace('/login') : startOver}
+    />
+  ) : null;
 
   return (
     <Screen testID="forgot.screen" scroll>
       <View style={styles.page}>
-        {back ? (
-          <BackLink
-            testID={back.testID}
-            label={back.label}
-            disabled={busy && step !== 'phone'}
-            onPress={step === 'phone' ? () => router.replace('/login') : startOver}
-          />
-        ) : null}
-
         {/* Fixed slot: the title sits at the same height on every step. */}
         <View testID="forgot.hero" style={styles.hero}>
           {step === 'phone' && <HeroIcon testID="forgot.hero.phone" name={PHONE} />}
@@ -147,7 +147,7 @@ export default function ForgotPassword() {
               title="Reset Password"
               subtitle="Enter your registered mobile number to receive an OTP."
             />
-            <View style={styles.fields}>
+            <View testID="forgot.form" style={styles.fields}>
               <TextInput
                 testID="forgot.mobile"
                 label="Mobile Number"
@@ -164,10 +164,12 @@ export default function ForgotPassword() {
               <Button
                 testID="forgot.submit"
                 label={busy ? 'Sending OTP…' : 'Send OTP'}
+                variant="brand"
                 haptic="medium"
                 loading={busy}
                 onPress={() => void sendOtp()}
               />
+              {backLink}
             </View>
           </>
         )}
@@ -175,7 +177,7 @@ export default function ForgotPassword() {
         {step === 'otp' && (
           <>
             <Heading title="Verify & Reset" subtitle={`Enter the OTP sent to ${mobile}.`} />
-            <View style={styles.fields}>
+            <View testID="forgot.form" style={styles.fields}>
               <OtpInput
                 testID="forgot.otp"
                 label="OTP"
@@ -187,12 +189,14 @@ export default function ForgotPassword() {
               <Button
                 testID="forgot.submit"
                 label={busy ? 'Verifying…' : 'Verify OTP'}
+                variant="brand"
                 haptic="medium"
                 loading={busy}
                 // Website: disabled until the 6 digits are in.
                 disabled={otp.length < OTP_LENGTH}
                 onPress={() => void verifyOtp()}
               />
+              {backLink}
             </View>
           </>
         )}
@@ -200,7 +204,7 @@ export default function ForgotPassword() {
         {step === 'reset' && (
           <>
             <Heading title="Verify & Reset" subtitle={`Set a new password for ${reset?.maskedEmail ?? ''}`} />
-            <View style={styles.fields}>
+            <View testID="forgot.form" style={styles.fields}>
               <PasswordInput
                 testID="forgot.password"
                 label="New Password"
@@ -218,20 +222,28 @@ export default function ForgotPassword() {
               <Button
                 testID="forgot.submit"
                 label={busy ? 'Resetting…' : 'Reset Password'}
+                variant="brand"
                 haptic="medium"
                 loading={busy}
                 // Website: disabled until the new password has 8 characters.
                 disabled={password.length < MIN_PASSWORD}
                 onPress={() => void resetPassword()}
               />
+              {backLink}
             </View>
           </>
         )}
 
         {step === 'success' && (
           <>
-            <Heading title="Success!" subtitle="Your password has been reset successfully." centred />
-            <Button testID="forgot.signin" label="Sign in" haptic="medium" onPress={signInNow} />
+            <Heading title="Success!" subtitle="Your password has been reset successfully." />
+            <Button
+              testID="forgot.signin"
+              label="Sign in"
+              variant="brand"
+              haptic="medium"
+              onPress={signInNow}
+            />
           </>
         )}
       </View>
@@ -243,12 +255,12 @@ export default function ForgotPassword() {
 const HERO = 112;
 const TILE = 64;
 const TILE_ICON = 28;
-const BACK_ICON = 20;
+const BACK_ICON = 14;
 const BACK_HEIGHT = 44;
 
 const PHONE = { ios: 'iphone', android: 'smartphone', web: 'smartphone' } as const;
 const KEY = { ios: 'key.fill', android: 'key', web: 'key' } as const;
-const CHEVRON = { ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' } as const;
+const ARROW = { ios: 'arrow.left', android: 'arrow_back', web: 'arrow_back' } as const;
 
 /** The top-left way back on each step; its words are the website's link text (without the arrow glyph). */
 const BACK: Record<Step, { testID: string; label: string } | undefined> = {
@@ -278,8 +290,8 @@ function BackLink({
       onPress={onPress}
       style={[styles.back, disabled && styles.disabled]}
     >
-      <Icon testID={`${testID}.icon`} name={CHEVRON} size={BACK_ICON} tintColor={colors.brand} />
-      <AppText variant="label" color="brand">
+      <Icon testID={`${testID}.icon`} name={ARROW} size={BACK_ICON} tintColor={colors.brand} />
+      <AppText variant="label" color="brandText">
         {label}
       </AppText>
     </PressableScale>
@@ -294,14 +306,14 @@ function HeroIcon({ testID, name }: { testID: string; name: typeof PHONE | typeo
   );
 }
 
-function Heading({ title, subtitle, centred }: { title: string; subtitle: string; centred?: boolean }) {
-  const align = centred ? 'center' : undefined;
+/** Website: the heading is centred on every step. */
+function Heading({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <View style={styles.group}>
-      <AppText variant="display" align={align}>
+      <AppText variant="display" align="center">
         {title}
       </AppText>
-      <AppText color="mutedForeground" align={align}>
+      <AppText color="mutedForeground" align="center">
         {subtitle}
       </AppText>
     </View>
@@ -310,18 +322,17 @@ function Heading({ title, subtitle, centred }: { title: string; subtitle: string
 
 const styles = StyleSheet.create({
   // D32 rhythm: sections 24 apart, items inside a group 8, fields 16.
-  page: { gap: spacing['6'] },
+  // Website: the block sits in the middle of the screen (min-h-screen items-center justify-center).
+  page: { flexGrow: 1, justifyContent: 'center', gap: spacing['6'] },
   group: { gap: spacing['2'] },
   fields: { gap: spacing['4'] },
   back: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
     gap: spacing['1'],
     minHeight: BACK_HEIGHT,
-    // The chevron lines up with the form's left edge.
-    marginLeft: -spacing['1'],
-    paddingRight: spacing['2'],
+    paddingHorizontal: spacing['2'],
   },
   disabled: { opacity: 0.5 },
   hero: { height: HERO, alignItems: 'center', justifyContent: 'center' },

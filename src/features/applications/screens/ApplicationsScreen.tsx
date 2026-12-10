@@ -6,9 +6,8 @@
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -18,17 +17,16 @@ import { queryView } from '@/features/jobs/hooks/queryView';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
 import { ApplicationCard } from '../components/ApplicationCard';
+import { StatusTabs } from '../components/StatusTabs';
 import { useApplications } from '../hooks/useApplications';
 import { formatFetchedTime } from '../logic/interview';
-import { countByTab, inTab, TABS, type Tab } from '../logic/status';
+import { countByTab, inTab, type Tab } from '../logic/status';
 
 /**
  * A new application is added at the top. FlashList would keep the old rows where they were and push the new one out of
  * sight (found on the phone after Quick Apply), so this list does not hold its position.
  */
 export const APPLICATIONS_LIST_PROPS = { maintainVisibleContentPosition: { disabled: true } } as const;
-
-const slug = (tab: Tab) => tab.toLowerCase().replace(/\s+/g, '-');
 
 export function ApplicationsScreen() {
   const router = useRouter();
@@ -68,19 +66,8 @@ export function ApplicationsScreen() {
               </AppText>
             ) : null}
           </AppText>
-          {/* The chip row bleeds edge to edge; the 16-pt margin lives inside the scroll content. */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
-            {TABS.map((t) => (
-              <Chip
-                key={t}
-                testID={`applications.tab.${slug(t)}`}
-                label={`${t} ${counts[t]}`}
-                accessibilityLabel={`${t}, ${counts[t]}`}
-                selected={tab === t}
-                onPress={() => setTab(t)}
-              />
-            ))}
-          </ScrollView>
+          {/* UI round 3: the website underline tabs; the rail bleeds edge to edge. */}
+          <StatusTabs value={tab} counts={counts} onChange={setTab} />
         </>
       )}
     </View>
@@ -158,13 +145,8 @@ function ApplicationListSkeleton({ testID }: { testID: string }) {
 
 const styles = StyleSheet.create({
   content: { paddingTop: spacing['3'], paddingBottom: spacing['4'] },
-  header: { gap: spacing['2'], marginBottom: spacing['3'] },
+  header: { gap: spacing['4'], marginBottom: spacing['4'] },
   count: { paddingHorizontal: spacing['4'] },
-  tabs: {
-    gap: spacing['2'],
-    paddingHorizontal: spacing['4'],
-    paddingVertical: spacing['2'] /* >= the chip hitSlop: Android clips touches outside the rail */,
-  },
   inset: { paddingHorizontal: spacing['4'] },
   skeleton: {
     gap: spacing['3'],

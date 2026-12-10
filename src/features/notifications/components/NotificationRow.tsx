@@ -10,11 +10,13 @@ import { NOTIFICATION_ICONS, notificationKind } from '../notificationKind';
 import { relativeTime } from '../relativeTime';
 
 const CIRCLE = 36;
-const DOT = 8;
+/** Website NotificationsMenu: h-1.5 w-1.5 brand dot at the end of the title line. */
+const DOT = 6;
 
 /**
- * D32 notification row (72 pt): icon circle by kind with a brand dot while unread, semibold title + relative time on
- * one line, message in two muted lines. Press feedback through PressableScale; the whole row is one spoken element.
+ * Notification card (D32 icon circle by kind; D33 website NotificationsMenu text): title with a small brand dot at its
+ * end while unread, the message in two muted lines, then the relative time. Press feedback through PressableScale;
+ * the whole row is one spoken element.
  */
 export function NotificationRow({ item, onPress }: { item: AppNotification; onPress: () => void }) {
   const testID = `notifications.item.${item.id}`;
@@ -33,10 +35,9 @@ export function NotificationRow({ item, onPress }: { item: AppNotification; onPr
           size={18}
           tintColor={colors.brand}
         />
-        {!item.read ? <View testID={`${testID}.dot`} style={styles.dot} /> : null}
       </View>
       <View style={styles.text}>
-        <View style={styles.titleLine}>
+        <View testID={`${testID}.titleLine`} style={styles.titleLine}>
           <AppText
             testID={`${testID}.title`}
             weight={item.read ? 'medium' : 'semibold'}
@@ -45,18 +46,21 @@ export function NotificationRow({ item, onPress }: { item: AppNotification; onPr
           >
             {item.title}
           </AppText>
-          <AppText
-            testID={`${testID}.time`}
-            variant="caption"
-            color="mutedForeground"
-            tabular
-            numberOfLines={1}
-          >
-            {relativeTime(item.createdAt)}
-          </AppText>
+          {!item.read ? <View testID={`${testID}.dot`} style={styles.dot} /> : null}
         </View>
         <AppText testID={`${testID}.message`} variant="secondary" color="mutedForeground" numberOfLines={2}>
           {item.message}
+        </AppText>
+        <AppText
+          testID={`${testID}.time`}
+          variant="caption"
+          weight="regular"
+          color="mutedForeground"
+          tabular
+          numberOfLines={1}
+          style={styles.time}
+        >
+          {relativeTime(item.createdAt)}
         </AppText>
       </View>
     </PressableScale>
@@ -88,18 +92,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dot: {
-    position: 'absolute',
-    top: -1,
-    right: -1,
-    width: DOT,
-    height: DOT,
-    borderRadius: radius.full,
-    backgroundColor: colors.brand,
-    borderWidth: 1.5,
-    borderColor: colors.surface,
-  },
+  dot: { width: DOT, height: DOT, borderRadius: radius.full, backgroundColor: colors.brand },
   text: { flex: 1, gap: spacing['0.5'] },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },
   title: { flex: 1 },
+  time: { marginTop: spacing['0.5'] },
 });

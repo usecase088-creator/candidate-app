@@ -7,7 +7,7 @@ import { colors, radius } from '@/theme/tokens';
 import { initialsOf } from './LogoTile';
 import { AppText, type TextVariant } from './Text';
 
-export type AvatarSize = 40 | 56 | 88;
+export type AvatarSize = 40 | 56 | 72 | 88;
 
 export type AvatarProps = {
   testID: string;
@@ -19,7 +19,12 @@ export type AvatarProps = {
   ring?: boolean;
 };
 
-const VARIANT_FOR_SIZE: Record<AvatarSize, TextVariant> = { 40: 'label', 56: 'rowTitle', 88: 'title' };
+const VARIANT_FOR_SIZE: Record<AvatarSize, TextVariant> = {
+  40: 'label',
+  56: 'rowTitle',
+  72: 'heading',
+  88: 'title',
+};
 
 /** Circular person avatar: the photo (cached by expo-image) over brand-tinted initials that show until it loads. */
 export function Avatar({ testID, name, uri, size = 56, ring = false }: AvatarProps) {

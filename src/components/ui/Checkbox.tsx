@@ -20,6 +20,8 @@ export type CheckboxProps = {
    * focus the nested link: it is offered as a custom action ("Open Terms & Conditions") next to ticking the box.
    */
   linkAction?: { label: string; onOpen: () => void };
+  /** D33 website consent box (sign-up): the row is a bordered box, brand-tinted once ticked. */
+  card?: boolean;
 };
 
 const BOX = 22;
@@ -38,6 +40,7 @@ export function Checkbox({
   children,
   invalid,
   linkAction,
+  card,
 }: CheckboxProps) {
   const toggle = () => onChange(!checked);
   const a11yActions = linkAction
@@ -59,7 +62,7 @@ export function Checkbox({
       accessibilityState={{ checked }}
       {...a11yActions}
       onPress={toggle}
-      style={styles.row}
+      style={[styles.row, card && styles.card, card && checked && styles.cardChecked]}
     >
       <View
         testID={`${testID}.box`}
@@ -100,6 +103,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Website auth.tsx label: rounded-lg border p-3; ticked: border-brand/40 bg-brand/5.
+  card: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surface2,
+    padding: spacing['3'],
+  },
+  cardChecked: { borderColor: colors.brand, backgroundColor: colors.brandSoft },
   checked: { backgroundColor: colors.brand, borderColor: colors.brand },
   label: { flex: 1 },
 });

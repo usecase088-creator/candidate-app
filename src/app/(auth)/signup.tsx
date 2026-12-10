@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { isApiError } from '@/api/errors';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { LottieAnimation } from '@/components/ui/LottieAnimation';
 import { OtpInput } from '@/components/ui/OtpInput';
@@ -135,8 +136,11 @@ export default function Signup() {
       <View style={styles.page}>
         <AuthModeTabs active="signup" />
         <View style={styles.group}>
-          <Pill testID="signup.role" label="Candidate" tone="brand" />
-          <AppText variant="display">Create your account</AppText>
+          {/* Website auth.tsx: the "Candidate" pill sits beside the title; on a narrow screen it wraps under it. */}
+          <View testID="signup.titleRow" style={styles.titleRow}>
+            <AppText variant="display">Create your account</AppText>
+            <Pill testID="signup.role" label="Candidate" tone="brand" />
+          </View>
           <AppText color="mutedForeground">
             Join 1.2L+ verified healthcare professionals across India.
           </AppText>
@@ -247,9 +251,10 @@ export default function Signup() {
               <PasswordRequirements testIDPrefix="signup" />
             </View>
 
-            <View testID="signup.consent" style={styles.group}>
+            <View testID="signup.consent" style={styles.consent}>
               <Checkbox
                 testID="signup.terms"
+                card
                 checked={terms}
                 onChange={setTerms}
                 invalid={formError === CONSENT_ERROR}
@@ -277,6 +282,7 @@ export default function Signup() {
               </Checkbox>
               <Checkbox
                 testID="signup.privacy"
+                card
                 checked={privacy}
                 onChange={setPrivacy}
                 invalid={formError === CONSENT_ERROR}
@@ -304,6 +310,7 @@ export default function Signup() {
               </Checkbox>
               <Checkbox
                 testID="signup.alerts"
+                card
                 checked={alerts}
                 onChange={setAlerts}
                 accessibilityLabel="I would like to receive relevant job alerts, career opportunities and updates from APRONHANGER. (Optional)"
@@ -318,6 +325,7 @@ export default function Signup() {
             <Button
               testID="signup.submit"
               label={busy ? 'Please wait…' : 'Send OTP'}
+              variant="gradient"
               haptic="medium"
               loading={busy}
               disabled={working}
@@ -352,6 +360,7 @@ export default function Signup() {
               <Button
                 testID="signup.submit"
                 label={working ? 'Please wait…' : 'Verify & create account'}
+                variant="gradient"
                 haptic="medium"
                 loading={busy}
                 disabled={working}
@@ -363,7 +372,8 @@ export default function Signup() {
         )}
 
         <View style={styles.footer}>
-          <View style={styles.footerLine}>
+          {/* Website: "Already have an account?" in a white card (rounded-xl border bg-surface shadow-soft). */}
+          <Card testID="signup.signinCard" style={styles.footerLine}>
             <AppText color="mutedForeground" align="center">
               Already have an account?
             </AppText>
@@ -373,7 +383,7 @@ export default function Signup() {
               disabled={working}
               onPress={() => router.replace('/login')}
             />
-          </View>
+          </Card>
           <TrustLine testID="signup.trust" />
         </View>
       </View>
@@ -387,8 +397,17 @@ const styles = StyleSheet.create({
   group: { gap: spacing['2'] },
   fields: { gap: spacing['4'] },
   // Pushed to the bottom of a tall screen; on a short one it follows the form (same as sign-in).
-  footer: { marginTop: 'auto', gap: spacing['2'], alignItems: 'center' },
+  footer: { marginTop: 'auto', gap: spacing['4'] },
+  titleRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: spacing['2'],
+    rowGap: spacing['1'],
+  },
+  consent: { gap: spacing['3'] },
   footerLine: {
+    paddingVertical: spacing['3'],
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
