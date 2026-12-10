@@ -1,8 +1,21 @@
-# Handoff (updated 2026-11-23: website parity round, CV PDF fix; iPhone run on the parity build)
+# Handoff (updated 2026-12-10: D33 client UI round, local only; earlier: website parity round 2026-11-23)
 
 Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
 
 ## Where we are
+
+- **2026-12-10 (D33, the client's 12 UI points, local commits `a07173e` + `97af2f5`, NOT pushed, NOT on a build):**
+  spec `docs/design/UI-ROUND3.md`, decision D33. Website type ramp (14 pt body, 26 display), Card + GlassView
+  (iOS blur, Android/web see-through fill), hero photo slider + glass search card on Home, website job cards with
+  gaps, AppFooter (Home, Profile), job page as cards with a 2x2 stat grid, CV as a document (navy header, paper body)
+  in screen and PDF, ApronHanger logo in TopBar and as app icon/splash (upscaled from the website's 96x130 webp:
+  soft, replace when Raj sends the original; rerun `scratchpad/scripts/make_icons.py`), push: foreground sound on,
+  HIGH-importance channel at start, a permission primer after sign-in (`push.primer`, Maestro `_common/pushPrimer.yaml`).
+  Round 2: Profile hero, Applications underline tabs, sign-up/forgot-password restyle, notification cards.
+  tsc + lint clean; every Jest suite passes (the full parallel run times out on this laptop; ProfileBuilder fails only
+  when run serially after the auth suites in one process, passes alone). **Not done yet:** phone/Maestro run, a native
+  build for the new icon/splash/channel (reinstall: Android keeps an old channel's importance), Raj's OK for a preview
+  build. Staging DB untouched (client is testing on it).
 
 - **2026-11-23 night (website parity, Raj asleep: "compare our app with the website ... make the necessary things as
   website ... don't wait for my instruction"):** the CV PDF was empty on Android (unawaited `File.move`, async since SDK 58,
