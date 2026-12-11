@@ -13,9 +13,12 @@ Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
   HIGH-importance channel at start, a permission primer after sign-in (`push.primer`, Maestro `_common/pushPrimer.yaml`).
   Round 2: Profile hero, Applications underline tabs, sign-up/forgot-password restyle, notification cards.
   tsc + lint clean; every Jest suite passes (the full parallel run times out on this laptop; ProfileBuilder fails only
-  when run serially after the auth suites in one process, passes alone). **Not done yet:** phone/Maestro run, a native
-  build for the new icon/splash/channel (reinstall: Android keeps an old channel's importance), Raj's OK for a preview
-  build. Staging DB untouched (client is testing on it).
+  when run serially after the auth suites in one process, passes alone). **2026-12-12 phone check** (local debug APK on
+  the Realme, staging API via a proxy, view only): icon, splash, Home slider/glass, job cards, job page, Profile,
+  Applications, CV + PDF, push primer all fine; fixed (`bc36b08`): the push channel was SILENT (`sound: 'default'` is
+  read as a file name), "Full - time" spacing, cut CV tile label, primer hidden by Google's Save-password sheet in
+  Maestro. **Not done yet:** a real push with sound (needs a recruiter status change on staging), font scale 2,
+  Raj's OK for a new EAS preview build (reinstall: Android keeps an old channel's settings). Staging DB untouched (client is testing on it).
 
 - **2026-11-23 night (website parity, Raj asleep: "compare our app with the website ... make the necessary things as
   website ... don't wait for my instruction"):** the CV PDF was empty on Android (unawaited `File.move`, async since SDK 58,
