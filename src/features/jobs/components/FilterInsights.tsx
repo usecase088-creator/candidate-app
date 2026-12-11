@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/Text';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { glass, radius, spacing } from '@/theme/tokens';
 
 import type { JobInsights } from '../logic/filter';
 
@@ -12,7 +12,8 @@ const TILES = [
 ] as const satisfies readonly { key: keyof JobInsights; label: string }[];
 
 /**
- * The website filter panel's three insight tiles (FilterSidebar `Insight`): Roles, Top LPA, Best fit, in one row.
+ * The website filter panel's three insight tiles (FilterSidebar `Insight`): Roles, Top LPA, Best fit, in one row, as
+ * dark glass on the panel's gradient header (white/10 fill, white/15 ring, small uppercase label).
  * Each tile is one accessibility element ("Top LPA, 40"). testIDs: `{testID}` for the row and
  * `{tilePrefix}.roles|topLpa|bestFit` for the tiles.
  */
@@ -35,10 +36,10 @@ export function FilterInsights({
           accessibilityLabel={`${label}, ${insights[key]}`}
           style={styles.tile}
         >
-          <AppText variant="caption" color="mutedForeground" numberOfLines={1}>
+          <AppText variant="caption" weight="semibold" color="primaryForegroundMuted" numberOfLines={1} style={styles.label}>
             {label}
           </AppText>
-          <AppText variant="rowTitle" tabular numberOfLines={1}>
+          <AppText variant="rowTitle" color="primaryForeground" tabular numberOfLines={1}>
             {insights[key]}
           </AppText>
         </View>
@@ -57,6 +58,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing['3'],
     paddingVertical: spacing['2'],
     borderRadius: radius.md,
-    backgroundColor: colors.brandSoft,
+    backgroundColor: glass.darkFill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: glass.darkBorder,
   },
+  label: { textTransform: 'uppercase', letterSpacing: 0.6 },
 });

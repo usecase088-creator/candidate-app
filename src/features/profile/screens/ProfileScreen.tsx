@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Fragment, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { type SymbolViewProps } from 'expo-symbols';
 import { StyleSheet, View } from 'react-native';
 
@@ -11,8 +11,8 @@ import { Icon } from '@/components/ui/Icon';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { ListRow } from '@/components/ui/ListRow';
 import { Pill } from '@/components/ui/Pill';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { Screen } from '@/components/ui/Screen';
-import { Separator } from '@/components/ui/Separator';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AppText } from '@/components/ui/Text';
 import { queryView } from '@/features/jobs/hooks/queryView';
@@ -41,6 +41,11 @@ const ICONS = {
   verified: { ios: 'checkmark.shield', android: 'verified_user', web: 'verified_user' },
 } as const;
 const ICON_SIZE = 24;
+/** Website ProfileStrengthCard (.ph-check): 12-pt items with 13-pt icons, 4 px apart (client review 2026-12-12). */
+const CHECK_ICON = 14;
+const CHECK_ROW = 28;
+/** A 28-pt row padded to the 44-pt touch target. */
+const CHECK_SLOP = { top: 8, bottom: 8 };
 /** Separator inset on rows with a 24-pt leading icon: padding 16 + icon 24 + gap 12. */
 const ROW_INSET = spacing['4'] + ICON_SIZE + spacing['3'];
 
@@ -192,27 +197,33 @@ export function ProfileScreen() {
               </View>
               {/* Website ProfileStrengthCard: every item, a check when done, an empty circle when not. */}
               <View testID="profile.checklist" style={styles.checklist}>
-                <Separator />
                 {checklist.map((item, i) => (
-                  <Fragment key={item.key}>
-                    {i > 0 ? <Separator inset={ROW_INSET} /> : null}
-                    <ListRow
-                      testID={`profile.checklist.${i}`}
-                      title={item.label}
-                      accessibilityLabel={`${item.label}, ${item.done ? 'complete' : 'not complete'}`}
-                      accessibilityRole={item.done ? 'text' : 'button'}
-                      accessibilityHint={item.done ? undefined : 'Opens the profile builder'}
-                      leading={
-                        <Icon
-                          testID={`profile.checklist.${i}.icon`}
-                          name={item.done ? ICONS.done : ICONS.todo}
-                          size={ICON_SIZE}
-                          tintColor={item.done ? colors.brand : colors.mutedForeground}
-                        />
-                      }
-                      onPress={item.done ? undefined : () => openStep(item.step)}
+                  <PressableScale
+                    key={item.key}
+                    testID={`profile.checklist.${i}`}
+                    accessibilityLabel={`${item.label}, ${item.done ? 'complete' : 'not complete'}`}
+                    accessibilityRole={item.done ? 'text' : 'button'}
+                    accessibilityHint={item.done ? undefined : 'Opens the profile builder'}
+                    disabled={item.done}
+                    pressScale={1}
+                    hitSlop={CHECK_SLOP}
+                    onPress={item.done ? undefined : () => openStep(item.step)}
+                    style={styles.check}
+                  >
+                    <Icon
+                      testID={`profile.checklist.${i}.icon`}
+                      name={item.done ? ICONS.done : ICONS.todo}
+                      size={CHECK_ICON}
+                      tintColor={item.done ? colors.brand : colors.mutedForeground}
                     />
-                  </Fragment>
+                    <AppText
+                      variant="secondary"
+                      color={item.done ? 'foreground' : 'mutedForeground'}
+                      style={styles.flex}
+                    >
+                      {item.label}
+                    </AppText>
+                  </PressableScale>
                 ))}
               </View>
               {completeness < 100 ? (
@@ -306,7 +317,7 @@ const styles = StyleSheet.create({
   contact: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },
   contactText: { flexShrink: 1 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'], paddingTop: spacing['1'] },
-  statsWrap: { marginTop: spacing['4'], marginBottom: -spacing['2'] },
+  statsWrap: { marginTop: spacing['4'] },
   empty: { gap: spacing['2'] },
   strength: {
     marginTop: spacing['6'],
@@ -322,6 +333,7 @@ const styles = StyleSheet.create({
   },
   strengthRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['4'] },
   strengthText: { flex: 1, gap: spacing['0.5'] },
-  // Rows sit inside the card: pull them to its edges so the pressed state and separators run full width.
-  checklist: { marginHorizontal: -spacing['4'], paddingTop: spacing['1'] },
+  checklist: { gap: spacing['0.5'] },
+  check: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'], minHeight: CHECK_ROW },
+  flex: { flex: 1 },
 });

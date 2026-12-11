@@ -1,6 +1,7 @@
 import { useFonts } from 'expo-font';
 import { fireEvent, screen } from 'expo-router/testing-library';
 import { http, HttpResponse } from 'msw';
+import { StyleSheet } from 'react-native';
 
 import { applicantMe } from '@/test/fixtures/applications';
 import { API } from '@/test/msw/handlers';
@@ -65,6 +66,17 @@ describe('Notification bell in the top bar', () => {
     expect(await screen.findByTestId('topbar.notifications.badge')).toHaveStyle({
       backgroundColor: colors.brand,
     });
+  });
+
+  // Client review 2026-12-12 (x01, x06): the digit was cut inside the 18-pt dot (Android font padding in a fixed height).
+  it('the badge grows with its digit instead of clipping it', async () => {
+    setup(3);
+    await startSignedIn('/', 'home.screen');
+    const badge = StyleSheet.flatten((await screen.findByTestId('topbar.notifications.badge')).props.style);
+    expect(badge.height).toBeUndefined();
+    expect(badge.minHeight).toBe(18);
+    const count = screen.getByTestId('topbar.notifications.count');
+    expect(StyleSheet.flatten(count.props.style)).toMatchObject({ includeFontPadding: false });
   });
 
   it('caps a big count at 99+', async () => {

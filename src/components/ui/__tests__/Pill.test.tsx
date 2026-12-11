@@ -10,7 +10,10 @@ const flat = (s: unknown) => StyleSheet.flatten(s as never) ?? {};
 // D32: a 22-pt status pill with one `tone` from the semantic roles (docs/design/UI-REDESIGN.md section 2).
 const TONES: Record<PillTone, { bg: string; fg: string }> = {
   neutral: { bg: colors.muted, fg: colors.mutedForeground },
+  // Website application statuses (Raj 2026-12-12): "Applied" is muted with dark text, interviews are indigo.
+  applied: { bg: colors.muted, fg: colors.foreground },
   info: { bg: colors.skySoft, fg: colors.skyText },
+  indigo: { bg: colors.indigoSoft, fg: colors.indigoText },
   success: { bg: colors.successSoft, fg: colors.successText },
   warning: { bg: colors.amberSoft, fg: colors.amberText },
   error: { bg: colors.destructiveSoft, fg: colors.errorText },

@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -10,7 +11,7 @@ import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Stepper } from '@/components/ui/Stepper';
 import { AppText } from '@/components/ui/Text';
-import { colors, ICON_BUTTON, spacing, touchSlop } from '@/theme/tokens';
+import { colors, glass, gradients, radius, spacing, touchSlop } from '@/theme/tokens';
 
 import { FilterInsights } from './FilterInsights';
 import { selectFilterState, useFilterStore } from '../filterStore';
@@ -28,6 +29,15 @@ import {
 } from '../logic/filter';
 
 const SORTS: SortKey[] = ['latest', 'salary', 'relevance'];
+const CLOSE = 36;
+const GROUP_TILE = 36;
+const TUNE = { ios: 'slider.horizontal.3', android: 'tune', web: 'tune' } as const;
+const SPARKLES = { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' } as const;
+const PIN = { ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' } as const;
+const CLOCK = { ios: 'clock', android: 'schedule', web: 'schedule' } as const;
+const BANKNOTE = { ios: 'banknote', android: 'payments', web: 'payments' } as const;
+const BRIEFCASE = { ios: 'briefcase', android: 'work', web: 'work' } as const;
+type GroupIcon = typeof TUNE | typeof SPARKLES | typeof PIN | typeof CLOCK | typeof BANKNOTE | typeof BRIEFCASE;
 
 /**
  * Website FilterSidebar as a bottom sheet (D32): the `/filters` route is presented as a sheet over the Search tab
@@ -49,28 +59,45 @@ export function FilterSheet() {
 
   return (
     <View testID="filters.sheet" style={styles.root}>
-      <View style={styles.header}>
-        <View style={styles.flex}>
-          <AppText variant="secondary" color="mutedForeground">
-            Refine search
-          </AppText>
-          <AppText variant="title">Premium filters</AppText>
+      {/* Website FilterSidebar header: navy-to-blue gradient, "REFINE SEARCH", the title and the glass insight tiles. */}
+      <LinearGradient
+        testID="filters.header"
+        colors={gradients.filters.colors}
+        locations={gradients.filters.locations}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.header}
+      >
+        <View style={styles.headerTop}>
+          <View style={styles.flex}>
+            <View style={styles.eyebrow}>
+              <Icon name={TUNE} tintColor={colors.primaryForegroundMuted} size={14} />
+              <AppText variant="caption" color="primaryForegroundMuted" style={styles.upper}>
+                Refine search
+              </AppText>
+            </View>
+            <AppText variant="heading" color="primaryForeground" style={styles.title}>
+              Premium filters
+            </AppText>
+          </View>
+          <PressableScale
+            testID="filters.close"
+            accessibilityLabel="Close"
+            onPress={close}
+            pressScale={0.9}
+            hitSlop={touchSlop(CLOSE)}
+            style={styles.close}
+          >
+            <Icon
+              name={{ ios: 'xmark', android: 'close', web: 'close' }}
+              tintColor={colors.primaryForeground}
+              size={18}
+            />
+          </PressableScale>
         </View>
-        <PressableScale
-          testID="filters.close"
-          accessibilityLabel="Close"
-          onPress={close}
-          pressScale={0.9}
-          hitSlop={touchSlop(ICON_BUTTON)}
-          style={styles.close}
-        >
-          <Icon
-            name={{ ios: 'xmark', android: 'close', web: 'close' }}
-            tintColor={colors.foreground}
-            size={20}
-          />
-        </PressableScale>
-      </View>
+        {/* The website panel's header tiles, over every loaded job (not the filtered list). */}
+        <FilterInsights testID="filters.insights" tilePrefix="filters.insight" insights={insights} />
+      </LinearGradient>
 
       {/* flex: 1 + the footer outside the scroll view: the list shrinks, the footer never leaves the sheet (R3 #14). */}
       <ScrollView
@@ -79,14 +106,11 @@ export function FilterSheet() {
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"
       >
-        {/* The website panel's header tiles, over every loaded job (not the filtered list). */}
-        <FilterInsights testID="filters.insights" tilePrefix="filters.insight" insights={insights} />
-
         <AppText testID="filters.summary" variant="secondary" color="mutedForeground" style={styles.summary}>
           {active === 0 ? 'No filters applied' : `${active} applied`}
         </AppText>
 
-        <Group id="sort" title="Sort by" meta="Control ranking">
+        <Group id="sort" title="Sort by" meta="Control ranking" icon={SPARKLES} first>
           <View style={styles.wrap}>
             {SORTS.map((s) => (
               <Chip
@@ -100,7 +124,7 @@ export function FilterSheet() {
           </View>
         </Group>
 
-        <Group id="location" title="Location" meta={`${cities.length} cities available`}>
+        <Group id="location" title="Location" meta={`${cities.length} cities available`} icon={PIN}>
           <View style={styles.wrap}>
             {cities.map((c) => (
               <Chip
@@ -114,7 +138,7 @@ export function FilterSheet() {
           </View>
         </Group>
 
-        <Group id="exp" title="Experience" meta={`${f.minExp}+ years minimum`}>
+        <Group id="exp" title="Experience" meta={`${f.minExp}+ years minimum`} icon={CLOCK}>
           <Stepper
             testID="filters.exp"
             label="minimum experience"
@@ -128,6 +152,7 @@ export function FilterSheet() {
         <Group
           id="salary"
           title="Salary"
+          icon={BANKNOTE}
           // The stepper already says "Any" at 0; a "₹0+ LPA minimum" caption next to it would contradict it.
           meta={f.minSalary === 0 ? undefined : `₹${f.minSalary}+ LPA minimum`}
         >
@@ -141,7 +166,7 @@ export function FilterSheet() {
           />
         </Group>
 
-        <Group id="type" title="Job type" meta="Role structure">
+        <Group id="type" title="Job type" meta="Role structure" icon={BRIEFCASE}>
           <View style={styles.wrap}>
             {JOB_TYPES.map((t) => (
               <Chip
@@ -160,7 +185,7 @@ export function FilterSheet() {
         <Button
           testID="filters.reset"
           label="Reset filters"
-          variant="ghost"
+          variant="outline"
           size="md"
           fullWidth={false}
           onPress={f.resetFilters}
@@ -180,29 +205,46 @@ export function FilterSheet() {
 }
 
 /**
- * D32: sentence-case 17/600 header, 24 above, 12 to the controls. R2 (issue 17): the website caption sits under the
- * header as a 13-pt muted line instead of competing with it on the right.
+ * Website FilterGroup: a brand-soft icon tile, then the title as a small uppercase label and the 11-pt caption under
+ * it; a hairline above every group but the first (client review 2026-12-12; was a 17/600 sentence-case heading).
  */
 function Group({
   id,
   title,
   meta,
+  icon,
+  first = false,
   children,
 }: {
   id: string;
   title: string;
   meta?: string;
+  icon: GroupIcon;
+  first?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <View testID={`filters.group.${id}`} style={styles.group}>
-      <View testID={`filters.group.${id}.header`} style={styles.groupHeader}>
-        <AppText variant="heading">{title}</AppText>
-        {meta ? (
-          <AppText testID={`filters.group.${id}.meta`} variant="secondary" color="mutedForeground">
-            {meta}
+    <View testID={`filters.group.${id}`} style={[styles.group, !first && styles.groupRule]}>
+      <View style={styles.groupTop}>
+        <View testID={`filters.group.${id}.icon`} style={styles.groupTile}>
+          <Icon name={icon} tintColor={colors.primary} size={16} />
+        </View>
+        <View testID={`filters.group.${id}.header`} style={styles.groupHeader}>
+          <AppText
+            testID={`filters.group.${id}.title`}
+            variant="secondary"
+            weight="semibold"
+            accessibilityRole="header"
+            style={styles.upper}
+          >
+            {title}
           </AppText>
-        ) : null}
+          {meta ? (
+            <AppText testID={`filters.group.${id}.meta`} variant="caption" weight="regular" color="mutedForeground">
+              {meta}
+            </AppText>
+          ) : null}
+        </View>
       </View>
       {children}
     </View>
@@ -213,22 +255,40 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
   flex: { flex: 1 },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing['3'],
+    gap: spacing['4'],
     paddingHorizontal: spacing['4'],
-    paddingTop: spacing['4'],
-    paddingBottom: spacing['3'],
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.separator,
-    // No zIndex: it reorders the native subviews, and the sheet's layout depends on the header staying first.
-    backgroundColor: colors.surface,
+    paddingTop: spacing['5'],
+    paddingBottom: spacing['4'],
   },
-  close: { width: ICON_BUTTON, height: ICON_BUTTON, alignItems: 'center', justifyContent: 'center' },
-  body: { paddingHorizontal: spacing['4'], paddingTop: spacing['3'], paddingBottom: spacing['6'] },
+  headerTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['3'] },
+  eyebrow: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },
+  upper: { textTransform: 'uppercase', letterSpacing: 0.6 },
+  title: { marginTop: spacing['2'] },
+  // Website: h-9 w-9 rounded-lg white/10 with a white/15 ring.
+  close: {
+    width: CLOSE,
+    height: CLOSE,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: glass.darkFill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: glass.darkBorder,
+  },
+  body: { paddingHorizontal: spacing['4'], paddingTop: spacing['1'], paddingBottom: spacing['6'] },
   summary: { paddingTop: spacing['3'] },
-  group: { gap: spacing['3'], paddingTop: spacing['6'] },
-  groupHeader: { gap: spacing['0.5'] },
+  group: { gap: spacing['3'], paddingTop: spacing['5'], marginTop: spacing['4'] },
+  groupRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },
+  groupTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['3'] },
+  groupTile: {
+    width: GROUP_TILE,
+    height: GROUP_TILE,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.brandSoft,
+  },
+  groupHeader: { flex: 1, gap: spacing['0.5'] },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'] },
   footer: {
     flexDirection: 'row',

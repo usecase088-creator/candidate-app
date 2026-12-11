@@ -30,7 +30,7 @@ const LEGAL = [
 export function AppFooter({ testID }: { testID: string }) {
   return (
     <View testID={testID} style={styles.footer}>
-      <View style={styles.main}>
+      <View testID={`${testID}.main`} style={styles.main}>
         <View style={styles.brand}>
           <View style={styles.logoBox}>
             <Image
@@ -68,7 +68,7 @@ export function AppFooter({ testID }: { testID: string }) {
         </Section>
       </View>
 
-      <View style={styles.legalLine}>
+      <View testID={`${testID}.legal`} style={styles.legalLine}>
         <AppText variant="caption" weight="regular" color="mutedForeground" align="center">
           © 2026 ApronHanger Technologies Pvt. Ltd. All rights reserved.
         </AppText>
@@ -134,7 +134,8 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.separator,
   },
-  main: { paddingHorizontal: spacing['6'], paddingTop: spacing['8'], paddingBottom: spacing['6'] },
+  // Client review 2026-12-12: the 16-pt screen margin, so the text lines up with the job cards above.
+  main: { paddingHorizontal: spacing['4'], paddingTop: spacing['8'], paddingBottom: spacing['6'] },
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },
   logoBox: {
     width: LOGO_SIZE,
@@ -155,7 +156,7 @@ const styles = StyleSheet.create({
   linkText: { opacity: 0.75 },
   legalLine: {
     gap: spacing['2'],
-    paddingHorizontal: spacing['6'],
+    paddingHorizontal: spacing['4'],
     paddingVertical: spacing['4'],
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.separator,

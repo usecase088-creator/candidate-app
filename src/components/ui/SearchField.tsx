@@ -35,6 +35,11 @@ type Common = {
   icon?: FieldIcon;
   /** R2: white + soft shadow instead of the tonal fill (Home, where the field sits on the navy band). */
   elevated?: boolean;
+  /**
+   * Client review 2026-12-12: a transparent line inside the white website search card (Home, Search, Gov,
+   * International all share that card); the card draws the box and the lines between rows.
+   */
+  inCard?: boolean;
   /** The search key by default; `next` when another field follows. */
   returnKeyType?: 'search' | 'next' | 'done';
 };
@@ -81,6 +86,7 @@ function EditableSearchField({
   onFocus,
   onBlur,
   elevated,
+  inCard,
 }: EditableSearchFieldProps) {
   const [focused, setFocused] = useState(false);
 
@@ -103,7 +109,7 @@ function EditableSearchField({
   return (
     <View
       testID={`${testID}.field`}
-      style={[styles.field, elevated && styles.elevated, focused && styles.focused]}
+      style={[styles.field, elevated && styles.elevated, inCard && styles.inCard, focused && styles.focused]}
     >
       <Icon
         testID={`${testID}.icon`}
@@ -152,6 +158,7 @@ function PressableSearchField({
   accessibilityLabel = DEFAULT_LABEL,
   icon = MAGNIFIER,
   elevated,
+  inCard,
 }: PressableSearchFieldProps) {
   const hasValue = !!value;
   return (
@@ -161,7 +168,7 @@ function PressableSearchField({
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={hasValue ? { text: value } : undefined}
       onPress={onPress}
-      style={[styles.field, elevated && styles.elevated]}
+      style={[styles.field, elevated && styles.elevated, inCard && styles.inCard]}
     >
       <Icon
         testID={`${testID}.icon`}
@@ -196,6 +203,8 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   elevated: { backgroundColor: colors.surface, boxShadow: shadows.soft },
+  // Website search card rows: px-4, no fill, no box. Focused, the ring still shows around the line.
+  inCard: { backgroundColor: 'transparent', borderRadius: 0, paddingLeft: spacing['4'], gap: spacing['3'] },
   focused: { borderColor: colors.ring },
   input: {
     flex: 1,

@@ -1,3 +1,4 @@
+import { type SymbolViewProps } from 'expo-symbols';
 import { type ComponentRef, type ReactNode, type Ref, useEffect, useState } from 'react';
 import {
   TextInput as RNTextInput,
@@ -10,6 +11,7 @@ import { announce } from '@/lib/announce';
 import { colors, fonts, fontSizes, radius, spacing } from '@/theme/tokens';
 
 import { FieldLabel } from './FieldLabel';
+import { Icon } from './Icon';
 import { AppText } from './Text';
 
 /** What a TextInput ref points at (focus(), blur(), clear()). */
@@ -26,6 +28,8 @@ export type TextInputProps = Omit<RNTextInputProps, 'style'> & {
   required?: boolean;
   /** Element on the right of the label row (e.g. "Forgot password?"). */
   labelAccessory?: ReactNode;
+  /** 16-pt muted icon inside the field on the left (website auth inputs: User, Phone, Mail, Lock). */
+  leadingIcon?: SymbolViewProps['name'];
   ref?: Ref<TextInputRef>;
 };
 
@@ -47,6 +51,7 @@ export function TextInput({
   accessory,
   required,
   labelAccessory,
+  leadingIcon,
   accessibilityLabel,
   editable = true,
   multiline,
@@ -79,6 +84,16 @@ export function TextInput({
         testID={`${testID}.field`}
         style={[styles.field, borderStyle, multiline && styles.fieldMultiline, !editable && styles.disabled]}
       >
+        {leadingIcon ? (
+          <View style={styles.leading} pointerEvents="none">
+            <Icon
+              testID={`${testID}.leadingIcon`}
+              name={leadingIcon}
+              size={16}
+              tintColor={colors.mutedForeground}
+            />
+          </View>
+        ) : null}
         <RNTextInput
           ref={ref}
           testID={testID}
@@ -155,7 +170,10 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     color: colors.foreground,
     paddingVertical: spacing['3'],
+    // Android adds ~4 pt of its own; without it the text starts at the field padding, like OptionPicker's.
+    paddingHorizontal: 0,
   },
+  leading: { marginRight: spacing['2'] },
   inputDisabled: { color: colors.mutedForeground },
   disabled: { backgroundColor: colors.muted },
 });

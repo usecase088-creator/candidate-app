@@ -81,14 +81,13 @@ function confirmAlert(buttonText: string) {
   };
 }
 
-describe('panel colour (D32: one meaning per colour, the same as the status pill)', () => {
-  // The interview and offer panels were blue and green while their pills were amber: the panel now follows statusTone.
+describe('panel colour (the same as the status pill: website colours, Raj 2026-12-12)', () => {
   it.each([
-    ['interview invitation: amber (needs you)', interviewVirtual, colors.amberSoft],
-    ['documents requested: amber (needs you)', documentsRequested, colors.amberSoft],
-    ['offer sent: amber (needs you)', offerSent, colors.amberSoft],
-    ['documents submitted: blue (waiting)', documentsUploaded, colors.skySoft],
-    ['joining confirmed: green (done)', joiningConfirmed, colors.successSoft],
+    ['interview invitation: indigo', interviewVirtual, colors.indigoSoft],
+    ['documents requested: amber', documentsRequested, colors.amberSoft],
+    ['offer sent: green', offerSent, colors.successSoft],
+    ['documents submitted: amber', documentsUploaded, colors.amberSoft],
+    ['joining confirmed: green', joiningConfirmed, colors.successSoft],
   ])('%s', async (_name, row, fill) => {
     await show(row);
     const panel = screen.getByTestId('action.card');
@@ -118,13 +117,13 @@ describe('interview', () => {
     expect(screen.getByText('Date:')).toBeOnTheScreen();
     expect(screen.getByText('Type:')).toBeOnTheScreen();
     expect(screen.getByText('Dr. Seed Interviewer')).toBeOnTheScreen();
-    // D32: no "Link:" label and no white row inside the panel; Join Meeting is a full-width secondary button.
-    expect(screen.queryByText('Link:')).not.toBeOnTheScreen();
+    // Client review 2026-12-12: the website's "Link: Join Meeting" inline underlined link, not a full-width button.
+    expect(screen.getByText('Link:')).toBeOnTheScreen();
     const join = screen.getByTestId('action.interview.join');
-    expect(join.props.accessibilityRole).toBe('button');
+    expect(join.props.accessibilityRole).toBe('link');
     expect(within(join).getByText('Join Meeting')).toBeOnTheScreen();
     expect(screen.getByTestId('action.interview.join.icon')).toBeOnTheScreen();
-    expect(StyleSheet.flatten(join.props.style).alignSelf).toBe('stretch');
+    expect(StyleSheet.flatten(within(join).getByText('Join Meeting').props.style).textDecorationLine).toBe('underline');
     await fireEvent.press(join);
     expect(browser).toHaveBeenCalledWith('https://example.org/meet/seed-interview');
   });
@@ -139,6 +138,22 @@ describe('interview', () => {
   it('no venue: TBA', async () => {
     await show({ ...interviewInPerson, venue: null });
     expect(screen.getByText('TBA')).toBeOnTheScreen();
+  });
+
+  // Client review 2026-12-12 ("too filled"): website CandidateActionCard: the facts on one text size with bold labels,
+  // and Accept / Request Reschedule / Decline as small buttons in one wrapping row.
+  it('is compact: facts on one size, the three answers as small buttons in a wrapping row', async () => {
+    await show(interviewVirtual);
+    const size = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style).fontSize;
+    expect(size('30 Oct 2026, 7:30 pm')).toBe(size('Virtual'));
+    expect(size('Date:')).toBe(size('Virtual'));
+    const row = StyleSheet.flatten(screen.getByTestId('action.interview.answers').props.style);
+    expect(row).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    for (const id of ['accept', 'reschedule', 'decline']) {
+      const button = StyleSheet.flatten(screen.getByTestId(`action.interview.${id}`).props.style);
+      expect(button.minHeight).toBe(36);
+      expect(button.alignSelf).not.toBe('stretch');
+    }
   });
 
   it('every button has a spoken label', async () => {

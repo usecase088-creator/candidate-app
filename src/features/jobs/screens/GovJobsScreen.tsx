@@ -3,10 +3,10 @@ import { memo, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { GovJob } from '@/api/schemas/jobs';
+import { AppFooter } from '@/components/ui/AppFooter';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
-import { SearchField } from '@/components/ui/SearchField';
 import { AppText } from '@/components/ui/Text';
 import { TextButton } from '@/components/ui/TextButton';
 import { colors, radius, spacing } from '@/theme/tokens';
@@ -14,9 +14,10 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import { QueryStatus } from '../components/QueryStatus';
 import {
   DeadlinePill,
-  ExternalLinkButton,
+  ListingApplyButton,
   ListingFooter,
   ListingHero,
+  ListingSearch,
   ListingSkeleton,
   listingRowStyles,
 } from '../components/listings/ListingParts';
@@ -29,6 +30,8 @@ import { govFilter } from '../logic/gov';
 const SEARCH_ICON = { ios: 'magnifyingglass', android: 'search', web: 'search' } as const;
 const GOV_ICON = { ios: 'building.columns', android: 'account_balance', web: 'account_balance' } as const;
 const INFO_ICON = { ios: 'info.circle', android: 'info', web: 'info' } as const;
+const AUTHORITY_ICON = { ios: 'building.2', android: 'apartment', web: 'apartment' } as const;
+const TILE = 34;
 
 /**
  * Store rule (Google Play Deceptive Behavior, docs/store/STORE-RULES.md): no implied government affiliation.
@@ -40,12 +43,14 @@ function Disclaimer() {
   return (
     <View testID="gov.disclaimer" style={styles.disclaimer}>
       <Icon testID="gov.disclaimer.icon" name={INFO_ICON} size={18} tintColor={colors.skyText} />
-      <View style={styles.disclaimerText}>
+      {/* "More" ends the row (client review 2026-12-12: on its own line it left a tall empty band). */}
+      <View testID="gov.disclaimer.body" style={styles.disclaimerBody}>
         <AppText
           testID="gov.disclaimer.text"
           variant="secondary"
           color="foreground"
           numberOfLines={open ? undefined : 2}
+          style={styles.flex}
         >
           ApronHanger is not a government app and is not affiliated with any government body. Listings are
           collected from public notifications; always apply through the official website of the authority (the
@@ -96,13 +101,12 @@ export function GovJobsScreen() {
       />
       <View style={styles.header}>
         <Disclaimer />
-        <SearchField
+        <ListingSearch
           testID="gov.search"
           placeholder="Search by authority or exam name…"
           accessibilityLabel="Search government jobs"
           value={search}
           onChangeText={setSearch}
-          elevated
         />
       </View>
     </View>
@@ -145,49 +149,66 @@ export function GovJobsScreen() {
         keyExtractor={(j) => j.id}
         renderItem={({ item }) => <GovRow job={item} onOpen={openLink} />}
         ListHeaderComponent={header}
-        ListFooterComponent={footer}
+        ListFooterComponent={
+          <>
+            {footer}
+            <AppFooter testID="gov.appFooter" />
+          </>
+        }
         refreshing={query.isRefetching}
         onRefresh={() => void query.refetch()}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.content}
       />
     </Screen>
   );
 }
 
 /**
- * One listing: authority (the website's key column) as the title, exam name under it, the deadline as a pill, and
- * the external-link button as the only action (disabled once expired). testIDs `gov.card.{id}`, `gov.apply.{id}`.
+ * One listing: authority (the website's key column) beside its tile, exam name under it, then the deadline pill and
+ * the website's "View / Apply" pill (grey and disabled once expired). testIDs `gov.card.{id}`, `gov.tile.{id}`,
+ * `gov.apply.{id}`.
  */
 const GovRow = memo(function GovRow({ job, onOpen }: { job: GovJob; onOpen: (url: string) => void }) {
   const info = deadlineInfo(job.lastDate);
   const expired = info.kind === 'expired';
   return (
     <View testID={`gov.card.${job.id}`} style={listingRowStyles.row}>
-      <View style={listingRowStyles.text}>
-        <AppText variant="rowTitle" color={expired ? 'mutedForeground' : 'foreground'} numberOfLines={2}>
+      {/* Website: the authority beside a maroon building tile, 13/600; the exam name under it at 13. */}
+      <View style={styles.authority}>
+        <View testID={`gov.tile.${job.id}`} style={styles.tile}>
+          <Icon name={AUTHORITY_ICON} size={16} tintColor={colors.govAuthority} />
+        </View>
+        <AppText
+          variant="label"
+          weight="semibold"
+          color={expired ? 'mutedForeground' : 'foreground'}
+          numberOfLines={2}
+          maxFontSizeMultiplier={1.5}
+          style={styles.flex}
+        >
           {job.examAuthority}
         </AppText>
-        <AppText variant="body" color="mutedForeground" numberOfLines={2}>
-          {job.name}
-        </AppText>
-        <View style={listingRowStyles.pills}>
-          <DeadlinePill testID={`gov.deadline.${job.id}`} info={info} />
-        </View>
       </View>
-      <ExternalLinkButton
-        testID={`gov.apply.${job.id}`}
-        accessibilityLabel={`View / Apply, ${job.examAuthority}`}
-        disabled={expired}
-        onPress={() => onOpen(job.link)}
-      />
+      <AppText variant="label" weight="regular" color="prose" numberOfLines={3} maxFontSizeMultiplier={2}>
+        {job.name}
+      </AppText>
+      <View style={listingRowStyles.actions}>
+        <DeadlinePill testID={`gov.deadline.${job.id}`} info={info} />
+        <ListingApplyButton
+          testID={`gov.apply.${job.id}`}
+          label="View / Apply"
+          tone="gov"
+          accessibilityLabel={`View / Apply, ${job.examAuthority}`}
+          disabled={expired}
+          onPress={() => onOpen(job.link)}
+        />
+      </View>
     </View>
   );
 });
 
 // D33: the hero band runs edge to edge; the header keeps its own 16-pt inset; rows are inset cards.
 const styles = StyleSheet.create({
-  content: { paddingBottom: spacing['6'] },
   header: {
     gap: spacing['3'],
     paddingHorizontal: spacing['4'],
@@ -196,11 +217,22 @@ const styles = StyleSheet.create({
   },
   disclaimer: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
     gap: spacing['2'],
     backgroundColor: colors.skySoft,
     borderRadius: radius.md,
-    padding: spacing['3'],
+    alignItems: 'center',
+    paddingHorizontal: spacing['3'],
+    paddingVertical: spacing['2'],
   },
-  disclaimerText: { flex: 1, alignItems: 'flex-start', gap: spacing['1'] },
+  disclaimerBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },
+  authority: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] + spacing['0.5'] },
+  tile: {
+    width: TILE,
+    height: TILE,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.govAuthoritySoft,
+  },
+  flex: { flex: 1 },
 });

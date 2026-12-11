@@ -7,6 +7,7 @@ import { Controller, type FieldErrors, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
 import { isApiError } from '@/api/errors';
+import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Checkbox } from '@/components/ui/Checkbox';
@@ -30,6 +31,10 @@ import { firstError, otpError, signupSchema, type SignupValues } from '@/feature
 import { PRIVACY_URL, TERMS_URL } from '@/lib/site';
 import { spacing } from '@/theme/tokens';
 
+const USER = { ios: 'person', android: 'person', web: 'person' } as const;
+const PHONE = { ios: 'phone', android: 'phone', web: 'phone' } as const;
+const MAIL = { ios: 'envelope', android: 'mail', web: 'mail' } as const;
+const LOCK = { ios: 'lock', android: 'lock', web: 'lock' } as const;
 const SUCCESS_DELAY_MS = 1200;
 /** The website's red box shows the first error in its schema key order (lib/validations.ts authSignUpSchema). */
 const FIELD_ORDER = ['email', 'password', 'name', 'mobile'] as const;
@@ -134,6 +139,8 @@ export default function Signup() {
   return (
     <Screen testID="signup.screen" scroll>
       <View style={styles.page}>
+        {/* Website auth.tsx mobile brand header; the app shows the real crest (client point 10). */}
+        <BrandMark testID="signup.brand" />
         <AuthModeTabs active="signup" />
         <View style={styles.group}>
           {/* Website auth.tsx: the "Candidate" pill sits beside the title; on a narrow screen it wraps under it. */}
@@ -158,6 +165,7 @@ export default function Signup() {
                   <TextInput
                     testID="signup.name"
                     label="Full name"
+                    leadingIcon={USER}
                     required
                     accessibilityLabel="Full name"
                     placeholder="Dr. Aarav Mehta"
@@ -182,6 +190,7 @@ export default function Signup() {
                     ref={mobileRef}
                     testID="signup.mobile"
                     label="Mobile Number"
+                    leadingIcon={PHONE}
                     required
                     accessibilityLabel="Mobile number"
                     placeholder="+91 9876543210"
@@ -207,6 +216,7 @@ export default function Signup() {
                     ref={emailRef}
                     testID="signup.email"
                     label="Email"
+                    leadingIcon={MAIL}
                     required
                     accessibilityLabel="Email"
                     placeholder="you@example.com"
@@ -234,6 +244,7 @@ export default function Signup() {
                     ref={passwordRef}
                     testID="signup.password"
                     label="Password"
+                    leadingIcon={LOCK}
                     required
                     accessibilityLabel="Password"
                     placeholder="Min. 8 chars, 1 upper, 1 lower, 1 special"
@@ -265,11 +276,11 @@ export default function Signup() {
                   onOpen: () => void WebBrowser.openBrowserAsync(TERMS_URL),
                 }}
               >
-                <AppText variant="label" weight="regular">
+                <AppText variant="secondary" color="mutedForeground">
                   I have read and agree to the{' '}
                   <AppText
                     testID="signup.terms.link"
-                    variant="label"
+                    variant="secondary"
                     weight="semibold"
                     color="brand"
                     accessibilityRole="link"
@@ -292,12 +303,12 @@ export default function Signup() {
                   onOpen: () => void WebBrowser.openBrowserAsync(PRIVACY_URL),
                 }}
               >
-                <AppText variant="label" weight="regular">
+                <AppText variant="secondary" color="mutedForeground">
                   I consent to the collection, processing, storage and sharing of my personal and professional
                   information for recruitment purposes as described in the{' '}
                   <AppText
                     testID="signup.privacy.link"
-                    variant="label"
+                    variant="secondary"
                     weight="semibold"
                     color="brand"
                     accessibilityRole="link"
@@ -315,7 +326,7 @@ export default function Signup() {
                 onChange={setAlerts}
                 accessibilityLabel="I would like to receive relevant job alerts, career opportunities and updates from APRONHANGER. (Optional)"
               >
-                <AppText variant="label" weight="regular">
+                <AppText variant="secondary" color="mutedForeground">
                   I would like to receive relevant job alerts, career opportunities and updates from
                   APRONHANGER. (Optional)
                 </AppText>

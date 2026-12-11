@@ -8,7 +8,7 @@ import { Icon } from '@/components/ui/Icon';
 import { useSession } from '@/features/auth/sessionStore';
 import { TopBar } from '@/features/notifications/components/TopBar';
 import { PushPrimer } from '@/features/push/PushPrimer';
-import { tabBarHeight, TAB_LABEL_MAX_SCALE, TAB_LABEL_SIZE } from '@/theme/tabBar';
+import { tabBarHeight, tabLabelScale, TAB_LABEL_SIZE } from '@/theme/tabBar';
 import { colors, fonts } from '@/theme/tokens';
 
 type Tab = {
@@ -59,7 +59,9 @@ const TABS: Tab[] = [
 export default function TabsLayout() {
   const status = useSession((s) => s.status);
   const endedReason = useSession((s) => s.signOutReason);
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
+  // One cap for the four labels, so "Applications" fits without shrinking alone (src/theme/tabBar.ts).
+  const labelScale = tabLabelScale(width);
   const insets = useSafeAreaInsets();
   if (status === 'restoring') return null; // splash is still up
   if (status === 'signedOut' && endedReason !== undefined) return <Redirect href="/login" />;
@@ -75,7 +77,7 @@ export default function TabsLayout() {
           // 4 tabs at 320 pt: "Applications" must not be cut off, so 11 pt and no side padding.
           tabBarItemStyle: { paddingHorizontal: 0 },
           // The bar must have room for the labels at large font sizes (src/theme/tabBar.ts).
-          tabBarStyle: { height: tabBarHeight(fontScale, insets.bottom) },
+          tabBarStyle: { height: tabBarHeight(Math.min(fontScale, labelScale), insets.bottom) },
         }}
       >
         {TABS.map((tab) => (
@@ -86,14 +88,12 @@ export default function TabsLayout() {
               title: tab.title,
               tabBarButtonTestID: tab.testID,
               tabBarAccessibilityLabel: tab.title,
-              // At font scale 2 the labels were cut off by the bar: they grow at most 1.3 times, on one line.
+              // At font scale 2 the labels were cut off by the bar: one line, all four growing by the same capped amount.
               tabBarLabel: ({ color }) => (
                 <Text
                   testID={`${tab.testID}.label`}
                   numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.75}
-                  maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE}
+                  maxFontSizeMultiplier={labelScale}
                   style={[styles.label, { color }]}
                 >
                   {tab.title}

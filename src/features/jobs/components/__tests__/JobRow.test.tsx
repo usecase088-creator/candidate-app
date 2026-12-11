@@ -148,8 +148,9 @@ describe('JobRow (website job card)', () => {
     });
   });
 
-  it('a hospital without a logo gets its initials', async () => {
+  it('a hospital without a logo gets the website building icon, not initials', async () => {
     await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
-    expect(screen.getByText('SC')).toBeOnTheScreen();
+    expect(screen.getByTestId(`job.logo.${job.id}.icon`)).toBeOnTheScreen();
+    expect(screen.queryByText('SC')).toBeNull();
   });
 });

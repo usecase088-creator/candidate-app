@@ -3,7 +3,7 @@ import { type SymbolViewProps } from 'expo-symbols';
 import { ActivityIndicator, type PressableProps, StyleSheet, View } from 'react-native';
 
 import { type HapticKind } from '@/lib/haptics';
-import { type ColorToken, colors, gradients, radius, spacing, touchSlop } from '@/theme/tokens';
+import { type ColorToken, colors, gradients, radius, shadows, spacing, touchSlop } from '@/theme/tokens';
 
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
@@ -13,20 +13,21 @@ export type ButtonVariant =
   'primary' | 'brand' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'destructiveText' | 'gradient';
 export type ButtonSize = 'lg' | 'md' | 'sm';
 
-type VariantStyle = { bg: ColorToken | 'transparent'; fg: ColorToken; border?: ColorToken };
+/** `raised`: the website's shadow-soft under filled buttons (client review 2026-12-12, points 3 and 12). */
+type VariantStyle = { bg: ColorToken | 'transparent'; fg: ColorToken; border?: ColorToken; raised?: boolean };
 
 const VARIANTS: Record<ButtonVariant, VariantStyle> = {
   /** The one filled primary action per screen (navy). */
-  primary: { bg: 'primary', fg: 'primaryForeground' },
-  brand: { bg: 'brand', fg: 'brandForeground' },
+  primary: { bg: 'primary', fg: 'primaryForeground', raised: true },
+  brand: { bg: 'brand', fg: 'brandForeground', raised: true },
   /** Tonal: the second action next to a primary. */
   secondary: { bg: 'fill', fg: 'foreground' },
   outline: { bg: 'surface', fg: 'foreground', border: 'border' },
   ghost: { bg: 'transparent', fg: 'foreground' },
-  destructive: { bg: 'destructive', fg: 'destructiveForeground' },
+  destructive: { bg: 'destructive', fg: 'destructiveForeground', raised: true },
   destructiveText: { bg: 'transparent', fg: 'errorText' },
   // The gradient covers the fill; navy underneath while it draws.
-  gradient: { bg: 'primary', fg: 'primaryForeground' },
+  gradient: { bg: 'primary', fg: 'primaryForeground', raised: true },
 };
 
 /** D32: lg = screen CTAs, md = inline actions, sm = actions inside rows and cards. */
@@ -96,6 +97,7 @@ export function Button({
           backgroundColor: mutedLook ? colors.muted : v.bg === 'transparent' ? 'transparent' : colors[v.bg],
           ...(v.border && !mutedLook ? { borderWidth: 1, borderColor: colors[v.border] } : {}),
         },
+        v.raised && !mutedLook && styles.raised,
         disabled && !loading && v.bg === 'transparent' && styles.disabledText,
       ]}
       {...rest}
@@ -139,6 +141,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
+  // Outset shadow: drawn outside the box, so the overflow clip (gradient corners) does not cut it.
+  raised: { boxShadow: shadows.soft },
   fullWidth: { alignSelf: 'stretch' },
   hug: { alignSelf: 'flex-start' },
   content: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'], flexShrink: 1 },

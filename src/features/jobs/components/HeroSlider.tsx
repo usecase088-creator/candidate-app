@@ -7,7 +7,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ReactNode, useEffect, useState } from 'react';
-import { AppState, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -37,8 +37,6 @@ const white = (alpha: number) => withAlpha(colors.surface, alpha);
 // The last stop melts the photo into the page (the website shows a hard edge there).
 const VERTICAL = [white(0.6), white(0.4), white(0.85), colors.background] as const;
 const VERTICAL_AT = [0, 0.45, 0.82, 1] as const;
-/** The photos cover the top of the hero, about as tall as on the website (412 x 350). */
-const PHOTO_RATIO = 0.95;
 const HORIZONTAL = [white(0.5), white(0)] as const;
 
 const DOT = 6;
@@ -55,7 +53,6 @@ type Props = {
 
 export function HeroSlider({ testID, children, paused = false }: Props) {
   const reduceMotion = useReducedMotion();
-  const { width } = useWindowDimensions();
   const [active, setActive] = useState(0);
   const [foreground, setForeground] = useState(AppState.currentState !== 'background');
 
@@ -76,7 +73,7 @@ export function HeroSlider({ testID, children, paused = false }: Props) {
     <View testID={testID} style={styles.hero}>
       <View
         testID={`${testID}.slides`}
-        style={[styles.photos, { height: Math.round(width * PHOTO_RATIO) }]}
+        style={styles.photos}
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -185,8 +182,10 @@ const styles = StyleSheet.create({
     paddingTop: spacing['6'],
     paddingBottom: spacing['5'],
   },
+  // Website (OpportunitiesHero.tsx: absolute inset-0 inside overflow-hidden): the photos sit behind the whole hero,
+  // search card and dots included, at any font scale. Clipped here so the 1.05 zoom never pokes out under the wash.
+  photos: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' },
   // Website: mt-4, gap-1.5.
-  photos: { position: 'absolute', top: 0, left: 0, right: 0 },
   dots: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] + spacing['0.5'], marginTop: spacing['4'] },
   dotTarget: { justifyContent: 'center' },
   dot: { height: DOT, borderRadius: DOT / 2 },

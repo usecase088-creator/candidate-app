@@ -5,12 +5,11 @@ import { StyleSheet, View } from 'react-native';
 
 import type { Application } from '@/api/schemas/applications';
 import { Icon } from '@/components/ui/Icon';
-import { pillTones } from '@/components/ui/Pill';
 import { AppText } from '@/components/ui/Text';
 import { colors, radius, spacing } from '@/theme/tokens';
 
 import { formatIndianDate, formatIstDateTime } from '../logic/interview';
-import { lastUpdateText, statusTone, TIMELINE_STEPS, timelineStep, timelineView } from '../logic/status';
+import { lastUpdateText, TIMELINE_STEPS, timelineStep, timelineView } from '../logic/status';
 
 const NODE = 16;
 const HALO = 3;
@@ -34,7 +33,6 @@ function stageDate(i: number, a: Application): string | undefined {
 
 export function VerticalTimeline({ testID, application: a }: { testID: string; application: Application }) {
   const view = timelineView(a.status);
-  const tone = statusTone(a.status);
   const current = view.kind === 'steps' ? view.current : timelineStep(a.status);
   // A closed application: the stages reached stay ticked, the rail then ends in the terminal node.
   const rows = view.kind === 'steps' ? TIMELINE_STEPS.length : current + 1;
@@ -59,7 +57,7 @@ export function VerticalTimeline({ testID, application: a }: { testID: string; a
             style={[styles.row, !last && styles.rowStep]}
           >
             <View style={styles.spine}>
-              <Node testID={`${testID}.node.${i}`} state={state} tone={tone} />
+              <Node testID={`${testID}.node.${i}`} state={state} />
               {!last && (
                 <View
                   testID={`${testID}.rail.${i}`}
@@ -119,16 +117,15 @@ export function VerticalTimeline({ testID, application: a }: { testID: string; a
   );
 }
 
-function Node({ testID, state, tone }: { testID: string; state: NodeState; tone: keyof typeof pillTones }) {
-  const strong = colors[pillTones[tone].fg];
-  const soft = colors[pillTones[tone].bg];
+/** Done and current are brand blue (one colour along the rail); the current one has a soft halo. */
+function Node({ testID, state }: { testID: string; state: NodeState }) {
   return (
     <View
       testID={testID}
       style={[
         styles.node,
         state === 'done' && styles.nodeDone,
-        state === 'current' && { backgroundColor: strong, borderWidth: HALO, borderColor: soft },
+        state === 'current' && styles.nodeCurrent,
         state === 'todo' && styles.nodeTodo,
       ]}
     >
@@ -140,8 +137,8 @@ function Node({ testID, state, tone }: { testID: string; state: NodeState; tone:
 const styles = StyleSheet.create({
   list: {},
   row: { flexDirection: 'row', gap: spacing['3'] },
-  // Every stage before the last is at least 48 pt, so the rail segments are even with or without a date line.
-  rowStep: { minHeight: 48 },
+  // Every stage before the last is at least 40 pt, so the rail segments are even with or without a date line.
+  rowStep: { minHeight: 40 },
   spine: { width: NODE, alignItems: 'center' },
   // Centred on the 20-pt first text line.
   node: {
@@ -153,6 +150,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   nodeDone: { backgroundColor: colors.brand },
+  nodeCurrent: { backgroundColor: colors.brand, borderWidth: HALO, borderColor: colors.brandSoft },
   // R3 a11y P3-7: a stage not reached is outlined at 3:1 (separator was 1.2:1).
   nodeTodo: { borderWidth: 1.5, borderColor: colors.controlBorder, backgroundColor: colors.surface },
   nodeTerminalDanger: { backgroundColor: colors.destructive },
@@ -162,5 +160,5 @@ const styles = StyleSheet.create({
   railDone: { backgroundColor: colors.brand },
   railTodo: { backgroundColor: colors.separator },
   text: { flex: 1, gap: spacing['0.5'] },
-  textGap: { paddingBottom: spacing['4'] },
+  textGap: { paddingBottom: spacing['3'] },
 });

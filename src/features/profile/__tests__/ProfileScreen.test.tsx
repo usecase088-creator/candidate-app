@@ -11,7 +11,7 @@ import { installJobsBackend } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { installXhrOverFetch } from '@/test/xhrOverFetch';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
-import { colors, radius, shadows } from '@/theme/tokens';
+import { colors, fontSizes, radius, shadows } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -93,7 +93,9 @@ describe('Profile tab', () => {
       expect(StyleSheet.flatten(top.props.style)).toMatchObject({ flexDirection: 'row' });
       expect(within(top).getByTestId('profile.photo.open')).toBeOnTheScreen();
       expect(within(top).getByTestId('profile.name')).toHaveTextContent('Demo Applicant');
-      expect(within(top).getByTestId('profile.photo.hint')).toBeOnTheScreen();
+      // Client review 2026-12-12: the photo rules sit under the avatar row, not in the name column.
+      expect(within(screen.getByTestId('profile.hero')).getByTestId('profile.photo.hint')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('profile.hero.side')).queryByTestId('profile.photo.hint')).toBeNull();
       expect(StyleSheet.flatten(screen.getByTestId('profile.name').props.style).textAlign).not.toBe('center');
     });
 
@@ -622,5 +624,47 @@ describe('Profile photo', () => {
     await openSheet();
     expect(screen.getByTestId('profile.photo.gallery')).toBeOnTheScreen();
     expect(screen.queryByTestId('profile.photo.remove')).toBeNull();
+  });
+});
+
+// Client review 2026-12-12 (s50-s54): the profile read long and big next to the website.
+describe('website-compact profile', () => {
+  const flat = (s: unknown) => StyleSheet.flatten(s as never) ?? {};
+
+  it('the stats are a two-column grid (website .ph-stats on phones), not a sideways scroller', async () => {
+    installJobsBackend({ me: richMe });
+    await openProfile();
+    const stats = screen.getByTestId('profile.stats');
+    expect(stats.props.horizontal).toBeUndefined();
+    expect(flat(stats.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    expect(flat(screen.getByTestId('profile.stat.experience').props.style).flexBasis).toBeDefined();
+  });
+
+  it('the strength checklist is the compact website list: 12-pt text, 14-pt icons, short rows', async () => {
+    installJobsBackend({ me: applicantMe });
+    await openProfile();
+    const list = screen.getByTestId('profile.checklist');
+    expect(flat(within(list).getByText('Contact details').props.style)).toMatchObject({
+      fontSize: fontSizes.sm.fontSize,
+    });
+    expect(within(list).getByTestId('profile.checklist.0.icon')).toHaveProp('size', 14);
+    expect(flat(within(list).getByTestId('profile.checklist.0').props.style).minHeight).toBeLessThanOrEqual(
+      32,
+    );
+  });
+
+  it('section titles sit inside the card header at 13 pt with an 11-pt Edit (website .ph-card-hd)', async () => {
+    installJobsBackend({ me: richMe });
+    await openProfile();
+    const card = screen.getByTestId('profile.section.about.card');
+    const header = within(card).getByTestId('profile.section.about.header');
+    expect(flat(within(header).getByText('About').props.style)).toMatchObject({
+      fontSize: fontSizes.md.fontSize,
+    });
+    expect(flat(within(header).getByText('Edit').props.style)).toMatchObject({
+      fontSize: fontSizes.xs.fontSize,
+    });
+    await fireEvent.press(within(header).getByTestId('profile.section.about.edit'));
+    expect(await screen.findByTestId('builder.screen')).toBeOnTheScreen();
   });
 });

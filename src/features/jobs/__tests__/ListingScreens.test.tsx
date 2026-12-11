@@ -150,7 +150,7 @@ describe('Government jobs', () => {
     expect(card.getByText('AIIMS')).toBeOnTheScreen();
     expect(card.getByText('Nursing Officer Recruitment')).toBeOnTheScreen();
     expect(card.getByText(formatDate(aiims.lastDate))).toBeOnTheScreen();
-    // D32: the 48-pt button became a 44-pt external-link icon button; the spoken label is unchanged.
+    // Client review 2026-12-12: the website "View / Apply" pill again (D32 had an icon); the spoken label is unchanged.
     const link = card.getByRole('button', { name: 'View / Apply, AIIMS' });
     expect(link).toBeOnTheScreen();
     expect(link).toBeEnabled();
@@ -171,6 +171,50 @@ describe('Government jobs', () => {
     await gov();
     await fireEvent.press(await screen.findByTestId('gov.apply.g2'));
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('https://upsc.gov.in/x');
+  });
+
+  // Client review 2026-12-12 (s90): only a small icon; the website has a green "View / Apply ↗" pill (grey once expired),
+  // the authority in a maroon building tile at 13/600 and the exam name at 13.
+  it('each row has the website "View / Apply" pill (green, raised; grey when expired) and the authority tile', async () => {
+    installJobsBackend({ gov: [upsc, old] });
+    await gov();
+    const live = await screen.findByTestId('gov.apply.g2');
+    expect(live).toHaveTextContent('View / Apply');
+    expect(screen.getByTestId('gov.apply.g2.fill')).toHaveProp(
+      'colors',
+      gradients.govApply.colors.map((c) => processColor(c)),
+    );
+    expect(StyleSheet.flatten(live.props.style).boxShadow).toBeTruthy();
+    const expired = screen.getByTestId('gov.apply.g3');
+    expect(expired).toHaveTextContent('View / Apply');
+    expect(screen.queryByTestId('gov.apply.g3.fill')).toBeNull();
+    expect(StyleSheet.flatten(expired.props.style).backgroundColor).toBe(colors.fill);
+    expect(screen.getByTestId('gov.tile.g2')).toBeOnTheScreen();
+    expect(StyleSheet.flatten(within(screen.getByTestId('gov.card.g2')).getByText(upsc.name).props.style).fontSize).toBe(13);
+  });
+
+  it('the search is a line in a white website card, and the website footer closes the page', async () => {
+    installJobsBackend({ gov: [aiims] });
+    await gov();
+    await screen.findByTestId('gov.card.g1');
+    expect(StyleSheet.flatten(screen.getByTestId('gov.search.card').props.style)).toMatchObject({
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      boxShadow: shadows.card,
+    });
+    expect(StyleSheet.flatten(screen.getByTestId('gov.search.field').props.style).backgroundColor).toBe('transparent');
+    expect(screen.getByTestId('gov.appFooter')).toBeOnTheScreen();
+  });
+
+  // s90: "More" on its own line under the text left a tall empty band in the note; it now ends the text's row.
+  it('the disclaimer "More" sits beside the text, not on a line of its own', async () => {
+    installJobsBackend({ gov: [aiims] });
+    await gov();
+    await screen.findByTestId('gov.card.g1');
+    expect(StyleSheet.flatten(screen.getByTestId('gov.disclaimer.body').props.style)).toMatchObject({
+      flexDirection: 'row',
+    });
+    expect(within(screen.getByTestId('gov.disclaimer.body')).getByTestId('gov.disclaimer.toggle')).toBeOnTheScreen();
   });
 
   it('an expired listing cannot be opened', async () => {
@@ -382,7 +426,7 @@ describe('International jobs', () => {
     expect(card.getByTestId('intl.visa.i2')).toHaveTextContent('Employer');
     expect(card.getByText('2d left')).toBeOnTheScreen();
     expect(card.queryByText('Pay Scale')).toBeNull();
-    // D32: the Apply button became a 44-pt external-link icon button; the spoken label is unchanged.
+    // Client review 2026-12-12: the website "Apply" pill again (D32 had an icon); the spoken label is unchanged.
     expect(card.getByRole('button', { name: 'Apply, Pharmacist' })).toBeOnTheScreen();
   });
 
@@ -455,6 +499,22 @@ describe('International jobs', () => {
     expect(await screen.findByText('No listings match your search.')).toBeOnTheScreen();
     expect(screen.getByText('Try a different keyword or country.')).toBeOnTheScreen();
     expect(screen.getByTestId('intl.nomatch')).toBeOnTheScreen();
+  });
+
+  // Client review 2026-12-12: the website "Apply ↗" pill (indigo gradient, grey when expired), not a bare icon.
+  it('each row has the website "Apply" pill (indigo; grey when expired), the search card and the footer', async () => {
+    installJobsBackend({ intl: [uae, expiredIntl] });
+    await intl();
+    const live = await screen.findByTestId('intl.apply.i2');
+    expect(live).toHaveTextContent('Apply');
+    expect(screen.getByTestId('intl.apply.i2.fill')).toHaveProp(
+      'colors',
+      gradients.intlApply.colors.map((c) => processColor(c)),
+    );
+    expect(screen.queryByTestId('intl.apply.i3.fill')).toBeNull();
+    expect(StyleSheet.flatten(screen.getByTestId('intl.search.field').props.style).backgroundColor).toBe('transparent');
+    expect(screen.getByTestId('intl.search.card')).toBeOnTheScreen();
+    expect(screen.getByTestId('intl.appFooter')).toBeOnTheScreen();
   });
 
   it('"Apply" opens the link in the in-app browser; expired ones are disabled', async () => {

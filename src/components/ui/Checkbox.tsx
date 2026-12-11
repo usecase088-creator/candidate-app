@@ -20,12 +20,17 @@ export type CheckboxProps = {
    * focus the nested link: it is offered as a custom action ("Open Terms & Conditions") next to ticking the box.
    */
   linkAction?: { label: string; onOpen: () => void };
-  /** D33 website consent box (sign-up): the row is a bordered box, brand-tinted once ticked. */
+  /**
+   * D33 website consent box (sign-up): the row is a bordered box, brand-tinted once ticked. The box is the website's
+   * small one (18 pt) next to 12-pt text.
+   */
   card?: boolean;
 };
 
 const BOX = 22;
 const CHECK_SIZE = 14;
+const BOX_SMALL = 18;
+const CHECK_SIZE_SMALL = 12;
 const CHECK = { ios: 'checkmark', android: 'check', web: 'check' } as const;
 
 /**
@@ -68,12 +73,18 @@ export function Checkbox({
         testID={`${testID}.box`}
         style={[
           styles.box,
+          card && styles.boxSmall,
           checked && styles.checked,
           invalid && !checked && { borderColor: colors.destructive },
         ]}
       >
         {checked ? (
-          <Icon testID={`${testID}.check`} name={CHECK} size={CHECK_SIZE} tintColor={colors.surface} />
+          <Icon
+            testID={`${testID}.check`}
+            name={CHECK}
+            size={card ? CHECK_SIZE_SMALL : CHECK_SIZE}
+            tintColor={colors.surface}
+          />
         ) : null}
       </View>
       <View style={styles.label}>
@@ -103,6 +114,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Centred on the first line of 12-pt (secondary) text.
+  boxSmall: { width: BOX_SMALL, height: BOX_SMALL, marginTop: (fontSizes.sm.lineHeight - BOX_SMALL) / 2 },
   // Website auth.tsx label: rounded-lg border p-3; ticked: border-brand/40 bg-brand/5.
   card: {
     borderWidth: 1,

@@ -65,3 +65,12 @@ describe('AppFooter', () => {
     }
   });
 });
+
+// Client review 2026-12-12 (s06): the footer text started 24 pt in while the cards start 16 pt in.
+describe('AppFooter alignment', () => {
+  it('uses the 16-pt screen margin, like the job cards', async () => {
+    await renderWithProviders(<AppFooter testID="footer" />);
+    expect(StyleSheet.flatten(screen.getByTestId('footer.main').props.style).paddingHorizontal).toBe(16);
+    expect(StyleSheet.flatten(screen.getByTestId('footer.legal').props.style).paddingHorizontal).toBe(16);
+  });
+});

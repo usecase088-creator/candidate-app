@@ -1,7 +1,8 @@
 // One application in the list (website: the row in routes/applications.tsx). The whole card opens the application,
 // where the hospital's questions are answered: long forms inside a recycled list lose what was typed (D27).
-// D32: ~130 pt white card, status pill coloured by need, five-segment bar, and an amber action row when the
-// candidate has to answer. The status is said once, by the pill (round 2): no "Status updated to X" under it.
+// Client review 2026-12-12: compact like the website card. The pill sits beside the applied date and a chevron at the
+// top right (no pill row of its own), five small numbered dots, and a slim action row in the status colour when the
+// candidate has to answer. The status is said once, by the pill: no "Status updated to X" under it.
 import { StyleSheet, View } from 'react-native';
 
 import type { Application } from '@/api/schemas/applications';
@@ -36,7 +37,7 @@ export function ApplicationCard({
   const action = candidateAction(a);
   const hint = action ? ACTION_HINTS[action] : undefined;
   const update = cardUpdateText(a.status);
-  // The action row wears the pill's tone (amber = needs you): one meaning per colour across pill, panel and row.
+  // The action row wears the pill's colour: one meaning per colour across pill, panel and row.
   const tone = pillTones[statusTone(a.status)];
   const place = a.job.city || a.job.location || '';
   const applied = formatIndianDate(a.appliedOn);
@@ -66,18 +67,20 @@ export function ApplicationCard({
           <AppText variant="rowTitle" numberOfLines={2}>
             {a.job.role}
           </AppText>
-          <AppText variant="secondary" color="mutedForeground" numberOfLines={1}>
+          <AppText variant="secondary" color="mutedForeground" numberOfLines={2}>
             {place ? `${a.job.hospital} · ${place}` : a.job.hospital}
           </AppText>
-          {applied ? (
-            <AppText variant="secondary" color="mutedForeground" tabular>
-              {`Applied ${applied}`}
-            </AppText>
-          ) : null}
+          <View testID={`${testID}.meta`} style={styles.meta}>
+            <StatusPill testID={`${testID}.status`} status={a.status} />
+            {applied ? (
+              <AppText variant="caption" color="mutedForeground" tabular style={styles.shrink}>
+                {`Applied ${applied}`}
+              </AppText>
+            ) : null}
+          </View>
         </View>
+        <Icon testID={`${testID}.chevron`} name={CHEVRON} size={16} tintColor={colors.mutedForeground} />
       </View>
-
-      <StatusPill testID={`${testID}.status`} status={a.status} />
 
       <View style={styles.progress}>
         <ProgressSegments testID={`application.timeline.${a.id}`} status={a.status} />
@@ -95,10 +98,10 @@ export function ApplicationCard({
 
       {hint ? (
         <View testID={`${testID}.action`} style={[styles.action, { backgroundColor: colors[tone.bg] }]}>
-          <AppText variant="label" color={tone.fg} numberOfLines={2} style={styles.actionText}>
+          <AppText variant="secondary" weight="semibold" color={tone.fg} numberOfLines={2} style={styles.actionText}>
             {hint}
           </AppText>
-          <Icon testID={`${testID}.action.chevron`} name={CHEVRON} size={18} tintColor={colors[tone.fg]} />
+          <Icon testID={`${testID}.action.chevron`} name={CHEVRON} size={14} tintColor={colors[tone.fg]} />
         </View>
       ) : null}
     </PressableScale>
@@ -120,12 +123,22 @@ const styles = StyleSheet.create({
   },
   top: { flexDirection: 'row', gap: spacing['3'], alignItems: 'flex-start' },
   text: { flexShrink: 1, flexGrow: 1, gap: spacing['0.5'] },
-  progress: { gap: spacing['1'] },
+  meta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: spacing['2'],
+    rowGap: spacing['1'],
+    paddingTop: spacing['1'],
+  },
+  // In a content-sized row `flex: 1` collapses text to zero width on Android; shrink only.
+  shrink: { flexShrink: 1 },
+  progress: { gap: spacing['2'] },
   action: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing['2'],
-    minHeight: 36,
+    minHeight: 32,
     paddingHorizontal: spacing['3'],
     paddingVertical: spacing['1'],
     borderRadius: radius.sm,

@@ -2,15 +2,15 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { colors, logoTints, radius } from '@/theme/tokens';
+import { colors, radius } from '@/theme/tokens';
 
-import { AppText } from './Text';
+import { Icon } from './Icon';
 
 export type LogoTileSize = 40 | 48 | 56;
 
 export type LogoTileProps = {
   testID: string;
-  /** Hospital name: initials when there is no logo, and the spoken label. */
+  /** Hospital name: the spoken label. */
   name: string;
   uri?: string | null;
   size?: LogoTileSize;
@@ -27,25 +27,13 @@ export function initialsOf(name: string): string {
     .toUpperCase();
 }
 
-/** Small, stable string hash (djb2 over code points) so the same name always gets the same tint. */
-function hash(text: string): number {
-  let h = 5381;
-  for (const ch of text) h = (h * 33 + (ch.codePointAt(0) ?? 0)) >>> 0;
-  return h;
-}
-
-export type LogoTint = (typeof logoTints)[number];
-
-/** Deterministic tint for an initials tile: one of the six `logoTints`. */
-export function tintFor(name: string): LogoTint {
-  return logoTints[hash(name) % logoTints.length] as LogoTint;
-}
-
-/** Hospital logo box: the logo (cached by expo-image) over an initials tile that shows until it loads or if it fails. */
+/**
+ * Hospital logo box: the logo (cached by expo-image) over the website's building icon on brand-soft, which shows
+ * until the logo loads or if it fails (website JobCard; client asked for website parity, 2026-12-12, replaces D32 initials).
+ */
 export function LogoTile({ testID, name, uri, size = 40 }: LogoTileProps) {
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const showImage = Boolean(uri) && uri !== failedUri;
-  const tint = tintFor(name);
   const box = { width: size, height: size, borderRadius: size >= 48 ? radius.md : radius.sm };
   const trimmed = name.trim();
   return (
@@ -53,18 +41,14 @@ export function LogoTile({ testID, name, uri, size = 40 }: LogoTileProps) {
       testID={testID}
       accessibilityRole="image"
       accessibilityLabel={trimmed ? `${trimmed} logo` : 'Hospital logo'}
-      style={[styles.tile, box, { backgroundColor: tint.bg }]}
+      style={[styles.tile, box]}
     >
-      <AppText
-        testID={`${testID}.initials`}
-        variant={size >= 48 ? 'rowTitle' : 'label'}
-        weight="semibold"
-        maxFontSizeMultiplier={1.2}
-        numberOfLines={1}
-        style={{ color: tint.fg }}
-      >
-        {initialsOf(name)}
-      </AppText>
+      <Icon
+        testID={`${testID}.icon`}
+        name={{ ios: 'building.2', android: 'business', web: 'business' }}
+        tintColor={colors.primary}
+        size={Math.round(size * 0.45)}
+      />
       {showImage && uri ? (
         <>
           <Image
@@ -89,7 +73,14 @@ export function LogoTile({ testID, name, uri, size = 40 }: LogoTileProps) {
 }
 
 const styles = StyleSheet.create({
-  tile: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  tile: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    backgroundColor: colors.brandSoft,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
   image: { backgroundColor: colors.surface },
   ring: { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator },
 });

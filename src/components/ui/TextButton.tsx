@@ -12,6 +12,8 @@ export type TextButtonProps = {
   color?: ColorToken;
   accessibilityLabel?: string;
   disabled?: boolean;
+  /** Cross-axis placement (default `start`); `center` inside a centred block. */
+  align?: 'start' | 'center';
 };
 
 /** Hit slop that takes the 20-pt line + 8-pt padding each side to a 44-pt touch target (D32). */
@@ -28,6 +30,7 @@ export function TextButton({
   color = 'brand',
   accessibilityLabel,
   disabled,
+  align = 'start',
 }: TextButtonProps) {
   return (
     <PressableScale
@@ -37,7 +40,7 @@ export function TextButton({
       disabled={disabled}
       hitSlop={SLOP}
       onPress={onPress}
-      style={styles.base}
+      style={[styles.base, align === 'center' && styles.center]}
     >
       <AppText variant="label" color={color} style={disabled && styles.disabledText}>
         {label}
@@ -48,6 +51,7 @@ export function TextButton({
 
 const styles = StyleSheet.create({
   base: { paddingVertical: spacing['2'], alignSelf: 'flex-start' },
+  center: { alignSelf: 'center' },
   // Like Button: the fade sits on the label; the pressable's own opacity belongs to the press animation.
   disabledText: { opacity: 0.5 },
 });

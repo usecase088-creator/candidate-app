@@ -13,3 +13,18 @@ export function tabBarHeight(fontScale: number, bottomInset: number): number {
   const grown = TAB_LABEL_SIZE * (scale - 1);
   return DEFAULT_HEIGHT + Math.ceil(grown * EXTRA_PER_POINT) + bottomInset;
 }
+
+/** Drawn width of "Applications", the longest label, at 11 pt Inter Medium (measured: about 69 pt). */
+const LONGEST_LABEL_WIDTH = 70;
+const TAB_COUNT = 4;
+/** Room the tab item keeps on each side of its label. */
+const LABEL_SIDE_ROOM = 2;
+
+/**
+ * The one font-scale cap for all four tab labels: as much as TAB_LABEL_MAX_SCALE, but no more than "Applications"
+ * can grow and still fit its quarter of the screen. Same size for every label (client review 2026-12-12).
+ */
+export function tabLabelScale(windowWidth: number): number {
+  const fits = (windowWidth / TAB_COUNT - 2 * LABEL_SIDE_ROOM) / LONGEST_LABEL_WIDTH;
+  return Math.min(TAB_LABEL_MAX_SCALE, Math.max(1, Math.floor(fits * 100) / 100));
+}

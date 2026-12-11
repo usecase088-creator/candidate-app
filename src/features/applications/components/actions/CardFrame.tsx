@@ -1,5 +1,5 @@
 // The tinted panel every action card sits in (website: CandidateActionCard.tsx). D32: a `Panel` whose tone is the
-// status pill's tone (statusTone: amber = needs you, blue = waiting, green = done), so pill, panel and the list card's
+// status pill's tone (statusTone: the website stage colours), so pill, panel and the list card's
 // action row never disagree; the body text stays near-black.
 import type { SymbolViewProps } from 'expo-symbols';
 import type { ReactNode } from 'react';

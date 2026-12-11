@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { StyleSheet, View } from 'react-native';
 
+import { AppFooter } from '@/components/ui/AppFooter';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
@@ -10,7 +11,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Screen } from '@/components/ui/Screen';
 import { SearchField } from '@/components/ui/SearchField';
 import { AppText } from '@/components/ui/Text';
-import { spacing } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 
 import { useIsSignedIn } from '@/features/auth/sessionStore';
 import { goToSignIn } from '@/features/auth/signInGate';
@@ -58,7 +59,8 @@ export function SearchScreen() {
   const header = (
     <View style={styles.header}>
       {/* D33: the website search card (white, radius 16, card shadow) holding both fields and the Filters button. */}
-      <Card testID="search.card" style={styles.card}>
+      {/* Client review 2026-12-12: the same look as the Home search card: white card, the fields as lines in it. */}
+      <Card testID="search.card" padding="none" style={styles.card}>
         <SearchField
           testID="search.query"
           accessibilityLabel="Role or specialty"
@@ -66,7 +68,9 @@ export function SearchScreen() {
           value={filterState.query}
           onChangeText={setQuery}
           returnKeyType="next"
+          inCard
         />
+        <View style={styles.line} />
         <SearchField
           testID="search.city"
           accessibilityLabel="City or state"
@@ -74,14 +78,16 @@ export function SearchScreen() {
           icon={{ ios: 'mappin.and.ellipse', android: 'location_on' }}
           value={filterState.city}
           onChangeText={setCity}
+          inCard
         />
+        <View style={styles.line} />
 
         <View style={styles.toolbar}>
           <Button
             testID="search.filters"
             label={active > 0 ? `Filters (${active})` : 'Filters'}
             accessibilityLabel={active > 0 ? `Filters, ${active} active` : 'Filters'}
-            variant="secondary"
+            variant="outline"
             size="sm"
             fullWidth={false}
             icon={{ ios: 'line.3.horizontal.decrease', android: 'tune', web: 'tune' }}
@@ -155,6 +161,7 @@ export function SearchScreen() {
         onOpen={openJob}
         header={header}
         footer={footer}
+        trailer={<AppFooter testID="search.appFooter" />}
         refreshing={jobsQuery.isRefetching}
         onRefresh={() => void jobsQuery.refetch()}
       />
@@ -164,8 +171,9 @@ export function SearchScreen() {
 
 const styles = StyleSheet.create({
   header: { gap: spacing['3'], paddingHorizontal: spacing['4'], paddingTop: spacing['4'] },
-  card: { gap: spacing['3'], padding: spacing['3'] },
-  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing['2'] },
+  card: { overflow: 'hidden' },
+  line: { height: StyleSheet.hairlineWidth, backgroundColor: colors.separator },
+  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing['2'], padding: spacing['3'] },
   // Title, then the count under it: side by side they broke at 320 pt.
   heading: {
     gap: spacing['0.5'],

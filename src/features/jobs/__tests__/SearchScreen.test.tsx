@@ -2,13 +2,13 @@ import { useFonts } from 'expo-font';
 import { router } from 'expo-router';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { http, HttpResponse } from 'msw';
-import { StyleSheet } from 'react-native';
+import { processColor, StyleSheet } from 'react-native';
 
 import { API } from '@/test/msw/handlers';
 import { installJobsBackend, makeJob } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
-import { colors, fontSizes, radius, shadows } from '@/theme/tokens';
+import { colors, fontSizes, glass, gradients, radius, shadows } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -100,6 +100,26 @@ describe('Search: text and city (website: lower-case includes, live)', () => {
     });
     for (const id of ['search.query', 'search.city', 'search.filters'])
       expect(within(card).getByTestId(id)).toBeOnTheScreen();
+  });
+
+  // Client review 2026-12-12 (s20): grey filled pills and a small grey Filters pill; Home has the white card with lines.
+  it('the fields are lines in the card (as on Home) and Filters is an outline button', async () => {
+    installJobsBackend({ jobs: [nurse] });
+    await search();
+    for (const id of ['search.query.field', 'search.city.field'])
+      expect(StyleSheet.flatten(screen.getByTestId(id).props.style).backgroundColor).toBe('transparent');
+    expect(StyleSheet.flatten(screen.getByTestId('search.filters').props.style)).toMatchObject({
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+    });
+  });
+
+  // Client #5: the website footer is on every page (routes/__root.tsx).
+  it('the website footer closes the page', async () => {
+    installJobsBackend({ jobs: [nurse] });
+    await search();
+    await screen.findByTestId('job.card.n1');
+    expect(screen.getByTestId('search.appFooter')).toBeOnTheScreen();
   });
 
   it('typing filters the list as you type', async () => {
@@ -229,8 +249,9 @@ describe('Search: filter sheet', () => {
       expect(StyleSheet.flatten(header.props.style)?.flexDirection ?? 'column').toBe('column');
       const caption = within(header).getByTestId(`filters.group.${key}.meta`);
       expect(caption).toHaveTextContent(text);
+      // Website FilterGroup subtitle: text-[11px] muted (client review 2026-12-12; was 12).
       expect(StyleSheet.flatten(caption.props.style)).toMatchObject({
-        fontSize: fontSizes.sm.fontSize,
+        fontSize: fontSizes.xs.fontSize,
         color: colors.mutedForeground,
       });
     }
@@ -317,6 +338,41 @@ describe('Search: filter sheet', () => {
     await screen.findByTestId('search.screen');
     await waitFor(() => expect(ids()).toEqual(['d1']));
     expect(screen.getByTestId('search.filters')).toHaveAccessibleName('Filters, 1 active');
+  });
+});
+
+// Client review 2026-12-12 (s22, s23): the sheet was plain white with flat tiles and big sentence-case titles. Website
+// FilterSidebar: a navy-to-blue gradient header ("REFINE SEARCH", "Premium filters") with glass insight tiles, groups
+// with a brand-soft icon tile, a small uppercase title and an 11-pt subtitle, and an outline Reset.
+describe('Search: filter sheet looks like the website panel', () => {
+  it('the gradient header holds the title and the glass insight tiles', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await search();
+    await screen.findByTestId('job.card.n1');
+    await openFilters();
+    const header = screen.getByTestId('filters.header');
+    expect(header).toHaveProp('colors', gradients.filters.colors.map((c) => processColor(c)));
+    expect(within(header).getByText('Premium filters')).toBeOnTheScreen();
+    expect(within(header).getByText('Refine search')).toBeOnTheScreen();
+    const tile = within(header).getByTestId('filters.insight.roles');
+    expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ backgroundColor: glass.darkFill });
+    expect(within(header).getByTestId('filters.close')).toBeOnTheScreen();
+  });
+
+  it('each group has an icon tile and a small uppercase title; Reset is an outline button', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await search();
+    await screen.findByTestId('job.card.n1');
+    await openFilters();
+    for (const key of ['sort', 'location', 'exp', 'salary', 'type']) {
+      expect(screen.getByTestId(`filters.group.${key}.icon`)).toBeOnTheScreen();
+      const title = StyleSheet.flatten(screen.getByTestId(`filters.group.${key}.title`).props.style);
+      expect(title).toMatchObject({ fontSize: fontSizes.sm.fontSize, textTransform: 'uppercase' });
+    }
+    expect(StyleSheet.flatten(screen.getByTestId('filters.reset').props.style)).toMatchObject({
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+    });
   });
 });
 

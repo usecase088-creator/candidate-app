@@ -29,14 +29,16 @@ describe('large text (font scale 2, 320 pt)', () => {
   it('tab bar labels grow only a little and stay on one line (they were cut off at the bottom)', async () => {
     installJobsBackend({ me: applicantMe });
     await startSignedIn('/', 'home.screen');
+    const caps = new Set<number>();
     for (const name of ['home', 'search', 'applications', 'profile']) {
       const label = screen.getByTestId(`tabs.${name}.label`);
-      expect(label).toHaveProp('maxFontSizeMultiplier', 1.3);
       expect(label).toHaveProp('numberOfLines', 1);
-      // "Applications" is wider than its tab at font scale 2: it shrinks to fit instead of ending in dots.
-      expect(label).toHaveProp('adjustsFontSizeToFit', true);
-      expect(label).toHaveProp('minimumFontScale', 0.75);
+      // Client review 2026-12-12: "Applications" no longer shrinks alone; all four share one cap that fits it.
+      expect(label.props.adjustsFontSizeToFit).toBeFalsy();
+      expect(label.props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.3);
+      caps.add(label.props.maxFontSizeMultiplier as number);
     }
+    expect(caps.size).toBe(1);
   });
 
   it('the top bar: the brand stays on one line with a capped size, and the badge never covers the bell', async () => {

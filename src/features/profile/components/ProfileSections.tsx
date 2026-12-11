@@ -1,10 +1,10 @@
 import { Fragment, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { ListRow } from '@/components/ui/ListRow';
 import { Pill, type PillTone } from '@/components/ui/Pill';
-import { SectionHeader } from '@/components/ui/SectionHeader';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { Separator } from '@/components/ui/Separator';
 import { AppText } from '@/components/ui/Text';
 import { useOpenLink } from '@/features/jobs/components/listings/useOpenLink';
@@ -12,19 +12,19 @@ import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
 import type { ProfileStat, ProfileView, SectionKey } from '../logic/profileView';
 
+/** The 11-pt "Edit" reaches a 44-pt target through its slop. */
+const EDIT_SLOP = { top: 14, bottom: 14, left: 12, right: 12 };
 const DOC = { ios: 'doc.text', android: 'description', web: 'description' } as const;
 /** Separator inset on document rows: padding 16 + icon 24 + gap 12. */
 const DOC_INSET = spacing['4'] + 24 + spacing['3'];
 
-/** Website stats strip (Experience, Procedures, Certifications, Expected CTC, Current CTC): one compact swipeable row. */
+/**
+ * Website stats strip (Experience, Procedures, Certifications, Expected CTC, Current CTC). Client review 2026-12-12: a
+ * two-column grid as the website's phone layout (.ph-stats, max-width 500), so no tile is cut at the screen edge.
+ */
 export function ProfileStats({ stats }: { stats: ProfileStat[] }) {
   return (
-    <ScrollView
-      testID="profile.stats"
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.stats}
-    >
+    <View testID="profile.stats" style={styles.stats}>
       {stats.map((s) => (
         <View
           key={s.key}
@@ -47,7 +47,7 @@ export function ProfileStats({ stats }: { stats: ProfileStat[] }) {
           </AppText>
         </View>
       ))}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -62,13 +62,26 @@ export function ProfileSections({ view, onEdit }: Props) {
   const openLink = useOpenLink();
   const id = (key: SectionKey) => `profile.section.${key}`;
   const section = (key: SectionKey, title: string, body: ReactNode) => (
-    <View key={key} testID={id(key)}>
-      <SectionHeader
-        testID={`${id(key)}.header`}
-        title={title}
-        action={{ label: 'Edit', testID: `${id(key)}.edit`, onPress: () => onEdit(key) }}
-      />
+    <View key={key} testID={id(key)} style={styles.section}>
       <View testID={`${id(key)}.card`} style={styles.card}>
+        {/* Website .ph-card-hd: 13/600 title and a small 11-pt Edit inside the card, on a tinted strip. */}
+        <View testID={`${id(key)}.header`} style={styles.cardHeader}>
+          <AppText variant="label" weight="semibold" accessibilityRole="header" style={styles.flex}>
+            {title}
+          </AppText>
+          <PressableScale
+            testID={`${id(key)}.edit`}
+            accessibilityRole="button"
+            accessibilityLabel={`Edit ${title}`}
+            pressScale={1}
+            hitSlop={EDIT_SLOP}
+            onPress={() => onEdit(key)}
+          >
+            <AppText variant="caption" color="brand">
+              Edit
+            </AppText>
+          </PressableScale>
+        </View>
         {body}
       </View>
     </View>
@@ -282,11 +295,12 @@ function Field({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  // Vertical padding leaves room for the card shadow inside the horizontal scroller.
-  stats: { gap: spacing['3'], paddingHorizontal: spacing['4'], paddingVertical: spacing['2'] },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['3'], paddingHorizontal: spacing['4'] },
   // D33: the website card everywhere (white, radius 16, faint edge, card shadow).
+  // Two per row; an odd last tile takes the full width.
   stat: {
-    minWidth: 104,
+    flexBasis: '40%',
+    flexGrow: 1,
     gap: spacing['1'],
     paddingHorizontal: spacing['3'],
     paddingVertical: spacing['3'],
@@ -298,6 +312,17 @@ const styles = StyleSheet.create({
   },
   // Website stat labels: small uppercase eyebrow, tracked ~0.06em.
   eyebrow: { textTransform: 'uppercase', letterSpacing: 0.6 },
+  section: { marginTop: spacing['4'] },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['3'],
+    paddingHorizontal: spacing['4'],
+    paddingVertical: spacing['3'],
+    backgroundColor: colors.surface2,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.cardEdge,
+  },
   card: {
     marginHorizontal: spacing['4'],
     backgroundColor: colors.surface,

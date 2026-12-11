@@ -1,5 +1,5 @@
-// The status label (website: statusPillClass). D32: a `Pill` whose colour says what the status needs
-// (amber = needs you, blue = waiting, green = done, red = closed), not which stage it is.
+// The status label (website: statusPillClass). A `Pill` in the website colour of the stage (Raj 2026-12-12):
+// indigo = interview, amber = documents, green = offer and joining, sky = reviewed, muted = applied, red = closed.
 import { StyleSheet, View } from 'react-native';
 
 import { Pill } from '@/components/ui/Pill';

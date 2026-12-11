@@ -165,3 +165,14 @@ describe('SearchField icons on web', () => {
     });
   });
 });
+
+// Client review 2026-12-12: three different search looks (grey pills, white shadow box, the Home card). One look now:
+// the fields are lines inside the white website search card (Home, Search, Gov, International).
+describe('SearchField (inCard)', () => {
+  it('is a transparent 44-pt line, no tonal fill and no box of its own', async () => {
+    await renderWithProviders(<SearchField testID="s" inCard value="" onChangeText={() => {}} />);
+    const field = flat(screen.getByTestId('s.field').props.style);
+    expect(field).toMatchObject({ minHeight: 44, backgroundColor: 'transparent', borderRadius: 0 });
+    expect(field.boxShadow).toBeUndefined();
+  });
+});

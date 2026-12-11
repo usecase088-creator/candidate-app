@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 import { CategoryChips } from '@/features/jobs/components/CategoryChips';
-import { ExternalLinkButton } from '@/features/jobs/components/listings/ListingParts';
+import { ListingApplyButton } from '@/features/jobs/components/listings/ListingParts';
 import { renderWithProviders, screen } from '@/test/render';
 
 import { CHIP_SLOP } from '../Chip';
@@ -24,9 +24,13 @@ describe('touch targets reach 48', () => {
     expect(44 + 2 * slop(screen.getByTestId('s.clear').props.hitSlop)).toBeGreaterThanOrEqual(48);
   });
 
-  it('the external link button (44 drawn)', async () => {
-    await renderWithProviders(<ExternalLinkButton testID="x" accessibilityLabel="Open" onPress={() => {}} />);
-    expect(44 + 2 * slop(screen.getByTestId('x').props.hitSlop)).toBeGreaterThanOrEqual(48);
+  // Client review 2026-12-12: the bare icon became the website's "View / Apply" pill (30 drawn).
+  it('the listing apply pill (30 drawn)', async () => {
+    await renderWithProviders(
+      <ListingApplyButton testID="x" label="Apply" tone="intl" accessibilityLabel="Open" onPress={() => {}} />,
+    );
+    expect(flat(screen.getByTestId('x').props.style).height).toBe(30);
+    expect(30 + 2 * slop(screen.getByTestId('x').props.hitSlop)).toBeGreaterThanOrEqual(48);
   });
 
   it('a section header action (a 20-pt text line)', async () => {

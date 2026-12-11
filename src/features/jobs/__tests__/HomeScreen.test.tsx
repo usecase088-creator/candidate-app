@@ -155,6 +155,24 @@ describe('Home: hero slider and tiles (D33)', () => {
     expect(screen.getByTestId('home.link.intl.chevron')).toBeOnTheScreen();
   });
 
+  // Client review 2026-12-12 (x02): at large text the rows sat inside the hero padding AND the card margin (32 pt in).
+  it('above font scale 1.3 the destination rows are inset once, like the job cards', async () => {
+    atFontScale(2);
+    installJobsBackend({ jobs: [nurse] });
+    await home();
+    await screen.findByTestId('job.card.n1');
+    expect(flat(screen.getByTestId('home.links.wrap').props.style).paddingHorizontal ?? 0).toBe(0);
+  });
+
+  // Client review 2026-12-12 (s02): the chips were chopped 16 pt before the screen edge.
+  it('the category rail scrolls to the screen edge: the side margin is inside the scroller', async () => {
+    installJobsBackend({ jobs: [nurse, doctor] });
+    await home();
+    const rail = await screen.findByTestId('categories.rail');
+    expect(flat(rail.props.contentContainerStyle).paddingHorizontal).toBe(16);
+    expect(flat(screen.getByTestId('home.chips').props.style).paddingHorizontal ?? 0).toBe(0);
+  });
+
   it('the hero subtitle grows at most 1.3x (at 2.0 the hero ate the screen)', async () => {
     installJobsBackend({ jobs: [nurse] });
     await home();
@@ -212,6 +230,16 @@ describe('Home: build-your-profile banner', () => {
     ).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Build CV' }));
     expect(await screen.findByTestId('login.screen')).toBeOnTheScreen();
+  });
+
+  // Website routes/index.tsx: the build strip sits above the hero, not under it.
+  it('the banner is the slim strip above the hero', async () => {
+    installJobsBackend({ jobs: [nurse] });
+    await renderRouter(appRoutes, { initialUrl: '/' });
+    await screen.findByTestId('home.banner');
+    // Tree order: the strip comes first.
+    const order = screen.getAllByTestId(/^home\.(banner|hero)$/).map((n) => n.props.testID as string);
+    expect(order).toEqual(['home.banner', 'home.hero']);
   });
 
   it('guest: Create Account opens sign-up', async () => {

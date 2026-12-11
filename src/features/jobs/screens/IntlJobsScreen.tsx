@@ -3,20 +3,21 @@ import { memo, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import type { IntlJob } from '@/api/schemas/jobs';
+import { AppFooter } from '@/components/ui/AppFooter';
 import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Pill } from '@/components/ui/Pill';
 import { Screen } from '@/components/ui/Screen';
-import { SearchField } from '@/components/ui/SearchField';
 import { AppText } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
 
 import { QueryStatus } from '../components/QueryStatus';
 import {
   DeadlinePill,
-  ExternalLinkButton,
+  ListingApplyButton,
   ListingFooter,
   ListingHero,
+  ListingSearch,
   ListingSkeleton,
   listingRowStyles,
 } from '../components/listings/ListingParts';
@@ -68,13 +69,12 @@ export function IntlJobsScreen() {
         stats={stats}
       />
       <View style={styles.header}>
-        <SearchField
+        <ListingSearch
           testID="intl.search"
           placeholder="Search by role, specialty, city…"
           accessibilityLabel="Search international jobs"
           value={search}
           onChangeText={setSearch}
-          elevated
         />
         {view === 'ready' && jobs.length > 0 && (
           // The chip row bleeds to the screen edges so the last chip scrolls out instead of clipping at the margin.
@@ -143,11 +143,15 @@ export function IntlJobsScreen() {
         keyExtractor={(j) => j.id}
         renderItem={({ item }) => <IntlRow job={item} onOpen={openLink} />}
         ListHeaderComponent={header}
-        ListFooterComponent={footer}
+        ListFooterComponent={
+          <>
+            {footer}
+            <AppFooter testID="intl.appFooter" />
+          </>
+        }
         refreshing={query.isRefetching}
         onRefresh={() => void query.refetch()}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.content}
       />
     </Screen>
   );
@@ -160,9 +164,8 @@ const joinParts = (parts: readonly (string | null | undefined)[]) =>
     .join(' · ');
 
 /**
- * One listing as five lines: position; specialty · city · flag country; pay scale; visa + deadline pills;
- * experience · qualification · license (empty parts dropped). The external-link button is the only action
- * (disabled once expired). testIDs `intl.card.{id}`, `intl.payscale.{id}`, `intl.visa.{id}`, `intl.apply.{id}`.
+ * One listing: position; specialty · city · flag country; pay scale; experience · qualification · license (empty
+ * parts dropped); then the visa and deadline pills with the website's "Apply" pill (grey and disabled once expired). testIDs `intl.card.{id}`, `intl.payscale.{id}`, `intl.visa.{id}`, `intl.apply.{id}`.
  */
 const IntlRow = memo(function IntlRow({ job, onOpen }: { job: IntlJob; onOpen: (url: string) => void }) {
   // Website foreign-jobs.tsx: no deadline reads "Open" (gov keeps "No deadline").
@@ -188,6 +191,13 @@ const IntlRow = memo(function IntlRow({ job, onOpen }: { job: IntlJob; onOpen: (
         >
           {job.payscale || '—'}
         </AppText>
+        {requirements ? (
+          <AppText variant="secondary" color="mutedForeground" numberOfLines={2}>
+            {requirements}
+          </AppText>
+        ) : null}
+      </View>
+      <View style={listingRowStyles.actions}>
         <View style={listingRowStyles.pills}>
           {/* Website: an empty visa value is a dash; the app leaves the pill out. */}
           {job.visaSponsorship.trim() ? (
@@ -199,25 +209,21 @@ const IntlRow = memo(function IntlRow({ job, onOpen }: { job: IntlJob; onOpen: (
           ) : null}
           <DeadlinePill testID={`intl.deadline.${job.id}`} info={info} />
         </View>
-        {requirements ? (
-          <AppText variant="secondary" color="mutedForeground" numberOfLines={2}>
-            {requirements}
-          </AppText>
-        ) : null}
+        <ListingApplyButton
+          testID={`intl.apply.${job.id}`}
+          label="Apply"
+          tone="intl"
+          accessibilityLabel={`Apply, ${job.jobPosition}`}
+          disabled={expired}
+          onPress={() => onOpen(job.applyLink)}
+        />
       </View>
-      <ExternalLinkButton
-        testID={`intl.apply.${job.id}`}
-        accessibilityLabel={`Apply, ${job.jobPosition}`}
-        disabled={expired}
-        onPress={() => onOpen(job.applyLink)}
-      />
     </View>
   );
 });
 
 // D33: the hero band runs edge to edge; the header keeps its own 16-pt inset; rows are inset cards.
 const styles = StyleSheet.create({
-  content: { paddingBottom: spacing['6'] },
   header: {
     gap: spacing['3'],
     paddingHorizontal: spacing['4'],

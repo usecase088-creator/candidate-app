@@ -6,12 +6,16 @@ import { type ColorToken, colors, radius, spacing } from '@/theme/tokens';
 import { Icon } from './Icon';
 import { AppText } from './Text';
 
-export type PillTone = 'neutral' | 'info' | 'success' | 'warning' | 'error' | 'brand';
+export type PillTone = 'neutral' | 'applied' | 'info' | 'indigo' | 'success' | 'warning' | 'error' | 'brand';
 
 /** D32: each tone is a soft fill + an AA text colour from tokens. Exported so rows and panels can reuse the pairs. */
 export const pillTones: Record<PillTone, { bg: ColorToken; fg: ColorToken }> = {
   neutral: { bg: 'muted', fg: 'mutedForeground' },
+  // Website "Applied": bg-muted with dark text.
+  applied: { bg: 'muted', fg: 'foreground' },
   info: { bg: 'skySoft', fg: 'skyText' },
+  // Website interview stages: indigo-500/15 + indigo-700 (7:1).
+  indigo: { bg: 'indigoSoft', fg: 'indigoText' },
   success: { bg: 'successSoft', fg: 'successText' },
   warning: { bg: 'amberSoft', fg: 'amberText' },
   error: { bg: 'destructiveSoft', fg: 'errorText' },

@@ -172,6 +172,16 @@ describe('My Applications: tabs', () => {
     expect(tab('All').props.accessibilityState.selected).toBe(false);
   });
 
+  // Client review 2026-12-12: the last visible tab was cut mid-word with no hint that the row scrolls.
+  it('a fade at the right edge of the tabs shows the row scrolls sideways (hidden from screen readers)', async () => {
+    installApplicationsBackend({ apps: [...seededApplications] as never });
+    await open();
+    await screen.findByTestId(`application.row.${applied.id}`);
+    const fade = screen.getByTestId('applications.tabs.fade', { includeHiddenElements: true });
+    expect(fade.props.pointerEvents).toBe('none');
+    expect(fade).toHaveProp('importantForAccessibility', 'no-hide-descendants');
+  });
+
   it('every tab has a spoken label with its count', async () => {
     installApplicationsBackend({ apps: [...seededApplications] as never });
     await open();

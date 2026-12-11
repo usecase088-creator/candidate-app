@@ -1,7 +1,8 @@
 // "Choose one way to apply" (website: routes/apply.$jobId.index.tsx): structured form, upload CV, quick apply, and the
-// job's own questions. Wording is the website's. D32: the methods are pressable rows (icon tile, title, the full
-// description, the CTA line as the one affordance and the spoken name), the questions are a flat form with the error
-// under its field, and Quick Apply is the sticky bar at the bottom (`apply.quick.card` keeps its testID for the flows).
+// job's own questions. Wording is the website's. Client review 2026-12-12: the methods are the website's raised
+// ChoiceCards (one pressable card each: icon tile, title, the full description, a button-style CTA with an arrow; the
+// recommended one has a brand ring), the questions are a flat form with the error under its field, and Quick Apply is
+// the sticky bar at the bottom (`apply.quick.card` keeps its testID for the flows).
 import type { SymbolViewProps } from 'expo-symbols';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -19,7 +20,7 @@ import { AppText } from '@/components/ui/Text';
 import { useFieldScroll } from '@/components/ui/useFieldScroll';
 import { announce } from '@/lib/announce';
 import { haptic } from '@/lib/haptics';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
 import { ApplyBody, ApplyFrame, type ApplyReady } from '../components/ApplyFrame';
 import { ApplyingForCard } from '../components/ApplyingForCard';
@@ -31,6 +32,8 @@ const ICONS = {
   form: { ios: 'doc.text', android: 'description', web: 'description' },
   upload: { ios: 'arrow.up.doc', android: 'upload_file', web: 'upload_file' },
   lock: { ios: 'lock', android: 'lock', web: 'lock' },
+  arrow: { ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' },
+  bolt: { ios: 'bolt.fill', android: 'bolt', web: 'bolt' },
 } as const satisfies Record<string, SymbolViewProps['name']>;
 
 export function ApplyChooserScreen() {
@@ -83,12 +86,12 @@ function Chooser({ job, me, hasFormCv }: ApplyReady) {
         {/* One slot holding text + button: the text column takes the free width (the bar's own leading area is capped
             at half the width, which left "CV" alone on the last line), the button keeps its own width. */}
         <View style={styles.quick}>
+          <View style={styles.tile}>
+            <Icon testID="apply.quick.icon" name={ICONS.bolt} size={20} tintColor={colors.brand} />
+          </View>
           <View testID="apply.quick.text" style={styles.quickText}>
             <AppText variant="label" numberOfLines={1}>
               Quick Apply
-            </AppText>
-            <AppText variant="secondary" numberOfLines={1}>
-              {me.name}
             </AppText>
             <AppText
               variant="secondary"
@@ -102,7 +105,7 @@ function Chooser({ job, me, hasFormCv }: ApplyReady) {
           <View testID="apply.quick.button" style={styles.quickButton}>
             <Button
               testID="apply.quick"
-              label={quick.isPending ? 'Submitting…' : 'Quick Apply'}
+              label={quick.isPending ? 'Submitting…' : 'Apply'}
               accessibilityLabel="Quick Apply"
               size="md"
               loading={quick.isPending}
@@ -192,8 +195,9 @@ type ChoiceProps = {
 };
 
 /**
- * A method row: 40-pt icon tile, title, the description (wraps, never cut), and the CTA line as the one affordance
- * (round 2 dropped the chevron that repeated it). Spoken: "title, Recommended, CTA"; the description is the hint.
+ * A method card (website ChoiceCard): 40-pt icon tile, title, the description (wraps, never cut), and a button-style CTA
+ * with an arrow. The whole card is the one pressable (Maestro taps its testID); the CTA is drawn, not a second button.
+ * Spoken: "title, Recommended, CTA"; the description is the hint.
  */
 function ChoiceRow({
   testID,
@@ -215,7 +219,7 @@ function ChoiceRow({
       disabled={disabled}
       pressScale={0.99}
       onPress={onPress}
-      style={styles.row}
+      style={[styles.row, recommended && styles.rowRecommended]}
     >
       <View style={styles.tile}>
         <Icon testID={`${testID}.icon`} name={icon} size={20} tintColor={colors.brand} />
@@ -230,9 +234,6 @@ function ChoiceRow({
         <AppText variant="secondary" color="mutedForeground">
           {description}
         </AppText>
-        <AppText variant="secondary" weight="semibold" color={disabled ? 'mutedForeground' : 'brand'}>
-          {cta}
-        </AppText>
         {disabled && disabledReason ? (
           <View style={styles.reason}>
             <Icon name={ICONS.lock} size={14} tintColor={colors.mutedForeground} />
@@ -241,6 +242,22 @@ function ChoiceRow({
             </AppText>
           </View>
         ) : null}
+        <View
+          testID={`${testID}.cta`}
+          style={[styles.cta, recommended ? styles.ctaFilled : styles.ctaOutline, disabled && styles.ctaDisabled]}
+        >
+          <AppText variant="label" color={recommended ? 'primaryForeground' : 'foreground'}>
+            {cta}
+          </AppText>
+          {disabled ? null : (
+            <Icon
+              testID={`${testID}.cta.icon`}
+              name={ICONS.arrow}
+              size={16}
+              tintColor={colors[recommended ? 'primaryForeground' : 'foreground']}
+            />
+          )}
+        </View>
       </View>
     </PressableScale>
   );
@@ -248,15 +265,33 @@ function ChoiceRow({
 
 const styles = StyleSheet.create({
   heading: { gap: spacing['2'] },
-  rows: { gap: spacing['2'] },
+  rows: { gap: spacing['3'] },
+  // Website ChoiceCard: rounded-2xl border bg-card p-5 shadow-soft; the recommended one has ring-2 ring-brand.
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing['3'],
-    borderRadius: radius.md,
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardEdge,
     backgroundColor: colors.surface,
-    padding: spacing['3'],
+    boxShadow: shadows.card,
+    padding: spacing['4'],
   },
+  rowRecommended: { borderWidth: 2, borderColor: colors.brand, padding: spacing['4'] - 2 + StyleSheet.hairlineWidth },
+  cta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing['1'] + spacing['0.5'],
+    minHeight: 36,
+    marginTop: spacing['2'],
+    paddingHorizontal: spacing['3'],
+    borderRadius: radius.sm,
+  },
+  ctaFilled: { backgroundColor: colors.primary },
+  ctaOutline: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  ctaDisabled: { opacity: 0.6 },
   tile: {
     width: 40,
     height: 40,

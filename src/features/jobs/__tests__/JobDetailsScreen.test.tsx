@@ -230,7 +230,7 @@ describe('Job details: D33 layout (website job page)', () => {
 
   // D33 (client issue #6 "too filled"): the website's job page. Header card, tag chips under it, one white card per
   // section with a small uppercase label, in the website's order (content, then Compensation, then Match insights).
-  it('the header is a white card with the logo, the role (max 3 lines), one Verified pill and an icon meta row', async () => {
+  it('the header is a white card with the logo, the role, one Verified pill and an icon meta row', async () => {
     installJobsBackend({ jobs: [full] });
     await open();
     const header = await screen.findByTestId('job.header');
@@ -242,11 +242,38 @@ describe('Job details: D33 layout (website job page)', () => {
     expect(within(header).getByTestId('job.verified')).toHaveTextContent('Verified Hospital');
     expect(screen.getAllByText('Verified Hospital')).toHaveLength(1);
     const title = within(header).getByRole('header', { name: 'Staff Nurse' });
-    expect(title.props.numberOfLines).toBe(3);
     expect(flat(title.props.style).fontSize).toBe(20);
     for (const id of ['location', 'type', 'posted']) {
       expect(within(header).getByTestId(`job.meta.${id}.icon`)).toBeOnTheScreen();
     }
+  });
+
+  // Client review 2026-12-12: at large text the role was cut at 3 lines; the website lets it wrap.
+  it('the role and the hospital line wrap in full (no line limit)', async () => {
+    installJobsBackend({ jobs: [full] });
+    await open();
+    const header = await screen.findByTestId('job.header');
+    expect(within(header).getByRole('header', { name: 'Staff Nurse' }).props.numberOfLines).toBeUndefined();
+    expect(within(header).getByText('Seed City Hospital · Nursing').props.numberOfLines).toBeUndefined();
+  });
+
+  // Website jobs.$jobId.tsx:98,108: the meta row sits in the text column, right of the logo, not under it.
+  it('the meta row sits in the text column beside the logo', async () => {
+    installJobsBackend({ jobs: [full] });
+    await open();
+    const column = await screen.findByTestId('job.header.text');
+    for (const id of ['location', 'type', 'posted']) {
+      expect(within(column).getByTestId(`job.meta.${id}`)).toBeOnTheScreen();
+    }
+  });
+
+  // Website prose is text-foreground/80: softer than the headings.
+  it('the description and list text use the softer prose colour', async () => {
+    installJobsBackend({ jobs: [full] });
+    await open();
+    const description = await screen.findByTestId('job.description');
+    expect(flat(description.props.style).color).toBe(colors.prose);
+    expect(flat(screen.getByText('Patient care').props.style).color).toBe(colors.prose);
   });
 
   it('the tags are outlined pills in their own row under the header card', async () => {

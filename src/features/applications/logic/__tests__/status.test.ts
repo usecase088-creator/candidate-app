@@ -87,32 +87,32 @@ describe('tabs', () => {
   });
 });
 
-describe('statusTone: colour by need (D32: amber = needs you, blue = waiting, green = done, red = closed)', () => {
-  // D32 replaced the website's colour-by-stage groups (indigo interview, amber documents, green offer) with
-  // colour-by-need: the old table encoded the stage look and is replaced here, labels and tabs are unchanged.
+describe('statusTone: the website colours (lib/applicationStatus.ts statusPillClass; Raj 2026-12-12 replaces D32 colour-by-need)', () => {
+  // Interview = indigo, documents = amber, offer / joining / shortlisted = emerald, reviewed = sky, applied = muted with
+  // dark text, anything else = muted. Closed states stay red whatever their label (D27).
   it.each([
-    ['InterviewScheduled', 'warning'],
+    ['InterviewScheduled', 'indigo'],
+    ['InterviewAccepted', 'indigo'],
+    ['InterviewRescheduled', 'indigo'],
+    ['InterviewCompleted', 'indigo'],
+    ['RescheduleRequested', 'indigo'],
     ['DocumentsRequested', 'warning'],
     ['AdditionalDocumentsRequired', 'warning'],
-    ['OfferSent', 'warning'],
-    ['Contacted', 'warning'],
-    ['Applied', 'info'],
-    ['New', 'info'],
-    ['Reviewed', 'info'],
-    ['Shortlisted', 'info'],
-    ['InterviewAccepted', 'info'],
-    ['RescheduleRequested', 'info'],
-    ['InterviewRescheduled', 'info'],
-    ['InterviewCompleted', 'info'],
-    ['NoShow', 'info'],
-    ['OnHold', 'info'],
-    ['NextRound', 'info'],
-    ['DocumentsUploaded', 'info'],
-    ['DocumentsApproved', 'info'],
-    ['OfferAccepted', 'info'],
+    ['DocumentsUploaded', 'warning'],
+    ['DocumentsApproved', 'warning'],
+    ['OfferSent', 'success'],
+    ['Contacted', 'success'],
+    ['OfferAccepted', 'success'],
+    ['Shortlisted', 'success'],
     ['JoiningConfirmed', 'success'],
     ['Joined', 'success'],
     ['Onboarded', 'success'],
+    ['Reviewed', 'info'],
+    ['Applied', 'applied'],
+    ['New', 'applied'],
+    ['NoShow', 'neutral'],
+    ['OnHold', 'neutral'],
+    ['NextRound', 'neutral'],
     ['Rejected', 'error'],
     ['Dropped', 'error'],
     ['OfferRejected', 'error'],

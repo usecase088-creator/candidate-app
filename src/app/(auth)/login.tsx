@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Controller, type FieldErrors, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
+import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
@@ -30,6 +31,8 @@ const SUCCESS_DELAY_MS = 1200;
 const FIELD_ORDER = ['email', 'password'] as const;
 const SPARKLES = { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' } as const;
 const CHECK = { ios: 'checkmark.circle', android: 'check_circle', web: 'check_circle' } as const;
+const MAIL = { ios: 'envelope', android: 'mail', web: 'mail' } as const;
+const LOCK = { ios: 'lock', android: 'lock', web: 'lock' } as const;
 /** Website auth.tsx card footer. */
 const PROMISES = ['100% Free', 'Verified Hospitals', 'Fast Response'] as const;
 
@@ -93,6 +96,8 @@ export default function Login() {
   return (
     <Screen testID="login.screen" scroll>
       <View style={styles.page}>
+        {/* Website auth.tsx mobile brand header; the app shows the real crest (client point 10). */}
+        <BrandMark testID="login.brand" />
         <AuthModeTabs active="signin" />
         <View style={styles.group}>
           <AppText variant="display">Welcome back</AppText>
@@ -129,6 +134,7 @@ export default function Login() {
                 autoCorrect={false}
                 autoComplete="email"
                 textContentType="username"
+                leadingIcon={MAIL}
                 returnKeyType="next"
                 submitBehavior="submit"
                 onSubmitEditing={() => passwordRef.current?.focus()}
@@ -151,6 +157,7 @@ export default function Login() {
                 required
                 accessibilityLabel="Password"
                 placeholder="••••••••"
+                leadingIcon={LOCK}
                 returnKeyType="done"
                 onSubmitEditing={() => void submit()}
                 value={field.value}
@@ -187,6 +194,7 @@ export default function Login() {
           <View style={styles.centre}>
             <TextButton
               testID="login.browse"
+              align="center"
               label="Browse jobs without signing in"
               onPress={() => {
                 // Ends the "you were signed out" state, so the tabs stop sending this visitor back here.
@@ -206,7 +214,8 @@ export default function Login() {
             <View style={styles.sparkle}>
               <Icon name={SPARKLES} size={22} tintColor={colors.brand} />
             </View>
-            <AppText variant="heading" align="center">
+            {/* Website: h3 text-sm semibold, p text-xs. */}
+            <AppText variant="rowTitle" accessibilityRole="header" align="center">
               New to ApronHanger?
             </AppText>
             {/* Website wording kept (login page card). */}

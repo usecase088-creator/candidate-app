@@ -118,6 +118,23 @@ export function HomeScreen() {
 
   const header = (
     <View>
+      {/* Website routes/index.tsx: the slim build strip sits above the hero, full width. */}
+      {showBanner &&
+        (signedIn ? (
+          <BuildProfileBanner
+            guest={false}
+            onFillForm={() => router.push('/profile-builder')}
+            onDismiss={() => setBannerDismissed(true)}
+          />
+        ) : (
+          <BuildProfileBanner
+            guest
+            onCreateAccount={() => goToSignUp()}
+            // D30: the form needs an account; after signing in Home offers "Fill the form".
+            onBuildCv={() => goToSignIn()}
+            onDismiss={() => setBannerDismissed(true)}
+          />
+        ))}
       <HeroSlider testID="home.hero" paused={!focused}>
         <LivePill />
         <AppText variant="display" color="primary" accessibilityRole="header" style={styles.headline}>
@@ -164,26 +181,8 @@ export function HomeScreen() {
           </View>
         </PressableScale>
       </HeroSlider>
-      {showBanner && (
-        <View style={styles.banner}>
-          {signedIn ? (
-            <BuildProfileBanner
-              guest={false}
-              onFillForm={() => router.push('/profile-builder')}
-              onDismiss={() => setBannerDismissed(true)}
-            />
-          ) : (
-            <BuildProfileBanner
-              guest
-              onCreateAccount={() => goToSignUp()}
-              // D30: the form needs an account; after signing in Home offers "Fill the form".
-              onBuildCv={() => goToSignIn()}
-              onDismiss={() => setBannerDismissed(true)}
-            />
-          )}
-        </View>
-      )}
-      <View style={styles.hero}>
+      {/* ListGroup brings its own 16-pt margin: the rows are not inset twice at large text. */}
+      <View testID="home.links.wrap" style={linksAsRows ? styles.heroRows : styles.hero}>
         {linksAsRows ? (
           <ListGroup testID="home.links">
             {QUICK_LINKS.map((link) => (
@@ -238,7 +237,7 @@ export function HomeScreen() {
       {view === 'ready' && (
         <>
           {signedIn && <RecommendedRail jobs={recommended} showPrompt={showPrompt} onOpen={openJob} />}
-          <View style={styles.chips}>
+          <View testID="home.chips" style={styles.chips}>
             <CategoryChips
               categories={categories}
               active={category}
@@ -357,7 +356,7 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   headline: { marginTop: spacing['4'] },
   curated: { color: colors.brand },
-  subtitle: { marginTop: spacing['3'], lineHeight: 22 },
+  subtitle: { marginTop: spacing['3'] },
   // Website: rounded-2xl, white/95, white/80 border, shadow-pop.
   searchCard: {
     marginTop: spacing['5'],
@@ -390,7 +389,7 @@ const styles = StyleSheet.create({
     boxShadow: shadows.soft,
   },
   hero: { paddingHorizontal: spacing['4'], paddingTop: spacing['2'] },
-  banner: { paddingHorizontal: spacing['4'], paddingTop: spacing['3'] },
+  heroRows: { paddingTop: spacing['2'] },
   tiles: { flexDirection: 'row', gap: spacing['3'] },
   tile: {
     flex: 1,
@@ -409,7 +408,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     boxShadow: shadows.card,
   },
-  chips: { paddingHorizontal: spacing['4'], paddingTop: spacing['4'] },
+  // The rail runs to the screen edges; its side margin is inside the scroller (CategoryChips).
+  chips: { paddingTop: spacing['4'] },
   // Title, then the count under it: side by side they broke at 320 pt.
   listHeading: {
     gap: spacing['0.5'],

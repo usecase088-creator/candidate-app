@@ -24,7 +24,14 @@ import { isOpenableLink } from '@/features/jobs/logic/deadline';
 import { useCandidateMe } from '@/features/profile/hooks/useCandidateMe';
 import { colors, fontSizes, gradients, radius, shadows, spacing } from '@/theme/tokens';
 
-import { buildCv, type Cv, type CvContactKind, type CvItem, type CvSection, type CvSectionKind } from './cvModel';
+import {
+  buildCv,
+  type Cv,
+  type CvContactKind,
+  type CvItem,
+  type CvSection,
+  type CvSectionKind,
+} from './cvModel';
 import { shareCvPdf } from './cvPdf';
 
 type IconName = { ios: SFSymbol; android: AndroidSymbol; web: AndroidSymbol };
@@ -132,7 +139,11 @@ export function CvPreviewScreen() {
           <Button testID="cv.build" label="Build my CV" onPress={build} />
         </Centered>
       );
-  } else if (me?.cvSource === 'upload' && isEmptyList(profile.experience) && isEmptyList(profile.qualifications)) {
+  } else if (
+    me?.cvSource === 'upload' &&
+    isEmptyList(profile.experience) &&
+    isEmptyList(profile.qualifications)
+  ) {
     // Website: an uploaded CV with no experience and no education is shown as the uploaded document.
     body = uploadedOnly;
   } else {
@@ -164,7 +175,14 @@ export function CvPreviewScreen() {
               </View>
             ) : null}
             <View style={styles.actionCell}>
-              <Button testID="cv.edit" label="Edit CV" icon={ICONS.edit} variant="outline" size="sm" onPress={build} />
+              <Button
+                testID="cv.edit"
+                label="Edit CV"
+                icon={ICONS.edit}
+                variant="outline"
+                size="sm"
+                onPress={build}
+              />
             </View>
           </View>
         </View>
@@ -379,7 +397,12 @@ function SectionBody({ section: s }: { section: CvSection }) {
       return (
         <>
           {s.items.map((item, i) => (
-            <Chips key={key(i)} items={item.chips} tone={s.kind === 'skills' ? 'soft' : 'outline'} prefix="cv.chip" />
+            <Chips
+              key={key(i)}
+              items={item.chips}
+              tone={s.kind === 'skills' ? 'soft' : 'outline'}
+              prefix="cv.chip"
+            />
           ))}
         </>
       );
@@ -391,7 +414,8 @@ function SectionBody({ section: s }: { section: CvSection }) {
               <AppText
                 key={key(i)}
                 testID={key(i)}
-                variant={i === 0 ? 'body' : 'secondary'}
+                // Website: the availability is text-xs font-medium, the rest 11-pt muted.
+                variant="secondary"
                 weight={i === 0 ? 'medium' : undefined}
                 color={i === 0 ? 'foreground' : 'mutedForeground'}
               >
@@ -420,11 +444,17 @@ function Entry({ testID, item, kind }: { testID: string; item: CvItem; kind: CvS
   // A narrow phone or a large font: the dates go under the title instead of squeezing it.
   const stacked = width < NARROW_WIDTH || fontScale > 1.3;
   const reference = kind === 'publications';
+  // Website CvDocument side column: education and certifications are 12/600 titles with 11-pt muted lines.
+  const compact = kind === 'education' || kind === 'certifications';
   const details = item.chips && item.chips.length > 0 ? item.chips.join(' · ') : '';
   return (
     <View testID={testID} style={[styles.entry, kind === 'experience' && styles.entryAccent]}>
       <View style={[styles.entryHead, stacked && styles.entryHeadStacked]}>
-        <AppText variant="rowTitle" style={stacked ? undefined : styles.flex}>
+        <AppText
+          variant={compact ? 'secondary' : 'rowTitle'}
+          weight={compact ? 'semibold' : undefined}
+          style={stacked ? undefined : styles.flex}
+        >
           {item.heading}
         </AppText>
         {item.tag ? (
@@ -444,8 +474,9 @@ function Entry({ testID, item, kind }: { testID: string; item: CvItem; kind: CvS
       {item.sub ? (
         <AppText
           testID={`${testID}.sub`}
-          variant={reference ? 'secondary' : 'label'}
-          color={reference ? 'mutedForeground' : 'brandText'}
+          variant={compact ? 'caption' : reference ? 'secondary' : 'label'}
+          weight={compact ? 'regular' : undefined}
+          color={reference || compact ? 'mutedForeground' : 'brandText'}
         >
           {item.sub}
         </AppText>
@@ -465,14 +496,19 @@ function Entry({ testID, item, kind }: { testID: string; item: CvItem; kind: CvS
           {item.body}
         </AppText>
       ) : null}
-      {item.keyChips && item.keyChips.length > 0 ? <Chips items={item.keyChips} tone="dark" prefix="cv.key" /> : null}
+      {item.keyChips && item.keyChips.length > 0 ? (
+        <Chips items={item.keyChips} tone="dark" prefix="cv.key" />
+      ) : null}
     </View>
   );
 }
 
 const CHIP_TONES = {
   soft: { view: { backgroundColor: colors.brandSoft }, text: 'brandText' },
-  outline: { view: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }, text: 'foreground' },
+  outline: {
+    view: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+    text: 'foreground',
+  },
   dark: { view: { backgroundColor: colors.primary }, text: 'primaryForeground' },
 } as const;
 
@@ -513,7 +549,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
   padded: { padding: spacing['4'], gap: spacing['3'] },
-  centered: { alignItems: 'center', gap: spacing['3'], paddingHorizontal: spacing['6'], paddingTop: spacing['12'] },
+  centered: {
+    alignItems: 'center',
+    gap: spacing['3'],
+    paddingHorizontal: spacing['6'],
+    paddingTop: spacing['12'],
+  },
   emptyIcon: {
     width: 56,
     height: 56,
@@ -537,7 +578,12 @@ const styles = StyleSheet.create({
     boxShadow: shadows.pop,
   },
   sheetClip: { borderRadius: radius.card, overflow: 'hidden' },
-  header: { gap: spacing['1'], paddingHorizontal: spacing['5'], paddingTop: spacing['5'], paddingBottom: spacing['6'] },
+  header: {
+    gap: spacing['1'],
+    paddingHorizontal: spacing['5'],
+    paddingTop: spacing['5'],
+    paddingBottom: spacing['6'],
+  },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -553,7 +599,13 @@ const styles = StyleSheet.create({
   },
   titleLine: { paddingTop: spacing['0.5'] },
   summary: { paddingTop: spacing['3'] },
-  contacts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing['4'], rowGap: spacing['2'], paddingTop: spacing['4'] },
+  contacts: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: spacing['4'],
+    rowGap: spacing['2'],
+    paddingTop: spacing['4'],
+  },
   contact: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'], maxWidth: '100%' },
   creds: { marginTop: spacing['5'], padding: spacing['4'], gap: spacing['2'], boxShadow: 'none' },
   kv: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing['4'] },
@@ -581,7 +633,12 @@ const styles = StyleSheet.create({
     boxShadow: shadows.soft,
   },
   metricLabel: { textTransform: 'uppercase', letterSpacing: LABEL_TRACKING },
-  paper: { gap: spacing['8'], paddingHorizontal: spacing['5'], paddingTop: spacing['6'], paddingBottom: spacing['8'] },
+  paper: {
+    gap: spacing['8'],
+    paddingHorizontal: spacing['5'],
+    paddingTop: spacing['6'],
+    paddingBottom: spacing['8'],
+  },
   section: { gap: spacing['3'] },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },
   sectionIcon: {
@@ -630,7 +687,12 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['1'] + spacing['0.5'], paddingTop: spacing['1'] },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing['1'] + spacing['0.5'],
+    paddingTop: spacing['1'],
+  },
   chip: { paddingHorizontal: spacing['2'], paddingVertical: spacing['1'], borderRadius: radius.full },
   bottom: { height: spacing['8'] },
 });

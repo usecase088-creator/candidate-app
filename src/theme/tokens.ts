@@ -8,6 +8,8 @@ export const colors = {
   /** R2: tonal control fill (search fields, idle chips, stepper, secondary buttons); visible on `background`. */
   fill: '#E9EFF6',
   foreground: '#0A121F',
+  /** Website body copy `text-foreground/80` on white (job page prose); 10:1 on white. */
+  prose: '#3B414C',
   card: '#FFFFFF',
   navy: '#0D172F',
   primary: '#0D172F',
@@ -32,6 +34,8 @@ export const colors = {
   destructiveForeground: '#F7FBFD',
   /** Error box background, close to the website's bg-destructive/10, light enough for D15 text to stay 4.5:1. */
   destructiveSoft: '#FDF2F2',
+  /** Edge of the red closed box (website border-destructive/20 on white). */
+  destructiveEdge: '#F4D2D4',
   /** D15: small error text. #E23439 fails AA for small text; same hue, darker. */
   errorText: '#D4212D',
   /** The website's --success is blue (THEME.md note ²). */
@@ -64,6 +68,9 @@ export const colors = {
   successText: '#047857',
   /** D33: the faint edge the website draws around white cards. */
   cardEdge: 'rgba(15,23,42,0.06)',
+  /** Website gov-jobs.tsx authority tile: maroon Building2 on maroon at 6 % (rgba(107,23,36,0.06) on white). */
+  govAuthority: '#6B1724',
+  govAuthoritySoft: '#F8F1F2',
 } as const;
 
 export type ColorToken = keyof typeof colors;
@@ -140,6 +147,9 @@ export const shadows = {
   pop: '0 10px 40px -10px rgba(11,30,63,0.18)',
   /** D33: bottom action bars lift off the scrolling content (shadow cast upwards). */
   bar: '0 -6px 20px -8px rgba(15,23,42,0.14)',
+  /** Website gov / international apply pills: a shadow tinted with the pill colour. */
+  govApply: '0 2px 8px rgba(21,128,61,0.25)',
+  intlApply: '0 2px 8px rgba(79,70,229,0.25)',
 } as const;
 
 /** D33 glass (website bg-white/80 + backdrop-blur over photos and gradients). iOS adds a real blur under `fill`. */
@@ -160,6 +170,12 @@ export const gradients = {
   gov: { colors: ['#0F172A', '#1C3A2E', '#14532D'], locations: [0, 0.5, 1] },
   /** D33: website foreign-jobs.tsx hero band (135deg). */
   intl: { colors: ['#0F172A', '#1E1B4B', '#3B0764'], locations: [0, 0.4, 1] },
+  /** Website FilterSidebar header (135deg oklch(0.21 0.05 265) -> oklch(0.55 0.18 262)). */
+  filters: { colors: ['#0F1A36', '#326AD9'], locations: [0, 1] },
+  /** Website gov-jobs.tsx "View / Apply" pill (135deg #15803d -> #166534). */
+  govApply: { colors: ['#15803D', '#166534'], locations: [0, 1] },
+  /** Website foreign-jobs.tsx "Apply" pill (135deg #4f46e5 -> #6d28d9). */
+  intlApply: { colors: ['#4F46E5', '#6D28D9'], locations: [0, 1] },
   /** D33 #7: the website CV header (CvDocument: oklch(0.19 0.045 265) -> oklch(0.29 0.07 260) 55% -> oklch(0.55 0.18 262)). */
   cv: { colors: ['#0A1328', '#152B4E', '#326AD9'], locations: [0, 0.55, 1] },
 } as const;

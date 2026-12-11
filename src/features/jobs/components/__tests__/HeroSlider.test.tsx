@@ -113,4 +113,13 @@ describe('HeroSlider', () => {
     await show();
     expect(screen.getByTestId('home.hero.slides', { includeHiddenElements: true })).toHaveProp('importantForAccessibility', 'no-hide-descendants');
   });
+
+  // Phone review: the 1.05 zoom poked a strip of un-washed photo out under the wash, and the photo stopped halfway
+  // down the hero (website: the photo sits behind the whole hero, inset-0, clipped).
+  it('the photos fill the whole hero and are clipped, so the zoom never shows past the wash', async () => {
+    await show();
+    const style = flat(screen.getByTestId('home.hero.slides', { includeHiddenElements: true }).props.style);
+    expect(style).toMatchObject({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' });
+    expect(style.height).toBeUndefined();
+  });
 });

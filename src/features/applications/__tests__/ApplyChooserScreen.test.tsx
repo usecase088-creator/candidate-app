@@ -13,6 +13,7 @@ import { API } from '@/test/msw/handlers';
 import { installJobsBackend, makeJob } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
+import { colors, radius, shadows } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 // The haptic engine is native: replaced the way JobRow.test does it, so the test can see what fired.
@@ -176,7 +177,9 @@ describe('Apply chooser: content (website wording)', () => {
     expect(within(screen.getByTestId('apply.choice.upload')).getByText('Upload & apply')).toBeOnTheScreen();
   });
 
-  it('the Quick Apply bar: "Quick Apply" title (website), the name below it, the 12-pt subtitle in a text column that takes the free width', async () => {
+  // Client review 2026-12-12: the website Quick Apply card (icon tile, "Quick Apply", the sub-line, the button); the
+  // button says "Apply" so the bar does not read "Quick Apply ... Quick Apply". Its spoken name stays "Quick Apply".
+  it('the Quick Apply bar: icon tile, "Quick Apply" and the 12-pt sub-line in a text column, an "Apply" button', async () => {
     setup();
     await open();
     const text = await screen.findByTestId('apply.quick.text');
@@ -184,12 +187,44 @@ describe('Apply chooser: content (website wording)', () => {
     const subtitle = within(text).getByText('One tap with your saved form CV');
     expect(subtitle.props.numberOfLines).toBe(2);
     expect(StyleSheet.flatten(subtitle.props.style).fontSize).toBe(12);
-    // Website card title is "Quick Apply" (routes/apply.$jobId.index.tsx); the name is the secondary line.
     const lines = within(text).getAllByText(/./).map((t) => t.props.children);
-    expect(lines.slice(0, 2)).toEqual(['Quick Apply', applicantMe.name]);
-    expect(within(text).getByText(applicantMe.name).props.numberOfLines).toBe(1);
+    expect(lines).toEqual(['Quick Apply', 'One tap with your saved form CV']);
+    expect(screen.getByTestId('apply.quick.icon')).toBeOnTheScreen();
+    const bar = within(screen.getByTestId('apply.quick.card'));
+    expect(bar.getAllByText('Quick Apply')).toHaveLength(1);
+    expect(within(screen.getByTestId('apply.quick')).getByText('Apply')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Quick Apply')).toBeOnTheScreen();
     // The button keeps its width; the text, not the button, gives way.
     expect(StyleSheet.flatten(screen.getByTestId('apply.quick.button').props.style).flexShrink).toBe(0);
+  });
+
+  // Client review 2026-12-12: the method rows looked flat; the website ChoiceCard is a raised card with a real button.
+  it('each method is a raised card with a button-style CTA and an arrow; the recommended one has a brand ring', async () => {
+    setup({ me: noProfile });
+    await open();
+    const form = StyleSheet.flatten((await screen.findByTestId('apply.choice.form')).props.style);
+    expect(form).toMatchObject({
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      boxShadow: shadows.card,
+      borderWidth: 2,
+      borderColor: colors.brand,
+    });
+    const upload = StyleSheet.flatten(screen.getByTestId('apply.choice.upload').props.style);
+    expect(upload).toMatchObject({ borderRadius: radius.card, boxShadow: shadows.card, borderColor: colors.cardEdge });
+    const startForm = StyleSheet.flatten(screen.getByTestId('apply.choice.form.cta').props.style);
+    expect(startForm.backgroundColor).toBe(colors.primary);
+    expect(screen.getByTestId('apply.choice.form.cta.icon')).toBeOnTheScreen();
+    const uploadCta = StyleSheet.flatten(screen.getByTestId('apply.choice.upload.cta').props.style);
+    expect(uploadCta).toMatchObject({ backgroundColor: colors.surface, borderColor: colors.border });
+  });
+
+  it('"Applying for" is a white bordered card with the label in small capitals (website)', async () => {
+    setup();
+    await open();
+    const card = StyleSheet.flatten((await screen.findByTestId('apply.job')).props.style);
+    expect(card).toMatchObject({ backgroundColor: colors.surface, borderRadius: radius.card, boxShadow: shadows.card });
+    expect(StyleSheet.flatten(screen.getByText('Applying for').props.style).textTransform).toBe('uppercase');
   });
 
   it('every button has a spoken label', async () => {

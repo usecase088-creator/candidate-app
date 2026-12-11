@@ -48,7 +48,7 @@ describe('RecommendedRail', () => {
     expect(flat(screen.getByTestId('recommended.job.b').props.style).width).toBe(240);
   });
 
-  it('the verified seal sits right after the hospital name, not at the far edge', async () => {
+  it('the verified pill sits right after the hospital name, not at the far edge', async () => {
     await show([matched('a')]);
     const card = within(screen.getByTestId('recommended.job.a'));
     expect(card.getByTestId('recommended.verified.a')).toBeOnTheScreen();
@@ -62,6 +62,16 @@ describe('RecommendedRail', () => {
     const card = screen.getByTestId('recommended.job.a');
     expect(card.props.accessibilityLabel).toMatch(/^Role a at Hospital a, Pune, .*LPA, 82% match$/);
     expect(within(card).getByText(/^Pune · /)).toHaveProp('numberOfLines', 2);
+  });
+
+  // Client review 2026-12-12 (s01): the hospital was cut to "Hosp…", the seal differed from the list cards and the
+  // meta had no pin. Website RecommendedRail.tsx: break-words name, the same VerifiedBadge, a MapPin before the city.
+  it('the hospital name wraps, the verified mark is the list cards\' "Verified" pill, and the meta has a pin', async () => {
+    await show([matched('a', { hospital: 'Seed City Multispeciality Hospital and Research Centre' })]);
+    const card = within(screen.getByTestId('recommended.job.a'));
+    expect(card.getByText('Seed City Multispeciality Hospital and Research Centre')).toHaveProp('numberOfLines', 2);
+    expect(card.getByTestId('recommended.verified.a')).toHaveTextContent('Verified');
+    expect(card.getByTestId('recommended.pin.a')).toBeOnTheScreen();
   });
 
   it('no seal for a hospital that is not verified', async () => {

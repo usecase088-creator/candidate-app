@@ -106,8 +106,12 @@ export function isTerminalStatus(status: string): boolean {
   return TERMINAL.has(status);
 }
 
-/** D32: the pill colour says what the status needs, not which stage it is (amends D27 item 4). */
-export type StatusTone = 'warning' | 'info' | 'success' | 'error' | 'neutral';
+/**
+ * The website's status colours (lib/applicationStatus.ts statusPillClass; Raj 2026-12-12, replaces D32's colour by
+ * need): indigo = interview, warning (amber) = documents, success (emerald) = offer / joining / shortlisted,
+ * info (sky) = reviewed, applied = muted with dark text, neutral = anything else, error = closed.
+ */
+export type StatusTone = 'indigo' | 'warning' | 'success' | 'info' | 'applied' | 'neutral' | 'error';
 
 const NEEDS_CANDIDATE = new Set([
   'Interview Scheduled',
@@ -115,24 +119,22 @@ const NEEDS_CANDIDATE = new Set([
   'Additional Docs Required',
   'Offer Sent',
 ]);
-const DONE = new Set(['Joining Confirmed', 'Joined', 'Onboarded']);
 
 /** True for the states a candidate has to answer (interview invitation, documents asked for, offer received). */
 export function needsCandidate(status: string): boolean {
   return NEEDS_CANDIDATE.has(statusLabel(status));
 }
 
-/**
- * amber (warning) = needs you, blue (info) = waiting on the hospital, green (success) = done,
- * red (error) = closed; a status the app does not know is neutral.
- */
+/** The website matches on the display label; closed states are red whatever their label (D27 keeps that fix). */
 export function statusTone(status: string): StatusTone {
-  const label = statusLabel(status);
   if (isTerminalStatus(status) && status !== 'Onboarded') return 'error';
-  if (NEEDS_CANDIDATE.has(label)) return 'warning';
-  if (DONE.has(label)) return 'success';
-  const known = status in LABELS || status === 'New' || status === 'Contacted';
-  return known ? 'info' : 'neutral';
+  const s = statusLabel(status).toLowerCase();
+  if (s.includes('interview') || s === 'reschedule requested') return 'indigo';
+  if (s.includes('document') || s.includes('docs')) return 'warning';
+  if (s.includes('offer') || s.includes('join') || s === 'shortlisted' || s === 'onboarded') return 'success';
+  if (s === 'reviewed') return 'info';
+  if (s === 'applied') return 'applied';
+  return 'neutral';
 }
 
 export const TIMELINE_STEPS = ['Applied', 'Reviewed', 'Interview', 'Documents', 'Offer & Joining'] as const;

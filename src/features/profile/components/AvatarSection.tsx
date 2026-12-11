@@ -117,13 +117,14 @@ export function AvatarSection({
             <Icon name={CAMERA} size={16} tintColor={colors.brandForeground} />
           </PressableScale>
         </View>
-        <View style={styles.side}>
+        <View testID="profile.hero.side" style={styles.side}>
           {children}
-          <AppText testID="profile.photo.hint" variant="caption" color="mutedForeground">
-            Max file size: 5MB • JPG, PNG, or WEBP
-          </AppText>
         </View>
       </View>
+      {/* Website .ph-avatar-hint: the photo rules belong to the avatar, not to the name and headline. */}
+      <AppText testID="profile.photo.hint" variant="caption" color="mutedForeground">
+        Max file size: 5MB • JPG, PNG, or WEBP
+      </AppText>
       <PhotoSheet
         visible={sheet}
         canRemove={Boolean(avatarUrl)}

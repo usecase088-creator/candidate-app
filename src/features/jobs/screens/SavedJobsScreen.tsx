@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { AppFooter } from '@/components/ui/AppFooter';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Screen } from '@/components/ui/Screen';
 import { AppText } from '@/components/ui/Text';
@@ -32,11 +33,11 @@ export function SavedJobsScreen() {
 
   const header =
     view === 'ready' && jobs.length > 0 ? (
-      <View style={styles.header}>
-        <AppText testID="saved.count" color="mutedForeground">
+      // Website saved-jobs.tsx: the count on the left, "Browse opportunities" on the right (no arrow glyph, D32) (wraps when narrow).
+      <View testID="saved.header" style={styles.header}>
+        <AppText testID="saved.count" variant="secondary" color="mutedForeground" style={styles.count}>
           {`${jobs.length} role${jobs.length !== 1 ? 's' : ''} bookmarked for later`}
         </AppText>
-        {/* A text link on the 16-pt margin (its touch target comes from hitSlop, not padding). */}
         <TextButton testID="saved.browse" label="Browse opportunities" onPress={browse} />
       </View>
     ) : (
@@ -72,6 +73,7 @@ export function SavedJobsScreen() {
         onOpen={openJob}
         header={header}
         footer={footer}
+        trailer={<AppFooter testID="saved.appFooter" />}
         refreshing={query.isRefetching}
         onRefresh={() => void query.refetch()}
       />
@@ -80,6 +82,16 @@ export function SavedJobsScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { gap: spacing['2'], padding: spacing['4'] },
+  header: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: spacing['3'],
+    paddingHorizontal: spacing['4'],
+    paddingTop: spacing['3'],
+    paddingBottom: spacing['1'],
+  },
+  count: { flexShrink: 1 },
   spacer: { height: spacing['4'] },
 });

@@ -7,12 +7,14 @@ import { type ColorToken, colors, radius, spacing } from '@/theme/tokens';
 import { Icon } from './Icon';
 import { AppText } from './Text';
 
-export type PanelTone = 'neutral' | 'info' | 'success' | 'warning' | 'error';
+export type PanelTone = 'neutral' | 'applied' | 'info' | 'indigo' | 'success' | 'warning' | 'error';
 
 /** Tone = fill + icon colour only. Title and body stay `foreground` so the text reads on every tint. */
 const TONES: Record<PanelTone, { fill: ColorToken; icon: ColorToken }> = {
   neutral: { fill: 'muted', icon: 'foreground' },
+  applied: { fill: 'muted', icon: 'foreground' },
   info: { fill: 'skySoft', icon: 'skyText' },
+  indigo: { fill: 'indigoSoft', icon: 'indigoText' },
   success: { fill: 'successSoft', icon: 'successText' },
   warning: { fill: 'amberSoft', icon: 'amberText' },
   error: { fill: 'destructiveSoft', icon: 'errorText' },

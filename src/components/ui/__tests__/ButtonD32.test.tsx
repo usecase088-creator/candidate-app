@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
-import { colors, fonts, fontSizes, radius } from '@/theme/tokens';
+import { colors, fonts, fontSizes, radius, shadows } from '@/theme/tokens';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { Button } from '../Button';
@@ -130,5 +130,23 @@ describe('Button (D32)', () => {
       />,
     );
     expect(screen.getByTestId('b.icon')).toBeOnTheScreen();
+  });
+});
+
+// Client review 2026-12-12 (points 3/12): filled buttons were flat; the website's buttons carry shadow-soft.
+describe('Button depth', () => {
+  it.each(['primary', 'brand', 'gradient', 'destructive'] as const)('%s has the soft shadow', async (variant) => {
+    await renderWithProviders(<Button testID="b" label="Go" variant={variant} onPress={() => {}} />);
+    expect(flat(screen.getByTestId('b').props.style).boxShadow).toBe(shadows.soft);
+  });
+
+  it.each(['ghost', 'destructiveText'] as const)('text-only %s has no shadow', async (variant) => {
+    await renderWithProviders(<Button testID="b" label="Go" variant={variant} onPress={() => {}} />);
+    expect(flat(screen.getByTestId('b').props.style).boxShadow).toBeUndefined();
+  });
+
+  it('a disabled (muted) button has no shadow', async () => {
+    await renderWithProviders(<Button testID="b" label="Go" disabled onPress={() => {}} />);
+    expect(flat(screen.getByTestId('b').props.style).boxShadow).toBeUndefined();
   });
 });

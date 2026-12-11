@@ -1,24 +1,25 @@
 // Interview Scheduled: date and place, then Accept, Request Reschedule or Decline (website: CandidateActionCard.tsx).
 // Decline asks once more (D26): it is final. Everything waits for the server's answer.
-// D32: the panel wears the status tone (amber: the invitation needs an answer), date block, Join Meeting as a
-// full-width secondary button (no card inside the card), then Accept, Request Reschedule and Decline stacked full width.
+// Client review 2026-12-12 ("too filled"): the website panel. The facts on one text size with bold labels, Join Meeting
+// as an inline underlined link, and Accept / Request Reschedule / Decline as small buttons in one wrapping row.
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Application } from '@/api/schemas/applications';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { AppText } from '@/components/ui/Text';
 import { TextInput } from '@/components/ui/TextInput';
 import { confirmAction } from '@/lib/confirm';
 import { useOpenLink } from '@/features/jobs/components/listings/useOpenLink';
-import { spacing } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 
 import { useRespond } from '../../hooks/useRespond';
 import { formatIstDateTime, interviewPlace } from '../../logic/interview';
 import { CardFrame } from './CardFrame';
 
 const CALENDAR = { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' } as const;
-const OPEN = { ios: 'arrow.up.right.square', android: 'open_in_new', web: 'open_in_new' } as const;
+const LINK = { ios: 'link', android: 'link', web: 'link' } as const;
 
 export function InterviewCard({ application: a }: { application: Application }) {
   const respond = useRespond();
@@ -43,54 +44,30 @@ export function InterviewCard({ application: a }: { application: Application }) 
       <View style={styles.body}>
         <View style={styles.when}>
           {/* A date, not a section: no header role (R3 a11y P3-4). */}
-          <View style={styles.dateFact}>
-            <AppText variant="label" color="mutedForeground">
-              Date:
-            </AppText>
-            <AppText variant="heading" accessibilityRole="text" tabular style={styles.factValue}>
-              {formatIstDateTime(a.interviewDate)}
-            </AppText>
-          </View>
-          {a.interviewType ? (
-            <View style={styles.fact}>
-              <AppText variant="label" color="mutedForeground">
-                Type:
-              </AppText>
-              <AppText variant="label" style={styles.factValue}>
-                {a.interviewType}
-              </AppText>
+          <Fact label="Date:" value={formatIstDateTime(a.interviewDate)} tabular />
+          {a.interviewType ? <Fact label="Type:" value={a.interviewType} /> : null}
+          {place.kind === 'link' ? (
+            <View style={styles.linkRow}>
+              <AppText weight="semibold">Link:</AppText>
+              <Pressable
+                testID="action.interview.join"
+                accessibilityRole="link"
+                accessibilityLabel="Join meeting"
+                hitSlop={{ top: 12, bottom: 12, left: 4, right: 4 }}
+                onPress={() => openLink(place.url)}
+                style={styles.link}
+              >
+                <Icon testID="action.interview.join.icon" name={LINK} size={14} tintColor={colors.brandText} />
+                <AppText weight="medium" color="brandText" style={styles.underline}>
+                  Join Meeting
+                </AppText>
+              </Pressable>
             </View>
-          ) : null}
-          {a.interviewerName ? (
-            <View style={styles.fact}>
-              <AppText variant="label" color="mutedForeground">
-                Interviewer:
-              </AppText>
-              <AppText variant="label" style={styles.factValue}>
-                {a.interviewerName}
-              </AppText>
-            </View>
-          ) : null}
+          ) : (
+            <Fact label={place.label.trim()} value={place.text} />
+          )}
+          {a.interviewerName ? <Fact label="Interviewer:" value={a.interviewerName} /> : null}
         </View>
-
-        {place.kind === 'link' ? (
-          <Button
-            testID="action.interview.join"
-            label="Join Meeting"
-            accessibilityLabel="Join meeting"
-            variant="secondary"
-            size="md"
-            icon={OPEN}
-            onPress={() => openLink(place.url)}
-          />
-        ) : (
-          <View style={styles.where}>
-            <AppText variant="caption" color="mutedForeground">
-              {place.label.trim()}
-            </AppText>
-            <AppText variant="label">{place.text}</AppText>
-          </View>
-        )}
 
         {rescheduling ? (
           <View style={styles.actions}>
@@ -121,23 +98,25 @@ export function InterviewCard({ application: a }: { application: Application }) 
             />
           </View>
         ) : (
-          <View style={styles.actions}>
+          <View testID="action.interview.answers" style={styles.answers}>
             <Button
               testID="action.interview.accept"
               label="Accept"
               accessibilityLabel="Accept interview"
-              size="md"
+              variant="brand"
+              size="sm"
+              fullWidth={false}
               haptic="medium"
               disabled={busy}
               onPress={() => send('InterviewAccepted')}
             />
-            {/* Stacked, not a pair: 'Request Reschedule' wrapped to two lines in half a phone width. */}
             <Button
               testID="action.interview.reschedule"
               label="Request Reschedule"
               accessibilityLabel="Request reschedule"
-              variant="secondary"
-              size="md"
+              variant="outline"
+              size="sm"
+              fullWidth={false}
               disabled={busy}
               onPress={() => setRescheduling(true)}
             />
@@ -146,7 +125,8 @@ export function InterviewCard({ application: a }: { application: Application }) 
               label="Decline"
               accessibilityLabel="Decline interview"
               variant="destructiveText"
-              size="md"
+              size="sm"
+              fullWidth={false}
               disabled={busy}
               onPress={() => void confirmDecline()}
             />
@@ -157,12 +137,24 @@ export function InterviewCard({ application: a }: { application: Application }) 
   );
 }
 
+/** One website fact line: "<strong>Label:</strong> value", all at body size. */
+function Fact({ label, value, tabular }: { label: string; value: string; tabular?: boolean }) {
+  return (
+    <AppText>
+      <AppText weight="semibold">{`${label} `}</AppText>
+      <AppText accessibilityRole="text" tabular={tabular}>
+        {value}
+      </AppText>
+    </AppText>
+  );
+}
+
 const styles = StyleSheet.create({
   body: { gap: spacing['3'] },
-  when: { gap: spacing['0.5'] },
-  fact: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['1'] },
-  dateFact: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: spacing['1'] },
-  factValue: { flexShrink: 1 },
-  where: { gap: spacing['0.5'] },
+  when: { gap: spacing['1'] },
+  linkRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing['1'] },
+  link: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
+  underline: { textDecorationLine: 'underline' },
   actions: { gap: spacing['2'] },
+  answers: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'] },
 });

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { isApiError } from '@/api/errors';
+import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { LottieAnimation } from '@/components/ui/LottieAnimation';
@@ -132,120 +133,129 @@ export default function ForgotPassword() {
 
   return (
     <Screen testID="forgot.screen" scroll>
-      <View style={styles.page}>
-        {/* Fixed slot: the title sits at the same height on every step. */}
-        <View testID="forgot.hero" style={styles.hero}>
-          {step === 'phone' && <HeroIcon testID="forgot.hero.phone" name={PHONE} />}
-          {step === 'otp' && <LottieAnimation testID="forgot.mailSent" name="mailSent" size={HERO} />}
-          {step === 'reset' && <HeroIcon testID="forgot.hero.key" name={KEY} />}
-          {step === 'success' && <LottieAnimation testID="forgot.done" name="resetDone" size={HERO} />}
+      <View style={styles.outer}>
+        {/* Website auth mobile brand header, at the top; the reset block stays centred below it (client point 10). */}
+        <BrandMark testID="forgot.brand" />
+        <View style={styles.page}>
+          {/* Fixed slot: the title sits at the same height on every step. */}
+          <View testID="forgot.hero" style={styles.hero}>
+            {step === 'phone' && <HeroIcon testID="forgot.hero.phone" name={PHONE} />}
+            {step === 'otp' && <LottieAnimation testID="forgot.mailSent" name="mailSent" size={HERO} />}
+            {step === 'reset' && <HeroIcon testID="forgot.hero.key" name={KEY} />}
+            {step === 'success' && <LottieAnimation testID="forgot.done" name="resetDone" size={HERO} />}
+          </View>
+
+          {step === 'phone' && (
+            <>
+              <Heading
+                title="Reset Password"
+                subtitle="Enter your registered mobile number to receive an OTP."
+              />
+              <View testID="forgot.form" style={styles.fields}>
+                <TextInput
+                  testID="forgot.mobile"
+                  label="Mobile Number"
+                  leadingIcon={PHONE_ICON}
+                  placeholder="Enter 10-digit number"
+                  keyboardType="phone-pad"
+                  autoComplete="tel"
+                  textContentType="telephoneNumber"
+                  returnKeyType="done"
+                  onSubmitEditing={() => void sendOtp()}
+                  value={mobile}
+                  onChangeText={setMobile}
+                  editable={!busy}
+                />
+                <Button
+                  testID="forgot.submit"
+                  label={busy ? 'Sending OTP…' : 'Send OTP'}
+                  variant="brand"
+                  haptic="medium"
+                  loading={busy}
+                  onPress={() => void sendOtp()}
+                />
+                {backLink}
+              </View>
+            </>
+          )}
+
+          {step === 'otp' && (
+            <>
+              <Heading title="Verify & Reset" subtitle={`Enter the OTP sent to ${mobile}.`} />
+              <View testID="forgot.form" style={styles.fields}>
+                <OtpInput
+                  testID="forgot.otp"
+                  label="OTP"
+                  value={otp}
+                  onChangeText={setOtp}
+                  onComplete={(code) => void verifyOtp(code)}
+                  autoFocus
+                />
+                <Button
+                  testID="forgot.submit"
+                  label={busy ? 'Verifying…' : 'Verify OTP'}
+                  variant="brand"
+                  haptic="medium"
+                  loading={busy}
+                  // Website: disabled until the 6 digits are in.
+                  disabled={otp.length < OTP_LENGTH}
+                  onPress={() => void verifyOtp()}
+                />
+                {backLink}
+              </View>
+            </>
+          )}
+
+          {step === 'reset' && (
+            <>
+              <Heading
+                title="Verify & Reset"
+                subtitle={`Set a new password for ${reset?.maskedEmail ?? ''}`}
+              />
+              <View testID="forgot.form" style={styles.fields}>
+                <PasswordInput
+                  testID="forgot.password"
+                  label="New Password"
+                  leadingIcon={LOCK}
+                  placeholder="Min. 8 chars, 1 upper, 1 lower, 1 special"
+                  isNew
+                  returnKeyType="done"
+                  onSubmitEditing={() => {
+                    if (password.length >= MIN_PASSWORD) void resetPassword();
+                  }}
+                  value={password}
+                  onChangeText={setPassword}
+                  editable={!busy}
+                />
+                <PasswordRequirements testIDPrefix="forgot" />
+                <Button
+                  testID="forgot.submit"
+                  label={busy ? 'Resetting…' : 'Reset Password'}
+                  variant="brand"
+                  haptic="medium"
+                  loading={busy}
+                  // Website: disabled until the new password has 8 characters.
+                  disabled={password.length < MIN_PASSWORD}
+                  onPress={() => void resetPassword()}
+                />
+                {backLink}
+              </View>
+            </>
+          )}
+
+          {step === 'success' && (
+            <>
+              <Heading title="Success!" subtitle="Your password has been reset successfully." />
+              <Button
+                testID="forgot.signin"
+                label="Sign in"
+                variant="brand"
+                haptic="medium"
+                onPress={signInNow}
+              />
+            </>
+          )}
         </View>
-
-        {step === 'phone' && (
-          <>
-            <Heading
-              title="Reset Password"
-              subtitle="Enter your registered mobile number to receive an OTP."
-            />
-            <View testID="forgot.form" style={styles.fields}>
-              <TextInput
-                testID="forgot.mobile"
-                label="Mobile Number"
-                placeholder="Enter 10-digit number"
-                keyboardType="phone-pad"
-                autoComplete="tel"
-                textContentType="telephoneNumber"
-                returnKeyType="done"
-                onSubmitEditing={() => void sendOtp()}
-                value={mobile}
-                onChangeText={setMobile}
-                editable={!busy}
-              />
-              <Button
-                testID="forgot.submit"
-                label={busy ? 'Sending OTP…' : 'Send OTP'}
-                variant="brand"
-                haptic="medium"
-                loading={busy}
-                onPress={() => void sendOtp()}
-              />
-              {backLink}
-            </View>
-          </>
-        )}
-
-        {step === 'otp' && (
-          <>
-            <Heading title="Verify & Reset" subtitle={`Enter the OTP sent to ${mobile}.`} />
-            <View testID="forgot.form" style={styles.fields}>
-              <OtpInput
-                testID="forgot.otp"
-                label="OTP"
-                value={otp}
-                onChangeText={setOtp}
-                onComplete={(code) => void verifyOtp(code)}
-                autoFocus
-              />
-              <Button
-                testID="forgot.submit"
-                label={busy ? 'Verifying…' : 'Verify OTP'}
-                variant="brand"
-                haptic="medium"
-                loading={busy}
-                // Website: disabled until the 6 digits are in.
-                disabled={otp.length < OTP_LENGTH}
-                onPress={() => void verifyOtp()}
-              />
-              {backLink}
-            </View>
-          </>
-        )}
-
-        {step === 'reset' && (
-          <>
-            <Heading title="Verify & Reset" subtitle={`Set a new password for ${reset?.maskedEmail ?? ''}`} />
-            <View testID="forgot.form" style={styles.fields}>
-              <PasswordInput
-                testID="forgot.password"
-                label="New Password"
-                placeholder="Min. 8 chars, 1 upper, 1 lower, 1 special"
-                isNew
-                returnKeyType="done"
-                onSubmitEditing={() => {
-                  if (password.length >= MIN_PASSWORD) void resetPassword();
-                }}
-                value={password}
-                onChangeText={setPassword}
-                editable={!busy}
-              />
-              <PasswordRequirements testIDPrefix="forgot" />
-              <Button
-                testID="forgot.submit"
-                label={busy ? 'Resetting…' : 'Reset Password'}
-                variant="brand"
-                haptic="medium"
-                loading={busy}
-                // Website: disabled until the new password has 8 characters.
-                disabled={password.length < MIN_PASSWORD}
-                onPress={() => void resetPassword()}
-              />
-              {backLink}
-            </View>
-          </>
-        )}
-
-        {step === 'success' && (
-          <>
-            <Heading title="Success!" subtitle="Your password has been reset successfully." />
-            <Button
-              testID="forgot.signin"
-              label="Sign in"
-              variant="brand"
-              haptic="medium"
-              onPress={signInNow}
-            />
-          </>
-        )}
       </View>
     </Screen>
   );
@@ -259,6 +269,8 @@ const BACK_ICON = 14;
 const BACK_HEIGHT = 44;
 
 const PHONE = { ios: 'iphone', android: 'smartphone', web: 'smartphone' } as const;
+const PHONE_ICON = { ios: 'phone', android: 'phone', web: 'phone' } as const;
+const LOCK = { ios: 'lock', android: 'lock', web: 'lock' } as const;
 const KEY = { ios: 'key.fill', android: 'key', web: 'key' } as const;
 const ARROW = { ios: 'arrow.left', android: 'arrow_back', web: 'arrow_back' } as const;
 
@@ -323,6 +335,7 @@ function Heading({ title, subtitle }: { title: string; subtitle: string }) {
 const styles = StyleSheet.create({
   // D32 rhythm: sections 24 apart, items inside a group 8, fields 16.
   // Website: the block sits in the middle of the screen (min-h-screen items-center justify-center).
+  outer: { flexGrow: 1, gap: spacing['6'] },
   page: { flexGrow: 1, justifyContent: 'center', gap: spacing['6'] },
   group: { gap: spacing['2'] },
   fields: { gap: spacing['4'] },

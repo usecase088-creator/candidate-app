@@ -263,3 +263,23 @@ describe('PasswordInput', () => {
     expect(screen.getByTestId('p.forgot')).toBeOnTheScreen();
   });
 });
+
+// Client review 2026-12-12: website inputs carry a 16-pt muted icon on the left (auth.tsx pl-9).
+describe('TextInput leading icon', () => {
+  it('shows the icon before the text when given', async () => {
+    await renderWithProviders(
+      <TextInput testID="f" label="Email" leadingIcon={{ ios: 'envelope', android: 'mail', web: 'mail' }} />,
+    );
+    expect(screen.getByTestId('f.leadingIcon')).toBeOnTheScreen();
+  });
+
+  it('has no icon by default', async () => {
+    await renderWithProviders(<TextInput testID="f" label="Email" />);
+    expect(screen.queryByTestId('f.leadingIcon')).toBeNull();
+  });
+
+  it('the typed text has no extra side padding (Android adds ~4 pt; pickers start at the field padding)', async () => {
+    await renderWithProviders(<TextInput testID="f" label="Email" />);
+    expect(StyleSheet.flatten(screen.getByTestId('f').props.style)).toMatchObject({ paddingHorizontal: 0 });
+  });
+});

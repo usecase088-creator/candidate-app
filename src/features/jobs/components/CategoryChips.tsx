@@ -42,6 +42,8 @@ export function CategoryChips({ categories, active, onChange }: Props) {
 const styles = StyleSheet.create({
   row: {
     gap: spacing['2'],
+    // Inside the scroller, so the chips scroll to the screen edge instead of being cut 16 pt before it.
+    paddingHorizontal: spacing['4'],
     paddingVertical: spacing['2'] /* >= the chip hitSlop: Android clips touches outside the rail */,
   },
 });

@@ -14,9 +14,10 @@ import { colors, radius, shadows, spacing } from '@/theme/tokens';
 import { formatLPA } from '../logic/format';
 import type { MatchedJob } from '../logic/match';
 import { MatchRing } from './MatchRing';
+import { VerifiedBadge } from './VerifiedBadge';
 
 const SPARKLES = { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' } as const;
-const SEAL = { ios: 'checkmark.seal.fill', android: 'verified', web: 'verified' } as const;
+const PIN = { ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' } as const;
 const CARD_WIDTH = 240;
 
 type Props = {
@@ -101,25 +102,26 @@ export function RecommendedRail({ jobs, showPrompt, onOpen }: Props) {
               />
               <MatchRing testID={`recommended.match.${j.id}`} value={j.matchPercent} size={36} />
             </View>
+            {/* Website: the name wraps (break-words), then the same "Verified" pill as the list cards. */}
             <View style={styles.hospital}>
-              <AppText variant="secondary" weight="semibold" numberOfLines={1} style={styles.shrink}>
+              <AppText variant="secondary" weight="semibold" numberOfLines={2} style={styles.shrink}>
                 {j.hospital}
               </AppText>
               {j.hospitalVerified ? (
-                <Icon
-                  testID={`recommended.verified.${j.id}`}
-                  name={SEAL}
-                  tintColor={colors.brand}
-                  size={14}
-                />
+                <View testID={`recommended.verified.${j.id}`}>
+                  <VerifiedBadge />
+                </View>
               ) : null}
             </View>
             <AppText variant="rowTitle" numberOfLines={2} style={styles.role}>
               {j.role}
             </AppText>
-            <AppText variant="secondary" color="mutedForeground" numberOfLines={2} tabular>
-              {j.city} · {formatLPA(j.salaryMin, j.salaryMax)}
-            </AppText>
+            <View style={styles.meta}>
+              <Icon testID={`recommended.pin.${j.id}`} name={PIN} tintColor={colors.mutedForeground} size={12} />
+              <AppText variant="secondary" color="mutedForeground" numberOfLines={2} tabular style={styles.shrink}>
+                {j.city} · {formatLPA(j.salaryMin, j.salaryMax)}
+              </AppText>
+            </View>
           </PressableScale>
         ))}
       </ScrollView>
@@ -165,7 +167,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: spacing['3'],
   },
-  hospital: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
+  hospital: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing['1'] + spacing['0.5'], rowGap: 2 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
   prompt: {
     gap: spacing['2'],
     alignItems: 'center',

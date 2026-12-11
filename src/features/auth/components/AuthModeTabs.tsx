@@ -85,7 +85,10 @@ export function AuthModeTabs({ active }: { active: Mode }) {
             style={styles.tab}
           >
             <AppText
-              variant="button"
+              // Website auth.tsx tabs: text-xs font-semibold (client review: the 14-pt labels read big).
+              variant="secondary"
+              weight="semibold"
+              maxFontSizeMultiplier={1.3}
               align="center"
               color={isSelected ? 'foreground' : 'mutedForeground'}
               // Found on the phone: auto-shrink took the labels to ~6 pt at font scale 2. Capped at 1.3 (button

@@ -2,12 +2,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { type SymbolViewProps } from 'expo-symbols';
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Pill, type PillTone } from '@/components/ui/Pill';
 import { PressableScale } from '@/components/ui/PressableScale';
+import { SearchField } from '@/components/ui/SearchField';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AppText } from '@/components/ui/Text';
-import { colors, glass, gradients, ICON_BUTTON, radius, shadows, spacing, touchSlop } from '@/theme/tokens';
+import { colors, glass, gradients, radius, shadows, spacing, touchSlop } from '@/theme/tokens';
 
 import { type DeadlineInfo } from '../../logic/deadline';
 
@@ -20,7 +22,6 @@ const DEADLINE_TONE: Record<DeadlineInfo['kind'], PillTone> = {
 
 const CALENDAR = { ios: 'calendar', android: 'calendar_today', web: 'calendar_today' } as const;
 const EXTERNAL = { ios: 'arrow.up.right.square', android: 'open_in_new', web: 'open_in_new' } as const;
-const EXTERNAL_ICON = 22;
 
 export type ListingStat = { id: string; label: string; value: number };
 
@@ -116,35 +117,95 @@ export function DeadlinePill({ testID, info }: { testID: string; info: DeadlineI
 }
 
 /**
- * The row's only action: a 44-pt external-link icon button (the website shows "View / Apply" / "Apply" with an
- * external-link glyph). Muted and disabled once the deadline has passed; the spoken label keeps the website wording.
+ * Client review 2026-12-12: the search sits in the same white website card as on Home and Search (one look), the
+ * field a line inside it. testIDs `{testID}.card`, `{testID}` (the input), `{testID}.field`.
  */
-export function ExternalLinkButton({
+export function ListingSearch({
   testID,
+  placeholder,
+  accessibilityLabel,
+  value,
+  onChangeText,
+}: {
+  testID: string;
+  placeholder: string;
+  accessibilityLabel: string;
+  value: string;
+  onChangeText: (text: string) => void;
+}) {
+  return (
+    <Card testID={`${testID}.card`} padding="none" style={styles.searchCard}>
+      <SearchField
+        testID={testID}
+        placeholder={placeholder}
+        accessibilityLabel={accessibilityLabel}
+        value={value}
+        onChangeText={onChangeText}
+        inCard
+      />
+    </Card>
+  );
+}
+
+/** Drawn height of the apply pill; hitSlop brings the target to 44. */
+const APPLY_HEIGHT = 30;
+
+/**
+ * The row's only action, the website pill (gov-jobs.tsx "View / Apply ↗", green; foreign-jobs.tsx "Apply ↗", indigo):
+ * a raised gradient pill with 11/700 text and an external-link glyph. Once the deadline has passed it is the website's
+ * grey pill, disabled. testIDs `{testID}`, `{testID}.fill` (the gradient, live only), `{testID}.icon`.
+ */
+export function ListingApplyButton({
+  testID,
+  label,
+  tone,
   accessibilityLabel,
   disabled,
   onPress,
 }: {
   testID: string;
+  label: string;
+  tone: 'gov' | 'intl';
   accessibilityLabel: string;
   disabled?: boolean;
   onPress: () => void;
 }) {
+  const g = tone === 'gov' ? gradients.govApply : gradients.intlApply;
   return (
     <PressableScale
       testID={testID}
       accessibilityLabel={accessibilityLabel}
       disabled={disabled}
-      pressScale={0.9}
-      hitSlop={touchSlop(ICON_BUTTON)}
+      pressScale={0.96}
+      hitSlop={touchSlop(APPLY_HEIGHT)}
       onPress={onPress}
-      style={styles.link}
+      style={[styles.apply, disabled ? styles.applyOff : tone === 'gov' ? styles.applyGov : styles.applyIntl]}
     >
+      {disabled ? null : (
+        <LinearGradient
+          testID={`${testID}.fill`}
+          colors={g.colors}
+          locations={g.locations}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        />
+      )}
+      <AppText
+        variant="caption"
+        weight="bold"
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.3}
+        style={{ color: disabled ? colors.placeholder : colors.surface }}
+      >
+        {label}
+      </AppText>
       <Icon
         testID={`${testID}.icon`}
         name={EXTERNAL}
-        size={EXTERNAL_ICON}
-        tintColor={disabled ? colors.placeholder : colors.brand}
+        size={12}
+        tintColor={disabled ? colors.placeholder : colors.surface}
       />
     </PressableScale>
   );
@@ -176,7 +237,6 @@ export function ListingSkeleton({
               {tall ? <Skeleton width={72} height={22} radius={radius.full} /> : null}
             </View>
           </View>
-          <Skeleton width={EXTERNAL_ICON} height={EXTERNAL_ICON} radius={radius.sm} />
         </View>
       ))}
     </View>
@@ -202,17 +262,17 @@ export function ListingFooter({
   );
 }
 
-/** D33: each gov / international listing is its own website card (white, radius 16, faint edge, soft shadow, 12 apart). */
+/**
+ * D33: each gov / international listing is its own website card (white, radius 16, faint edge, soft shadow, 12
+ * apart). Client review 2026-12-12: the text runs full width and the deadline and the apply pill share the last row.
+ */
 export const listingRowStyles = StyleSheet.create({
   row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing['2'],
+    gap: spacing['1'] + spacing['0.5'],
     minHeight: 64,
     marginHorizontal: spacing['4'],
     marginBottom: spacing['3'],
-    paddingLeft: spacing['4'],
-    paddingRight: spacing['1'],
+    paddingHorizontal: spacing['4'],
     paddingVertical: spacing['3'],
     backgroundColor: colors.surface,
     borderRadius: radius.card,
@@ -220,8 +280,17 @@ export const listingRowStyles = StyleSheet.create({
     borderColor: colors.cardEdge,
     boxShadow: shadows.card,
   },
-  text: { flex: 1, gap: spacing['1'] },
+  text: { gap: spacing['1'] },
   pills: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing['2'], marginTop: 2 },
+  /** Deadline (left) and the apply pill (right); they wrap onto two lines at large text. */
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing['2'],
+    marginTop: spacing['1'],
+  },
 });
 
 const styles = StyleSheet.create({
@@ -252,13 +321,20 @@ const styles = StyleSheet.create({
   },
   cell: { flex: 1, gap: 2 },
   deadline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing['2'] },
-  link: {
-    width: ICON_BUTTON,
-    height: ICON_BUTTON,
+  searchCard: { overflow: 'hidden' },
+  // Website: px-3.5 py-1.5, rounded-full, raised with a tinted shadow (none once expired).
+  apply: {
+    height: APPLY_HEIGHT,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: spacing['1'],
+    paddingHorizontal: spacing['3'] + spacing['0.5'],
     borderRadius: radius.full,
+    overflow: 'hidden',
   },
+  applyGov: { backgroundColor: gradients.govApply.colors[0], boxShadow: shadows.govApply },
+  applyIntl: { backgroundColor: gradients.intlApply.colors[0], boxShadow: shadows.intlApply },
+  applyOff: { backgroundColor: colors.fill },
   skeletonRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',

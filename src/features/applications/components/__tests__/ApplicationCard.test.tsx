@@ -32,16 +32,17 @@ describe('StatusPill', () => {
     expect(screen.getByTestId('p')).toHaveTextContent(label);
   });
 
-  // D32: the colour says what the status needs (amber = needs you, blue = waiting, green = done, red = closed),
-  // not which stage it is; the old indigo / amber / emerald stage groups are gone.
-  it('colours by need: amber needs you, blue waiting, green done, red closed', async () => {
+  // Raj 2026-12-12: the website colours (lib/applicationStatus.ts statusPillClass) replace D32's colour-by-need.
+  it('uses the website colours: interview indigo, documents amber, offer green, reviewed sky, applied muted, closed red', async () => {
     const tones: [string, string, string][] = [
-      ['InterviewScheduled', colors.amberSoft, colors.amberText],
+      ['InterviewScheduled', colors.indigoSoft, colors.indigoText],
+      ['InterviewAccepted', colors.indigoSoft, colors.indigoText],
       ['DocumentsRequested', colors.amberSoft, colors.amberText],
-      ['OfferSent', colors.amberSoft, colors.amberText],
-      ['Reviewed', colors.skySoft, colors.skyText],
-      ['InterviewAccepted', colors.skySoft, colors.skyText],
+      ['OfferSent', colors.successSoft, colors.successText],
       ['Joined', colors.successSoft, colors.successText],
+      ['Reviewed', colors.skySoft, colors.skyText],
+      ['Applied', colors.muted, colors.foreground],
+      ['OnHold', colors.muted, colors.mutedForeground],
       ['Rejected', colors.destructiveSoft, colors.errorText],
     ];
     for (const [status, bg, fg] of tones) {
@@ -59,19 +60,32 @@ describe('StatusPill', () => {
 });
 
 describe('ProgressSegments', () => {
-  // D32: the numbered dots became a 4-pt five-segment bar with a "Step n of 5" caption (round 2: the stage name left
-  // the caption, the pill next to it already says it); the spoken progress keeps its shape and the name.
-  it('fills the segments up to the current step, names it, and says it in words for screen readers', async () => {
+  // Client review 2026-12-12: the website's five small numbered dots joined by thin lines (no caption; the pill says
+  // the status). Steps still to come are outlined in the light border colour, their number stays readable.
+  it('numbers the five steps, fills them up to the current one, and says it in words for screen readers', async () => {
     await renderWithProviders(<ProgressSegments testID="t" status="DocumentsRequested" />);
     expect(screen.getByLabelText('Progress: step 4 of 5, Documents')).toBeOnTheScreen();
-    expect(screen.getByText('Step 4 of 5')).toBeOnTheScreen();
-    for (let i = 0; i < 5; i++) expect(screen.getByTestId(`t.segment.${i}`)).toBeOnTheScreen();
+    expect(screen.queryByText('Step 4 of 5')).not.toBeOnTheScreen();
+    for (let i = 0; i < 5; i++) {
+      expect(within(screen.getByTestId(`t.segment.${i}`)).getByText(String(i + 1))).toBeOnTheScreen();
+    }
     expect(flat(screen.getByTestId('t.segment.3').props.style).backgroundColor).toBe(colors.brand);
-    expect(flat(screen.getByTestId('t.segment.4').props.style).backgroundColor).not.toBe(colors.brand);
+    const todo = flat(screen.getByTestId('t.segment.4').props.style);
+    expect(todo.backgroundColor).toBe(colors.surface);
+    expect(todo.borderColor).toBe(colors.border);
+    expect(flat(screen.getByTestId('t.segment.3').props.style).width).toBe(20);
     // R3 #12: a progress bar with a value, like CompletenessRing and MatchRing.
     const bar = screen.getByTestId('t');
     expect(bar.props.accessibilityRole).toBe('progressbar');
     expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 5, now: 4 });
+  });
+
+  it('a rejection is a tinted red box with the website sentence (website applications.tsx:314-319)', async () => {
+    await renderWithProviders(<ProgressSegments testID="t" status="Rejected" />);
+    expect(screen.getByText('Application closed by recruiter')).toBeOnTheScreen();
+    const box = flat(screen.getByTestId('t').props.style);
+    expect(box.backgroundColor).toBe(colors.destructiveSoft);
+    expect(box.borderColor).toBe(colors.destructiveEdge);
   });
 
   it('a rejection shows the website sentence instead of the bar', async () => {
@@ -126,15 +140,24 @@ describe('VerticalTimeline', () => {
     );
   });
 
-  it('D32 round 2: the rail is continuous (2-pt gap at the nodes) and every non-last row is at least 48 pt', async () => {
+  // Client review 2026-12-12: an undated stage ("Reviewed") left an empty gap; rows are 40 pt with a 12-pt gap.
+  it('the rail is continuous (2-pt gap at the nodes) and every non-last row is at least 40 pt', async () => {
     await show(interviewVirtual);
     for (let i = 0; i < 4; i++) {
       const rail = flat(screen.getByTestId(`vt.rail.${i}`).props.style);
       expect(rail.marginVertical).toBe(2);
       expect(rail.width).toBe(2);
-      expect(flat(screen.getByTestId(`vt.row.${i}`).props.style).minHeight).toBe(48);
+      expect(flat(screen.getByTestId(`vt.row.${i}`).props.style).minHeight).toBe(40);
     }
     expect(screen.queryByTestId('vt.rail.4')).not.toBeOnTheScreen();
+  });
+
+  // Client review 2026-12-12: the current node was the status colour (brown) beside blue done nodes; it is brand blue.
+  it('the current node is brand blue like the done ones, with a soft halo', async () => {
+    await show(interviewVirtual);
+    const node = flat(screen.getByTestId('vt.node.2').props.style);
+    expect(node.backgroundColor).toBe(colors.brand);
+    expect(node.borderColor).toBe(colors.brandSoft);
   });
 
   it('shows the dates the data has: applied on, interview, joining', async () => {
@@ -167,7 +190,6 @@ describe('ApplicationCard', () => {
     expect(screen.getByText('Applied 25 Oct 2026').props.numberOfLines).toBeUndefined();
     expect(screen.getByLabelText('Status: Applied')).toBeOnTheScreen();
     expect(screen.getByLabelText('Progress: step 1 of 5, Applied')).toBeOnTheScreen();
-    expect(screen.getByText('Step 1 of 5')).toBeOnTheScreen();
     expect(screen.getByText('Application received by hospital')).toBeOnTheScreen();
   });
 
@@ -201,11 +223,12 @@ describe('ApplicationCard', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('says what needs an answer in an action row at the bottom of the card (D32)', async () => {
+  it('says what needs an answer in a compact action row at the bottom of the card, in the status colour', async () => {
     await render(interviewVirtual);
     expect(screen.getByText('Respond to your interview invitation')).toBeOnTheScreen();
     const row = screen.getByTestId(`application.row.${interviewVirtual.id}.action`);
-    expect(flat(row.props.style).backgroundColor).toBe(colors.amberSoft);
+    expect(flat(row.props.style).backgroundColor).toBe(colors.indigoSoft);
+    expect(flat(row.props.style).minHeight).toBe(32);
     expect(screen.getByTestId(`application.row.${interviewVirtual.id}.action.chevron`)).toBeOnTheScreen();
   });
 
@@ -230,6 +253,18 @@ describe('ApplicationCard', () => {
   it('a joining date is shown', async () => {
     await render(joiningConfirmed);
     expect(screen.getByText('Joining on 26 Nov 2026')).toBeOnTheScreen();
+  });
+
+  // Client review 2026-12-12: the card is compact like the website's: the pill and a chevron share the title block
+  // (no pill row of its own), and the hospital line may wrap to two lines at large text.
+  it('is compact: pill beside the applied date, a chevron at the top right, hospital line up to 2 lines', async () => {
+    await render(applied);
+    const id = `application.row.${applied.id}`;
+    const meta = within(screen.getByTestId(`${id}.meta`));
+    expect(meta.getByText('Applied 25 Oct 2026')).toBeOnTheScreen();
+    expect(meta.getByLabelText('Status: Applied')).toBeOnTheScreen();
+    expect(screen.getByTestId(`${id}.chevron`)).toBeOnTheScreen();
+    expect(screen.getByText('Seed City Multispeciality Hospital · Kolkata').props.numberOfLines).toBe(2);
   });
 
   it('uses the location when the job has no city', async () => {

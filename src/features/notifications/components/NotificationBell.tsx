@@ -37,6 +37,7 @@ export function NotificationBell() {
             color="brandForeground"
             maxFontSizeMultiplier={1}
             numberOfLines={1}
+            style={styles.count}
           >
             {count}
           </AppText>
@@ -58,8 +59,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: spacing['1'],
     right: spacing['1'],
+    // minHeight, not height: a fixed 18 clipped the digit on Android (client review 2026-12-12).
     minWidth: BADGE,
-    height: BADGE,
+    minHeight: BADGE,
     paddingHorizontal: spacing['1'],
     borderRadius: radius.full,
     backgroundColor: colors.brand,
@@ -68,4 +70,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  count: { includeFontPadding: false, textAlignVertical: 'center', lineHeight: 13 },
 });

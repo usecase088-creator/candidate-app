@@ -7,6 +7,7 @@ import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { applicantMe } from '@/test/fixtures/applications';
 import { installJobsBackend } from '@/test/msw/jobs';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
+import { colors, fontSizes } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -170,7 +171,9 @@ describe('CV preview', () => {
     await open();
     expect(await screen.findByText("You've uploaded a CV")).toBeOnTheScreen();
     expect(
-      screen.getByText('Your CV document my-cv.pdf has been uploaded and will be sent with your applications.'),
+      screen.getByText(
+        'Your CV document my-cv.pdf has been uploaded and will be sent with your applications.',
+      ),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('cv.document')).toHaveTextContent('Download Document');
   });
@@ -278,7 +281,9 @@ describe('CV preview', () => {
           ...doctor,
           profile: {
             ...doctor.profile,
-            publicationDetails: [{ title: 'Primary PCI', authors: 'Sengupta A', journal: 'IHJ', doi: '10.1/x' }],
+            publicationDetails: [
+              { title: 'Primary PCI', authors: 'Sengupta A', journal: 'IHJ', doi: '10.1/x' },
+            ],
           },
         },
       });
@@ -304,6 +309,30 @@ describe('CV preview', () => {
       expect(screen.getByTestId('cv.pdf')).toBeBusy();
       finish(true);
       await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalled());
+    });
+  });
+});
+
+// Client review 2026-12-12 (s71-s73): the side column read bigger than the website CV (CvDocument.tsx).
+describe('CV side column sizes (website CvDocument)', () => {
+  const flat = (s: unknown) => StyleSheet.flatten(s as never) ?? {};
+
+  it('education: degree 12/600, institution 11 muted (was 14 and brand blue)', async () => {
+    installJobsBackend({ me: full });
+    await open();
+    const entry = within(await screen.findByTestId('cv.entry.education.0'));
+    expect(flat(entry.getByText('MBBS').props.style)).toMatchObject({ fontSize: fontSizes.sm.fontSize });
+    expect(flat(entry.getByTestId('cv.entry.education.0.sub').props.style)).toMatchObject({
+      fontSize: fontSizes.xs.fontSize,
+      color: colors.mutedForeground,
+    });
+  });
+
+  it('availability line is 12 pt (website text-xs font-medium)', async () => {
+    installJobsBackend({ me: { ...full, profile: { ...full.profile, availability: 'Immediate' } } });
+    await open();
+    expect(flat((await screen.findByTestId('cv.entry.availability.0')).props.style)).toMatchObject({
+      fontSize: fontSizes.sm.fontSize,
     });
   });
 });

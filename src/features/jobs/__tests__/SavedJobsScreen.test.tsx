@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import * as Network from 'expo-network';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { delay, http, HttpResponse } from 'msw';
+import { StyleSheet } from 'react-native';
 
 import { appRoutes } from '@/test/appRoutes';
 import { API } from '@/test/msw/handlers';
@@ -42,6 +43,23 @@ describe('Saved jobs', () => {
     await screen.findByTestId('job.card.a');
     expect(screen.getByTestId('saved.count')).toHaveTextContent('2 roles bookmarked for later');
     expect(ids()).toEqual(['b', 'a']);
+  });
+
+  // Client #5: the website footer is on every page (routes/__root.tsx).
+  it('the website footer closes the page', async () => {
+    installJobsBackend({ jobs: [a], saved: saved(a) });
+    await open();
+    await screen.findByTestId('job.card.a');
+    expect(screen.getByTestId('saved.appFooter')).toBeOnTheScreen();
+  });
+
+  // Website saved-jobs.tsx: the count and "Browse opportunities" share one row.
+  it('the count and the browse link share one row', async () => {
+    installJobsBackend({ jobs: [a], saved: saved(a) });
+    await open();
+    await screen.findByTestId('job.card.a');
+    expect(StyleSheet.flatten(screen.getByTestId('saved.header').props.style).flexDirection).toBe('row');
+    expect(screen.getByTestId('saved.browse')).toHaveTextContent('Browse opportunities');
   });
 
   it('count is singular for one job', async () => {

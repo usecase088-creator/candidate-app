@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { SymbolViewProps } from 'expo-symbols';
 import { type ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -46,7 +46,7 @@ const LABEL_TRACKING = 0.06 * fontSizes.sm.fontSize;
 /**
  * Website jobs.$jobId.tsx on a phone, in its order and wording (D33, client issue #6 "too filled"): header card, tag
  * chips, one white card per section with a small uppercase label, the Compensation card (2x2 stat tiles) and Match
- * insights. Native header (the role as its title once loaded); Apply + Save in a sticky bar under the scroll view
+ * insights. Native header titled "Job details" (the role is in the header card, not repeated); Apply + Save in a sticky bar under the scroll view
  * (so it never covers the content).
  */
 export function JobDetailsScreen() {
@@ -112,30 +112,27 @@ function Details({ job }: { job: Job }) {
 
   return (
     <>
-      <Stack.Screen options={{ title: job.role }} />
-
       <View style={styles.cards}>
         <Card testID="job.header" style={styles.headerCard}>
           <View style={styles.headerRow}>
             <LogoTile testID="job.logo" name={job.hospital} uri={job.hospitalLogoUrl} size={48} />
-            <View style={styles.headerText}>
-              <AppText variant="title" numberOfLines={3}>
-                {job.role}
-              </AppText>
+            <View testID="job.header.text" style={styles.headerText}>
+              <AppText variant="title">{job.role}</AppText>
               {job.hospitalVerified ? (
                 <Pill testID="job.verified" label="Verified Hospital" tone="brand" icon={ICONS.seal} />
               ) : null}
-              <AppText color="foreground" numberOfLines={2}>{`${job.hospital} · ${job.specialty}`}</AppText>
+              <AppText color="foreground">{`${job.hospital} · ${job.specialty}`}</AppText>
+              {/* Website jobs.$jobId.tsx:108: the meta row is in the text column, right of the logo. */}
+              <View style={styles.meta}>
+                <Meta id="location" icon={ICONS.location} text={job.location} />
+                <Meta id="type" icon={ICONS.briefcase} text={job.type} />
+                <Meta
+                  id="posted"
+                  icon={ICONS.calendar}
+                  text={`Posted ${postedLabel(job.postedDays, { sentence: true })}`}
+                />
+              </View>
             </View>
-          </View>
-          <View style={styles.meta}>
-            <Meta id="location" icon={ICONS.location} text={job.location} />
-            <Meta id="type" icon={ICONS.briefcase} text={job.type} />
-            <Meta
-              id="posted"
-              icon={ICONS.calendar}
-              text={`Posted ${postedLabel(job.postedDays, { sentence: true })}`}
-            />
           </View>
         </Card>
 
@@ -326,9 +323,12 @@ function CheckList({ items }: { items: string[] }) {
 
 /** One meta item of the header: a 12-pt muted icon and 12-pt muted text (website MapPin / Briefcase / Calendar). */
 function Meta({ id, icon, text }: { id: string; icon: SymbolViewProps['name']; text: string }) {
+  // The icon grows with the text (up to the 2x cap of `secondary`), so it never looks lost beside large text.
+  const { fontScale } = useWindowDimensions();
+  const size = Math.round(12 * Math.min(Math.max(fontScale, 1), 2));
   return (
     <View testID={`job.meta.${id}`} style={styles.metaItem}>
-      <Icon testID={`job.meta.${id}.icon`} name={icon} tintColor={colors.mutedForeground} size={12} />
+      <Icon testID={`job.meta.${id}.icon`} name={icon} tintColor={colors.mutedForeground} size={size} />
       <AppText variant="secondary" color="mutedForeground" style={styles.shrink}>
         {text}
       </AppText>
@@ -399,7 +399,13 @@ const styles = StyleSheet.create({
   headerCard: { gap: spacing['3'] },
   headerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['3'] },
   headerText: { flex: 1, flexShrink: 1, gap: spacing['1'] },
-  meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing['4'], rowGap: spacing['1'] },
+  meta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: spacing['3'],
+    rowGap: spacing['1'],
+    paddingTop: spacing['1'],
+  },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'], flexShrink: 1 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'] },
   chip: {
@@ -414,7 +420,7 @@ const styles = StyleSheet.create({
   sectionCard: { gap: spacing['2'] },
   label: { textTransform: 'uppercase', letterSpacing: LABEL_TRACKING },
   // Website body copy: 14 with relaxed leading (22.75).
-  prose: { lineHeight: 22 },
+  prose: { lineHeight: 22, color: colors.prose },
   matchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['3'] },
   matchText: { flex: 1 },
   center: { alignItems: 'center', gap: spacing['4'], padding: spacing['6'] },
