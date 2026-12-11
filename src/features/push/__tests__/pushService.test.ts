@@ -104,7 +104,6 @@ describe('setupPushChannel (Android)', () => {
   const CHANNEL = {
     name: 'ApronHanger',
     importance: 4,
-    sound: 'default',
     vibrationPattern: [0, 250, 250, 250],
     lightColor: '#326AD9',
     lockscreenVisibility: 1,
@@ -116,6 +115,17 @@ describe('setupPushChannel (Android)', () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     await setupPushChannel();
     expect(N.setNotificationChannelAsync).toHaveBeenCalledWith('default', CHANNEL);
+  });
+
+  // Found on the phone (2026-12-12): expo-notifications reads `sound` as a file name in res/raw. 'default' is no such
+  // file, so the channel got no sound at all ("Custom sound 'default' not found"). Leaving the key out gives the
+  // phone's default notification sound (DEFAULT_NOTIFICATION_URI).
+  it('leaves the sound key out so Android uses the default notification sound', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await setupPushChannel();
+    const options = N.setNotificationChannelAsync.mock.calls[0]?.[1];
+    expect(options).toBeDefined();
+    expect(options).not.toHaveProperty('sound');
   });
 
   it('does nothing on iOS and never throws', async () => {

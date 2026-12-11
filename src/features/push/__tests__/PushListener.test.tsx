@@ -34,7 +34,7 @@ describe('PushListener', () => {
     await renderWithProviders(<PushListener />);
     expect(N.setNotificationChannelAsync).toHaveBeenCalledWith(
       'default',
-      expect.objectContaining({ importance: 4, sound: 'default' }),
+      expect.objectContaining({ importance: 4 }),
     );
   });
 });

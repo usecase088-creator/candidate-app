@@ -3,6 +3,18 @@
 # emulator or simulator (no push there) or when it was already shown. Used with `runFlow` after landing on Home.
 appId: work.apronhanger.candidate.dev
 ---
+# Android: Google's "Save password" sheet opens over the app right after sign-in and hides the primer (seen on Raj's
+# phone 2026-12-12). Close it with Back first (never "Continue").
+- extendedWaitUntil:
+    visible: 'Save password.*'
+    timeout: 3000
+    optional: true
+- runFlow:
+    when:
+      platform: Android
+      visible: 'Save password.*'
+    commands:
+      - back
 - extendedWaitUntil:
     visible:
       id: push.primer

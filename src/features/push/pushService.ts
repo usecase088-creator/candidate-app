@@ -53,7 +53,8 @@ export async function setupPushChannel(): Promise<void> {
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
       name: 'ApronHanger',
       importance: AndroidImportance.HIGH,
-      sound: 'default',
+      // No `sound` key: expo-notifications reads it as a res/raw file name ('default' is none, so the channel was
+      // silent). Without it the channel plays the phone's default notification sound.
       vibrationPattern: [0, 250, 250, 250],
       lightColor: colors.brand,
       lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,

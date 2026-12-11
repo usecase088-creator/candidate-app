@@ -207,7 +207,7 @@ function CvSheet({ cv }: { cv: Cv }) {
                   variant="caption"
                   weight="semibold"
                   color="mutedForeground"
-                  numberOfLines={1}
+                  numberOfLines={2}
                   style={styles.metricLabel}
                 >
                   {k}

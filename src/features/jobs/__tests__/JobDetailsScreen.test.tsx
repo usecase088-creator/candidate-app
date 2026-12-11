@@ -311,6 +311,19 @@ describe('Job details: D33 layout (website job page)', () => {
     expect(flat(screen.getByText('Experience').props.style).textTransform).toBe('uppercase');
   });
 
+  // Seen on the phone (2026-12-12): tabular figures widen the hyphen, so "Full-time" read "Full - time". Only values
+  // with digits get them.
+  it('stat values with digits use tabular figures; words like "Full-time" do not', async () => {
+    installJobsBackend({ jobs: [full] });
+    await open();
+    const tiles = within(await screen.findByTestId('job.stats'));
+    const typeValue = within(screen.getByTestId('job.stats.type')).getAllByText(/./).at(-1);
+    expect(flat(typeValue?.props.style).fontVariant).toBeUndefined();
+    const expValue = within(screen.getByTestId('job.stats.experience')).getAllByText(/\d/).at(-1);
+    expect(flat(expValue?.props.style).fontVariant).toEqual(['tabular-nums']);
+    expect(tiles.getByTestId('job.stats.type')).toBeOnTheScreen();
+  });
+
   it('match insights is a compact white card with the label and the ring', async () => {
     installJobsBackend({ jobs: [full] });
     await open();

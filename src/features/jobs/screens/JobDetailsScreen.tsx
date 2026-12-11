@@ -359,7 +359,8 @@ function Stat({ id, label, value }: { id: string; label: string; value: string }
       <AppText variant="caption" color="mutedForeground" accessibilityLabel={label} style={styles.statLabel}>
         {label}
       </AppText>
-      <AppText weight="medium" tabular numberOfLines={2}>
+      {/* Tabular figures only for numbers: they widen a hyphen ("Full - time"). */}
+      <AppText weight="medium" tabular={/\d/.test(value)} numberOfLines={2}>
         {value}
       </AppText>
     </View>

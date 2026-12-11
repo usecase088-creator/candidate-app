@@ -1,7 +1,7 @@
 import { useFonts } from 'expo-font';
 import * as Sharing from 'expo-sharing';
 import * as WebBrowser from 'expo-web-browser';
-import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import { applicantMe } from '@/test/fixtures/applications';
@@ -241,6 +241,14 @@ describe('CV preview', () => {
       await open();
       expect(await screen.findByTestId('cv.metric.Experience')).toHaveTextContent(/7\+ yrs/);
       expect(screen.getByTestId('cv.metric.Procedure volume')).toHaveTextContent(/850\+/);
+    });
+
+    // Seen on the phone (2026-12-12): at 412 pt the half-width tile cut the label to "PROCEDURE VOLU…".
+    it('a long tile label wraps to a second line instead of being cut', async () => {
+      installJobsBackend({ me: doctor });
+      await open();
+      const tile = within(await screen.findByTestId('cv.metric.Procedure volume'));
+      expect(tile.getByText('Procedure volume').props.numberOfLines).toBe(2);
     });
 
     it('section titles are small uppercase tracked headings with a rule, like a printed CV', async () => {
