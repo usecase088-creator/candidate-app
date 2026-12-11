@@ -14,11 +14,14 @@ export function tabBarHeight(fontScale: number, bottomInset: number): number {
   return DEFAULT_HEIGHT + Math.ceil(grown * EXTRA_PER_POINT) + bottomInset;
 }
 
-/** Drawn width of "Applications", the longest label, at 11 pt Inter Medium (measured: about 69 pt). */
-const LONGEST_LABEL_WIDTH = 70;
+/**
+ * Drawn width of "Applications", the longest label, at 11 pt Inter Medium (measured: about 69 pt), with a margin: at
+ * 320 pt a 1.08 cap still cut it to "Applicatio…" on the phone (round 2, x06).
+ */
+const LONGEST_LABEL_WIDTH = 72;
 const TAB_COUNT = 4;
-/** Room the tab item keeps on each side of its label. */
-const LABEL_SIDE_ROOM = 2;
+/** Room the tab item keeps on each side of its label (the item's own inset; 2 was too little on the phone). */
+const LABEL_SIDE_ROOM = 6;
 
 /**
  * The one font-scale cap for all four tab labels: as much as TAB_LABEL_MAX_SCALE, but no more than "Applications"

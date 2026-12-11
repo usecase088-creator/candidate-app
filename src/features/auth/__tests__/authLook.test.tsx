@@ -87,3 +87,36 @@ describe('field icons (website: User, Phone, Mail, Lock inside the inputs)', () 
     for (const id of ids) expect(screen.getByTestId(`${id}.leadingIcon`)).toBeOnTheScreen();
   });
 });
+
+// Round 2 client review.
+describe('round 2 polish', () => {
+  it('the long website password hint is drawn compact so it fits beside the lock icon', async () => {
+    await open('/signup', 'signup.screen');
+    expect(flat(screen.getByTestId('signup.password').props.style)).toMatchObject({
+      fontSize: fontSizes.sm.fontSize,
+    });
+  });
+
+  it('Password Requirements is the website dashed box: 10-pt uppercase title, 11-pt items', async () => {
+    await open('/signup', 'signup.screen');
+    const box = screen.getByTestId('signup.requirements');
+    expect(flat(box.props.style)).toMatchObject({ borderStyle: 'dashed', borderWidth: 1 });
+    expect(flat(screen.getByText('Password Requirements:').props.style)).toMatchObject({
+      fontSize: 10,
+      textTransform: 'uppercase',
+    });
+    expect(flat(screen.getByText('At least 8 characters long').props.style)).toMatchObject({
+      fontSize: fontSizes.xs.fontSize,
+    });
+  });
+
+  it('the Candidate pill has the website sparkle', async () => {
+    await open('/signup', 'signup.screen');
+    expect(screen.getByTestId('signup.role.icon')).toBeOnTheScreen();
+  });
+
+  it('forgot password: the block sits under the brand header, not centred far below it', async () => {
+    await open('/forgot-password', 'forgot.screen');
+    expect(flat(screen.getByTestId('forgot.page').props.style).justifyContent).not.toBe('center');
+  });
+});

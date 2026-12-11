@@ -123,7 +123,6 @@ describe('interview', () => {
     expect(join.props.accessibilityRole).toBe('link');
     expect(within(join).getByText('Join Meeting')).toBeOnTheScreen();
     expect(screen.getByTestId('action.interview.join.icon')).toBeOnTheScreen();
-    expect(StyleSheet.flatten(within(join).getByText('Join Meeting').props.style).textDecorationLine).toBe('underline');
     await fireEvent.press(join);
     expect(browser).toHaveBeenCalledWith('https://example.org/meet/seed-interview');
   });
@@ -154,6 +153,41 @@ describe('interview', () => {
       expect(button.minHeight).toBe(36);
       expect(button.alignSelf).not.toBe('stretch');
     }
+  });
+
+  // Round 2 review (s33): Accept was brand blue on the indigo panel, Decline bare red text on its own line with an empty
+  // band under it. Website CandidateActionCard.tsx:76-143: indigo-200 edge and indigo-900 title on the panel, Accept
+  // indigo-600 with a check icon, Request Reschedule outlined indigo, Decline outlined red.
+  it('is the website indigo panel: indigo Accept with a check, indigo outline Reschedule, red outline Decline', async () => {
+    await show(interviewVirtual);
+    const panel = StyleSheet.flatten(screen.getByTestId('action.card').props.style);
+    expect(panel).toMatchObject({ borderColor: colors.indigoEdge, borderWidth: 1 });
+    expect(StyleSheet.flatten(screen.getByTestId('action.card.title').props.style).color).toBe(
+      colors.indigoTitle,
+    );
+    const style = (id: string) =>
+      StyleSheet.flatten(screen.getByTestId(`action.interview.${id}`).props.style);
+    expect(style('accept').backgroundColor).toBe(colors.indigoSolid);
+    expect(screen.getByTestId('action.interview.accept.icon')).toBeOnTheScreen();
+    expect(style('reschedule')).toMatchObject({ borderColor: colors.indigoEdge, borderWidth: 1 });
+    expect(
+      StyleSheet.flatten(
+        within(screen.getByTestId('action.interview.reschedule')).getByText('Request Reschedule').props.style,
+      ).color,
+    ).toBe(colors.indigoText);
+    expect(style('decline')).toMatchObject({ borderColor: colors.destructiveOutlineEdge, borderWidth: 1 });
+    expect(
+      StyleSheet.flatten(
+        within(screen.getByTestId('action.interview.decline')).getByText('Decline').props.style,
+      ).color,
+    ).toBe(colors.destructiveOutlineText);
+  });
+
+  // Round 2 review (s33): no underline showed on the phone. A drawn 1-pt line under the words, not text decoration.
+  it('Join Meeting has a drawn underline', async () => {
+    await show(interviewVirtual);
+    const line = StyleSheet.flatten(screen.getByTestId('action.interview.join.underline').props.style);
+    expect(line).toMatchObject({ borderBottomWidth: 1, borderColor: colors.brandText });
   });
 
   it('every button has a spoken label', async () => {

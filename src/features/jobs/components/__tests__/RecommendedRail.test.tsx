@@ -54,7 +54,26 @@ describe('RecommendedRail', () => {
     expect(card.getByTestId('recommended.verified.a')).toBeOnTheScreen();
     const name = flat(card.getByText('Hospital a').props.style);
     expect(name.flex).toBeUndefined();
-    expect(name.flexShrink).toBe(1);
+    // Round 2 (x03): flexShrink in the wrapping row squeezed a long name to "H.." at large text. The name keeps its
+    // own width up to the full line (and wraps there); the pill moves to the next line instead.
+    expect(name.flexShrink).toBeUndefined();
+    expect(name.maxWidth).toBe('100%');
+  });
+
+  // Round 2 review (s02): the card shadow (0 10px 28px -10px, so 28 pt below the card) was cut by the scroll view's
+  // bottom edge, leaving a hard seam inside the panel.
+  it('the row leaves room below the cards for the whole card shadow, so the panel shows no seam', async () => {
+    await show([matched('a'), matched('b')]);
+    const row = flat(screen.getByTestId('recommended.row').props.contentContainerStyle);
+    expect(row.paddingBottom).toBeGreaterThanOrEqual(28);
+    expect(flat(screen.getByTestId('recommended.rail').props.style).paddingBottom).toBe(0);
+  });
+
+  it('the pin sits on the first line of a meta line that wraps', async () => {
+    await show([matched('a')]);
+    const meta = flat(screen.getByTestId('recommended.meta.a').props.style);
+    expect(meta.alignItems).toBe('flex-start');
+    expect(flat(screen.getByTestId('recommended.pin.a').props.style).marginTop).toBeGreaterThan(0);
   });
 
   it('R3 a11y P2-13: the card speaks the city and the salary too, and that line may wrap', async () => {

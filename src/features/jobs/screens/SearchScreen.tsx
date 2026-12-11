@@ -117,7 +117,7 @@ export function SearchScreen() {
       />
 
       {view === 'ready' && (
-        <View style={styles.heading}>
+        <View testID="search.heading" style={styles.heading}>
           <AppText variant="heading" style={styles.flex}>
             All Opportunities
           </AppText>
@@ -178,7 +178,8 @@ const styles = StyleSheet.create({
   heading: {
     gap: spacing['0.5'],
     paddingTop: spacing['2'],
-    paddingBottom: spacing['1'],
+    // Same gap above the first card as Home's listHeading.
+    paddingBottom: spacing['3'],
   },
   flex: { flex: 1 },
 });

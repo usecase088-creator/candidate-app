@@ -53,7 +53,10 @@ describe('Application details: content', () => {
     setup([applied]);
     await open(applied.id);
     expect(await screen.findByRole('header', { name: 'ICU Nurse' })).toBeOnTheScreen();
-    expect(screen.getByText('Seed City Multispeciality Hospital · Kolkata')).toBeOnTheScreen();
+    // Round 2: the city wraps with the hospital's last word (no-break spaces; the matcher folds them into spaces).
+    expect(screen.getByText(/Seed City Multispeciality Hospital/).props.children).toBe(
+      'Seed City Multispeciality Hospital\u00A0·\u00A0Kolkata',
+    );
     expect(screen.getByText('Applied 25 Oct 2026')).toBeOnTheScreen();
     expect(screen.getByLabelText('Status: Applied')).toBeOnTheScreen();
     expect(screen.getByLabelText(/^Applied, current stage, 25 Oct 2026/)).toBeOnTheScreen();

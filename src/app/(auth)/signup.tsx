@@ -31,6 +31,8 @@ import { firstError, otpError, signupSchema, type SignupValues } from '@/feature
 import { PRIVACY_URL, TERMS_URL } from '@/lib/site';
 import { spacing } from '@/theme/tokens';
 
+const SPARKLES = { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' } as const;
+
 const USER = { ios: 'person', android: 'person', web: 'person' } as const;
 const PHONE = { ios: 'phone', android: 'phone', web: 'phone' } as const;
 const MAIL = { ios: 'envelope', android: 'mail', web: 'mail' } as const;
@@ -146,7 +148,10 @@ export default function Signup() {
           {/* Website auth.tsx: the "Candidate" pill sits beside the title; on a narrow screen it wraps under it. */}
           <View testID="signup.titleRow" style={styles.titleRow}>
             <AppText variant="display">Create your account</AppText>
-            <Pill testID="signup.role" label="Candidate" tone="brand" />
+            {/* Optical centre: the 32-pt display line box sits the pill ~4 pt high without the nudge. */}
+            <View style={styles.roleNudge}>
+              <Pill testID="signup.role" label="Candidate" tone="brand" icon={SPARKLES} />
+            </View>
           </View>
           <AppText color="mutedForeground">
             Join 1.2L+ verified healthcare professionals across India.
@@ -248,6 +253,7 @@ export default function Signup() {
                     required
                     accessibilityLabel="Password"
                     placeholder="Min. 8 chars, 1 upper, 1 lower, 1 special"
+                    compactPlaceholder
                     isNew
                     returnKeyType="done"
                     onSubmitEditing={() => void submitDetails()}
@@ -409,6 +415,7 @@ const styles = StyleSheet.create({
   fields: { gap: spacing['4'] },
   // Pushed to the bottom of a tall screen; on a short one it follows the form (same as sign-in).
   footer: { marginTop: 'auto', gap: spacing['4'] },
+  roleNudge: { paddingTop: spacing['1'] },
   titleRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

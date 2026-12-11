@@ -1,5 +1,6 @@
 // Interview Scheduled: date and place, then Accept, Request Reschedule or Decline (website: CandidateActionCard.tsx).
 // Decline asks once more (D26): it is final. Everything waits for the server's answer.
+// Round 2: the website's colours too: indigo Accept with a check, indigo outline Reschedule, red outline Decline.
 // Client review 2026-12-12 ("too filled"): the website panel. The facts on one text size with bold labels, Join Meeting
 // as an inline underlined link, and Accept / Request Reschedule / Decline as small buttons in one wrapping row.
 import { useState } from 'react';
@@ -20,6 +21,7 @@ import { CardFrame } from './CardFrame';
 
 const CALENDAR = { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' } as const;
 const LINK = { ios: 'link', android: 'link', web: 'link' } as const;
+const CHECK = { ios: 'checkmark.circle', android: 'check_circle', web: 'check_circle' } as const;
 
 export function InterviewCard({ application: a }: { application: Application }) {
   const respond = useRespond();
@@ -57,10 +59,18 @@ export function InterviewCard({ application: a }: { application: Application }) 
                 onPress={() => openLink(place.url)}
                 style={styles.link}
               >
-                <Icon testID="action.interview.join.icon" name={LINK} size={14} tintColor={colors.brandText} />
-                <AppText weight="medium" color="brandText" style={styles.underline}>
-                  Join Meeting
-                </AppText>
+                <Icon
+                  testID="action.interview.join.icon"
+                  name={LINK}
+                  size={14}
+                  tintColor={colors.brandText}
+                />
+                {/* A drawn line: text decoration did not show on the phone (round 2 review). */}
+                <View testID="action.interview.join.underline" style={styles.underline}>
+                  <AppText weight="medium" color="brandText">
+                    Join Meeting
+                  </AppText>
+                </View>
               </Pressable>
             </View>
           ) : (
@@ -103,7 +113,8 @@ export function InterviewCard({ application: a }: { application: Application }) 
               testID="action.interview.accept"
               label="Accept"
               accessibilityLabel="Accept interview"
-              variant="brand"
+              variant="indigo"
+              icon={CHECK}
               size="sm"
               fullWidth={false}
               haptic="medium"
@@ -114,7 +125,7 @@ export function InterviewCard({ application: a }: { application: Application }) 
               testID="action.interview.reschedule"
               label="Request Reschedule"
               accessibilityLabel="Request reschedule"
-              variant="outline"
+              variant="indigoOutline"
               size="sm"
               fullWidth={false}
               disabled={busy}
@@ -124,7 +135,7 @@ export function InterviewCard({ application: a }: { application: Application }) 
               testID="action.interview.decline"
               label="Decline"
               accessibilityLabel="Decline interview"
-              variant="destructiveText"
+              variant="destructiveOutline"
               size="sm"
               fullWidth={false}
               disabled={busy}
@@ -154,7 +165,7 @@ const styles = StyleSheet.create({
   when: { gap: spacing['1'] },
   linkRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing['1'] },
   link: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
-  underline: { textDecorationLine: 'underline' },
+  underline: { borderBottomWidth: 1, borderColor: colors.brandText },
   actions: { gap: spacing['2'] },
   answers: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'] },
 });

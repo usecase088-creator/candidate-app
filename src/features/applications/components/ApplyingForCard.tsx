@@ -9,6 +9,8 @@ import { Pill } from '@/components/ui/Pill';
 import { AppText } from '@/components/ui/Text';
 import { colors, fontSizes, radius, shadows, spacing } from '@/theme/tokens';
 
+import { hospitalLine } from '../logic/hospitalLine';
+
 const SEAL = { ios: 'checkmark.seal.fill', android: 'verified', web: 'verified' } as const;
 
 export function ApplyingForCard({ job, testID = 'apply.job' }: { job: Job; testID?: string }) {
@@ -29,7 +31,7 @@ export function ApplyingForCard({ job, testID = 'apply.job' }: { job: Job; testI
           {job.role}
         </AppText>
         <AppText variant="secondary" color="mutedForeground" numberOfLines={2}>
-          {`${job.hospital} · ${job.location}`}
+          {hospitalLine(job.hospital, job.location)}
         </AppText>
         {job.hospitalVerified ? (
           <View style={styles.pill}>

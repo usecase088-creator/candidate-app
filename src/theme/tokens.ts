@@ -52,6 +52,16 @@ export const colors = {
   emeraldText: '#047857',
   skySoft: '#E8F4FD',
   skyText: '#075985',
+  /** Round 2 (website CandidateActionCard / applications Timeline): indigo-600 Accept, indigo-200 edges, indigo-900 title. */
+  indigoSolid: '#4F46E5',
+  indigoEdge: '#C7D2FE',
+  indigoTitle: '#312E81',
+  /** Website Timeline: done "Documents" dot amber-600, done "Offer & Joining" dot emerald-600. */
+  amberSolid: '#D97706',
+  emeraldSolid: '#059669',
+  /** Website outlined Decline: border red-200, text red-700 (6.5:1 on white). */
+  destructiveOutlineEdge: '#FECACA',
+  destructiveOutlineText: '#B91C1C',
   border: '#D4DAE1',
   input: '#D4DAE1',
   ring: '#326AD9',

@@ -257,7 +257,8 @@ export function ListingFooter({
 }) {
   return (
     <AppText testID={testID} variant="secondary" color="mutedForeground" align="center" style={styles.footer}>
-      {`Showing ${shown} of ${total} ${noun} listings · Managed by ApronHanger`}
+      {/* Non-breaking spaces keep "Managed by ApronHanger" on one line (it orphaned "ApronHanger" at 360 pt). */}
+      {`Showing ${shown} of ${total} ${noun} listings · Managed\u00A0by\u00A0ApronHanger`}
     </AppText>
   );
 }

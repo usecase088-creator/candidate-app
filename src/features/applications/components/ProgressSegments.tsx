@@ -11,6 +11,8 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import { TIMELINE_STEPS, timelineView } from '../logic/status';
 
 const DOT = 20;
+/** Website Timeline (applications.tsx:329-337): a done "Documents" dot is amber-600, a done "Offer & Joining" emerald-600. */
+const DONE_FILL: Record<number, string> = { 3: colors.amberSolid, 4: colors.emeraldSolid };
 
 export function ProgressSegments({ testID, status }: { testID: string; status: string }) {
   const view = timelineView(status);
@@ -37,9 +39,17 @@ export function ProgressSegments({ testID, status }: { testID: string; status: s
     >
       {TIMELINE_STEPS.map((step, i) => {
         const done = i <= view.current;
+        const fill = DONE_FILL[i];
         return (
           <Fragment key={step}>
-            <View testID={`${testID}.segment.${i}`} style={[styles.dot, done ? styles.done : styles.todo]}>
+            <View
+              testID={`${testID}.segment.${i}`}
+              style={[
+                styles.dot,
+                done ? styles.done : styles.todo,
+                done && fill ? { backgroundColor: fill, borderColor: fill } : null,
+              ]}
+            >
               <AppText
                 variant="caption"
                 weight="semibold"

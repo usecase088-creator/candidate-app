@@ -9,12 +9,18 @@ import { AppText } from './Text';
 
 export type PanelTone = 'neutral' | 'applied' | 'info' | 'indigo' | 'success' | 'warning' | 'error';
 
-/** Tone = fill + icon colour only. Title and body stay `foreground` so the text reads on every tint. */
-const TONES: Record<PanelTone, { fill: ColorToken; icon: ColorToken }> = {
+/**
+ * Tone = fill + icon colour. Title and body stay `foreground` so the text reads on every tint, except indigo: the
+ * website interview panel has an indigo-200 edge and an indigo-900 title (round 2 review).
+ */
+const TONES: Record<
+  PanelTone,
+  { fill: ColorToken; icon: ColorToken; edge?: ColorToken; title?: ColorToken }
+> = {
   neutral: { fill: 'muted', icon: 'foreground' },
   applied: { fill: 'muted', icon: 'foreground' },
   info: { fill: 'skySoft', icon: 'skyText' },
-  indigo: { fill: 'indigoSoft', icon: 'indigoText' },
+  indigo: { fill: 'indigoSoft', icon: 'indigoText', edge: 'indigoEdge', title: 'indigoTitle' },
   success: { fill: 'successSoft', icon: 'successText' },
   warning: { fill: 'amberSoft', icon: 'amberText' },
   error: { fill: 'destructiveSoft', icon: 'errorText' },
@@ -36,7 +42,15 @@ export type PanelProps = {
 export function Panel({ testID, tone, icon, title, children, actions }: PanelProps) {
   const t = TONES[tone];
   return (
-    <View testID={testID} accessible={false} style={[styles.box, { backgroundColor: colors[t.fill] }]}>
+    <View
+      testID={testID}
+      accessible={false}
+      style={[
+        styles.box,
+        { backgroundColor: colors[t.fill] },
+        t.edge ? { borderWidth: 1, borderColor: colors[t.edge] } : null,
+      ]}
+    >
       <View style={styles.header}>
         {icon ? (
           <Icon
@@ -47,7 +61,12 @@ export function Panel({ testID, tone, icon, title, children, actions }: PanelPro
             style={styles.icon}
           />
         ) : null}
-        <AppText testID={`${testID}.title`} variant="heading" color="foreground" style={styles.title}>
+        <AppText
+          testID={`${testID}.title`}
+          variant="heading"
+          color={t.title ?? 'foreground'}
+          style={styles.title}
+        >
           {title}
         </AppText>
       </View>

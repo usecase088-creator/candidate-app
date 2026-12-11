@@ -624,6 +624,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: '40%',
     gap: spacing['1'],
+    // Tiles in a row share one height; the value sits at the bottom so a 2-line label does not drop it.
+    justifyContent: 'space-between',
     paddingHorizontal: spacing['3'],
     paddingVertical: spacing['3'],
     borderRadius: radius.md,
@@ -632,7 +634,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     boxShadow: shadows.soft,
   },
-  metricLabel: { textTransform: 'uppercase', letterSpacing: LABEL_TRACKING },
+  metricLabel: { fontSize: 10, lineHeight: 13, textTransform: 'uppercase', letterSpacing: LABEL_TRACKING },
   paper: {
     gap: spacing['8'],
     paddingHorizontal: spacing['5'],

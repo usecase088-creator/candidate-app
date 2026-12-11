@@ -10,7 +10,17 @@ import { PressableScale } from './PressableScale';
 import { AppText } from './Text';
 
 export type ButtonVariant =
-  'primary' | 'brand' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'destructiveText' | 'gradient';
+  | 'primary'
+  | 'brand'
+  | 'secondary'
+  | 'outline'
+  | 'ghost'
+  | 'destructive'
+  | 'destructiveText'
+  | 'destructiveOutline'
+  | 'indigo'
+  | 'indigoOutline'
+  | 'gradient';
 export type ButtonSize = 'lg' | 'md' | 'sm';
 
 /** `raised`: the website's shadow-soft under filled buttons (client review 2026-12-12, points 3 and 12). */
@@ -26,6 +36,10 @@ const VARIANTS: Record<ButtonVariant, VariantStyle> = {
   ghost: { bg: 'transparent', fg: 'foreground' },
   destructive: { bg: 'destructive', fg: 'destructiveForeground', raised: true },
   destructiveText: { bg: 'transparent', fg: 'errorText' },
+  // Website interview answers (CandidateActionCard.tsx): red-200 outline Decline, indigo-600 Accept, indigo outline.
+  destructiveOutline: { bg: 'surface', fg: 'destructiveOutlineText', border: 'destructiveOutlineEdge' },
+  indigo: { bg: 'indigoSolid', fg: 'brandForeground', raised: true },
+  indigoOutline: { bg: 'surface', fg: 'indigoText', border: 'indigoEdge' },
   // The gradient covers the fill; navy underneath while it draws.
   gradient: { bg: 'primary', fg: 'primaryForeground', raised: true },
 };

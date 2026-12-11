@@ -13,13 +13,15 @@ const REQUIREMENTS = [
 ];
 
 const DOT = { ios: 'circle.fill', android: 'circle', web: 'circle' } as const;
-const DOT_SIZE = 6;
+const DOT_SIZE = 5;
 
-/** The "Password Requirements:" box under a new-password field. testIDs `{prefix}.requirements`, `{prefix}.requirement.{i}.icon`. */
+/**
+ * Round 2 client review: the website box (auth.tsx) — dashed edge, 10-pt uppercase title, 11-pt muted items.
+ * The "Password Requirements:" box under a new-password field. testIDs `{prefix}.requirements`, `{prefix}.requirement.{i}.icon`. */
 export function PasswordRequirements({ testIDPrefix }: { testIDPrefix: string }) {
   return (
     <View testID={`${testIDPrefix}.requirements`} style={styles.requirements}>
-      <AppText variant="secondary" weight="semibold">
+      <AppText variant="secondary" weight="semibold" color="prose" style={styles.title}>
         Password Requirements:
       </AppText>
       {REQUIREMENTS.map((r, i) => (
@@ -30,7 +32,7 @@ export function PasswordRequirements({ testIDPrefix }: { testIDPrefix: string })
             size={DOT_SIZE}
             tintColor={colors.mutedForeground}
           />
-          <AppText variant="secondary" color="mutedForeground" style={styles.flex}>
+          <AppText variant="caption" color="mutedForeground" style={styles.flex}>
             {r}
           </AppText>
         </View>
@@ -42,10 +44,14 @@ export function PasswordRequirements({ testIDPrefix }: { testIDPrefix: string })
 const styles = StyleSheet.create({
   requirement: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },
   flex: { flex: 1 },
+  title: { fontSize: 10, lineHeight: 14, textTransform: 'uppercase', letterSpacing: 0.5 },
   requirements: {
     gap: spacing['1'],
     padding: spacing['3'],
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.border,
     backgroundColor: colors.surface2,
   },
 });

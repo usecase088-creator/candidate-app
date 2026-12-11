@@ -77,7 +77,12 @@ export function RecommendedRail({ jobs, showPrompt, onOpen }: Props) {
         <Pill testID="recommended.tag" label="Matched to your profile" tone="brand" icon={SPARKLES} />
         <AppText variant="heading">Recommended for you</AppText>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView
+        testID="recommended.row"
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.row}
+      >
         {jobs.map((j) => (
           <PressableScale
             key={j.id}
@@ -104,7 +109,7 @@ export function RecommendedRail({ jobs, showPrompt, onOpen }: Props) {
             </View>
             {/* Website: the name wraps (break-words), then the same "Verified" pill as the list cards. */}
             <View style={styles.hospital}>
-              <AppText variant="secondary" weight="semibold" numberOfLines={2} style={styles.shrink}>
+              <AppText variant="secondary" weight="semibold" numberOfLines={2} style={styles.name}>
                 {j.hospital}
               </AppText>
               {j.hospitalVerified ? (
@@ -116,8 +121,14 @@ export function RecommendedRail({ jobs, showPrompt, onOpen }: Props) {
             <AppText variant="rowTitle" numberOfLines={2} style={styles.role}>
               {j.role}
             </AppText>
-            <View style={styles.meta}>
-              <Icon testID={`recommended.pin.${j.id}`} name={PIN} tintColor={colors.mutedForeground} size={12} />
+            <View testID={`recommended.meta.${j.id}`} style={styles.meta}>
+              <Icon
+                testID={`recommended.pin.${j.id}`}
+                name={PIN}
+                tintColor={colors.mutedForeground}
+                size={12}
+                style={styles.pin}
+              />
               <AppText variant="secondary" color="mutedForeground" numberOfLines={2} tabular style={styles.shrink}>
                 {j.city} · {formatLPA(j.salaryMin, j.salaryMax)}
               </AppText>
@@ -129,13 +140,17 @@ export function RecommendedRail({ jobs, showPrompt, onOpen }: Props) {
   );
 }
 
+/** How far `shadows.card` (0 10px 28px -10px) reaches below a card. */
+const CARD_SHADOW_REACH = 28;
+
 const styles = StyleSheet.create({
   // Website RecommendedRail panel: rounded, faint edge, soft brand wash, card shadow.
   section: {
     marginHorizontal: spacing['4'],
     marginTop: spacing['5'],
     paddingTop: spacing['4'],
-    paddingBottom: spacing['2'],
+    // The row's own bottom padding holds the card shadow; panel padding here would only add a seam below it.
+    paddingBottom: 0,
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.cardEdge,
@@ -149,8 +164,10 @@ const styles = StyleSheet.create({
     paddingBottom: spacing['1'],
   },
   shrink: { flexShrink: 1 },
-  // Vertical room so the card shadows are not clipped by the scroll view.
-  row: { gap: spacing['3'], paddingHorizontal: spacing['4'], paddingTop: spacing['3'], paddingBottom: spacing['4'] },
+  // Vertical room so the card shadows are not clipped by the scroll view: shadows.card reaches 28 pt below a card.
+  row: { gap: spacing['3'], paddingHorizontal: spacing['4'], paddingTop: spacing['3'], paddingBottom: CARD_SHADOW_REACH },
+  // Own width up to the full line (wraps there); flexShrink squeezed a long name to "H.." at large text.
+  name: { maxWidth: '100%' },
   card: {
     gap: spacing['1'],
     backgroundColor: colors.surface,
@@ -168,7 +185,9 @@ const styles = StyleSheet.create({
     marginBottom: spacing['3'],
   },
   hospital: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing['1'] + spacing['0.5'], rowGap: 2 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
+  meta: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['1'] },
+  // Centres the 12-pt pin on the first 16-pt line when the meta wraps.
+  pin: { marginTop: 2 },
   prompt: {
     gap: spacing['2'],
     alignItems: 'center',

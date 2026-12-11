@@ -12,13 +12,21 @@ export type SectionHeaderProps = {
   meta?: string;
   /** Text action on the right ("See all"). */
   action?: { label: string; onPress: () => void; testID: string };
+  /** 13/600 card-title size (profile and settings groups, like the website .ph-card-hd-title). */
+  compact?: boolean;
 };
 
 /** D32 section header: 17/600 title, 24 above, 8 below. The heading variant gives it the header role. */
-export function SectionHeader({ testID, title, meta, action }: SectionHeaderProps) {
+export function SectionHeader({ testID, title, meta, action, compact = false }: SectionHeaderProps) {
   return (
     <View testID={testID} style={styles.row}>
-      <AppText variant="heading" numberOfLines={2} style={styles.title}>
+      <AppText
+        variant={compact ? 'label' : 'heading'}
+        weight={compact ? 'semibold' : undefined}
+        accessibilityRole="header"
+        numberOfLines={2}
+        style={styles.title}
+      >
         {title}
       </AppText>
       {meta ? (

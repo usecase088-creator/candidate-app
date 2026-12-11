@@ -359,6 +359,20 @@ describe('Search: filter sheet looks like the website panel', () => {
     expect(within(header).getByTestId('filters.close')).toBeOnTheScreen();
   });
 
+  // Round 2 review (s22): SALARY (no caption at "Any") floated at the top of its 36-pt tile; the header text is centred
+  // on the tile, and the gradient header casts a soft shadow so chips do not scroll under a hard square cut.
+  it('group titles are centred on their icon tile; the gradient header has a soft bottom shadow', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await search();
+    await screen.findByTestId('job.card.n1');
+    await openFilters();
+    for (const key of ['sort', 'salary']) {
+      const row = screen.getByTestId(`filters.group.${key}.top`);
+      expect(StyleSheet.flatten(row.props.style)).toMatchObject({ flexDirection: 'row', alignItems: 'center' });
+    }
+    expect(StyleSheet.flatten(screen.getByTestId('filters.header').props.style).boxShadow).toBe(shadows.soft);
+  });
+
   it('each group has an icon tile and a small uppercase title; Reset is an outline button', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
     await search();
@@ -532,5 +546,16 @@ describe('Search: states', () => {
     await search();
     expect(screen.getByTestId('search.query')).toBeOnTheScreen();
     expect(screen.getByTestId('search.city')).toBeOnTheScreen();
+  });
+});
+
+// Round 2 review (s20 vs s03): the first card nearly touched "Showing N of N verified roles" on Search (about 7 pt)
+// while Home leaves 12 pt (listHeading paddingBottom).
+describe('Search: results heading spacing', () => {
+  it('leaves the same 12-pt gap under the count as Home', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await search();
+    await screen.findByTestId('job.card.n1');
+    expect(StyleSheet.flatten(screen.getByTestId('search.heading').props.style).paddingBottom).toBe(12);
   });
 });

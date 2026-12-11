@@ -69,7 +69,7 @@ describe('ProgressSegments', () => {
     for (let i = 0; i < 5; i++) {
       expect(within(screen.getByTestId(`t.segment.${i}`)).getByText(String(i + 1))).toBeOnTheScreen();
     }
-    expect(flat(screen.getByTestId('t.segment.3').props.style).backgroundColor).toBe(colors.brand);
+    expect(flat(screen.getByTestId('t.segment.3').props.style).backgroundColor).toBe(colors.amberSolid);
     const todo = flat(screen.getByTestId('t.segment.4').props.style);
     expect(todo.backgroundColor).toBe(colors.surface);
     expect(todo.borderColor).toBe(colors.border);
@@ -78,6 +78,15 @@ describe('ProgressSegments', () => {
     const bar = screen.getByTestId('t');
     expect(bar.props.accessibilityRole).toBe('progressbar');
     expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 5, now: 4 });
+  });
+
+  // Round 2 review (s31, s32): website Timeline colours a done "Documents" dot amber-600 and a done "Offer & Joining"
+  // dot emerald-600 (applications.tsx:329-337); the first three stay brand.
+  it('done Documents is amber and done Offer & Joining is emerald, like the website', async () => {
+    await renderWithProviders(<ProgressSegments testID="t" status="OfferSent" />);
+    expect(flat(screen.getByTestId('t.segment.2').props.style).backgroundColor).toBe(colors.brand);
+    expect(flat(screen.getByTestId('t.segment.3').props.style).backgroundColor).toBe(colors.amberSolid);
+    expect(flat(screen.getByTestId('t.segment.4').props.style).backgroundColor).toBe(colors.emeraldSolid);
   });
 
   it('a rejection is a tinted red box with the website sentence (website applications.tsx:314-319)', async () => {
@@ -152,10 +161,18 @@ describe('VerticalTimeline', () => {
     expect(screen.queryByTestId('vt.rail.4')).not.toBeOnTheScreen();
   });
 
-  // Client review 2026-12-12: the current node was the status colour (brown) beside blue done nodes; it is brand blue.
-  it('the current node is brand blue like the done ones, with a soft halo', async () => {
+  // Round 2 review (s33): the current node was brand blue while the pill and panel are indigo. It wears the status
+  // colour (D34 website colours: indigo interview, amber documents, emerald offer) with a soft halo; brand otherwise.
+  it('the current node is the status colour with a soft halo', async () => {
     await show(interviewVirtual);
     const node = flat(screen.getByTestId('vt.node.2').props.style);
+    expect(node.backgroundColor).toBe(colors.indigoSolid);
+    expect(node.borderColor).toBe(colors.indigoSoft);
+  });
+
+  it('a stage without a status colour keeps the brand current node', async () => {
+    await show(applied);
+    const node = flat(screen.getByTestId('vt.node.0').props.style);
     expect(node.backgroundColor).toBe(colors.brand);
     expect(node.borderColor).toBe(colors.brandSoft);
   });
@@ -184,7 +201,7 @@ describe('ApplicationCard', () => {
   it('shows role, hospital · city, applied date in India format, status, steps and the last update', async () => {
     await render(applied);
     expect(screen.getByText('ICU Nurse')).toBeOnTheScreen();
-    expect(screen.getByText('Seed City Multispeciality Hospital · Kolkata')).toBeOnTheScreen();
+    expect(screen.getByText('Seed City Multispeciality Hospital\u00A0·\u00A0Kolkata')).toBeOnTheScreen();
     expect(screen.getByText('Applied 25 Oct 2026')).toBeOnTheScreen();
     // R3 a11y P2-8: the applied line may wrap (it was cut through the date at large text).
     expect(screen.getByText('Applied 25 Oct 2026').props.numberOfLines).toBeUndefined();
@@ -193,11 +210,13 @@ describe('ApplicationCard', () => {
     expect(screen.getByText('Application received by hospital')).toBeOnTheScreen();
   });
 
-  it('says the status once: no "Status updated to X" under the X pill (D32 round 2)', async () => {
+  // Round 2 review (s31, s32): only the Applied card had a line under the dots, so the bare 1-5 dots went unexplained.
+  // The website shows the last update on every card (applications.tsx:278-281), with a briefcase icon.
+  it('shows the last update under the dots on every card, like the website', async () => {
     await render(interviewVirtual);
     expect(screen.getByLabelText('Status: Interview Scheduled')).toBeOnTheScreen();
-    expect(screen.queryByText('Status updated to Interview Scheduled')).not.toBeOnTheScreen();
-    expect(screen.queryByText(/· Interview$/)).not.toBeOnTheScreen();
+    expect(screen.getByText('Status updated to Interview Scheduled')).toBeOnTheScreen();
+    expect(screen.getByTestId(`application.row.${interviewVirtual.id}.update.icon`)).toBeOnTheScreen();
   });
 
   it('a closed job says it once (the bar sentence), not twice', async () => {
@@ -255,16 +274,28 @@ describe('ApplicationCard', () => {
     expect(screen.getByText('Joining on 26 Nov 2026')).toBeOnTheScreen();
   });
 
-  // Client review 2026-12-12: the card is compact like the website's: the pill and a chevron share the title block
-  // (no pill row of its own), and the hospital line may wrap to two lines at large text.
-  it('is compact: pill beside the applied date, a chevron at the top right, hospital line up to 2 lines', async () => {
+  // Round 2 review (s30-s32): the pill shared a wrapping row with "Applied <date>", so cards differed and an Applied
+  // card read "Applied Applied 7 Dec". Now one fixed layout: the date on its own line with a calendar icon (website
+  // applications.tsx:263-265) and the pill on the right of that line; a chevron at the top right.
+  it('is compact: date with a calendar icon on the left, pill on the right, chevron at the top right', async () => {
     await render(applied);
     const id = `application.row.${applied.id}`;
     const meta = within(screen.getByTestId(`${id}.meta`));
     expect(meta.getByText('Applied 25 Oct 2026')).toBeOnTheScreen();
+    expect(meta.getByTestId(`${id}.applied.icon`)).toBeOnTheScreen();
     expect(meta.getByLabelText('Status: Applied')).toBeOnTheScreen();
+    expect(flat(screen.getByTestId(`${id}.meta`).props.style).justifyContent).toBe('space-between');
     expect(screen.getByTestId(`${id}.chevron`)).toBeOnTheScreen();
-    expect(screen.getByText('Seed City Multispeciality Hospital · Kolkata').props.numberOfLines).toBe(2);
+  });
+
+  // Round 2 review (s30, s33, s13): "Kolkata" sat alone on the second line. The city is joined to the hospital's last
+  // word with no-break spaces, so they wrap together ("Seed City Multispeciality / Hospital · Kolkata").
+  it('keeps the city with the last word of the hospital name when the line wraps', async () => {
+    await render(applied);
+    const line = screen.getByText(/Seed City Multispeciality Hospital/);
+    // The raw string (the text matcher folds a no-break space into a space).
+    expect(line.props.children).toBe('Seed City Multispeciality Hospital\u00A0·\u00A0Kolkata');
+    expect(line.props.numberOfLines).toBe(2);
   });
 
   it('uses the location when the job has no city', async () => {
@@ -272,6 +303,6 @@ describe('ApplicationCard', () => {
       ...applied,
       job: { ...(applied.job as object), city: null, location: 'Pune, Maharashtra' },
     });
-    expect(screen.getByText('Seed City Multispeciality Hospital · Pune, Maharashtra')).toBeOnTheScreen();
+    expect(screen.getByText('Seed City Multispeciality Hospital\u00A0·\u00A0Pune, Maharashtra')).toBeOnTheScreen();
   });
 });

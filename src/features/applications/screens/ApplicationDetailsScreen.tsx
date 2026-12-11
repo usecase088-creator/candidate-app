@@ -24,6 +24,7 @@ import { ActionCard } from '../components/actions/ActionCard';
 import { useApplications } from '../hooks/useApplications';
 import { formatIndianDate } from '../logic/interview';
 import { timelineView } from '../logic/status';
+import { hospitalLine } from '../logic/hospitalLine';
 
 export function ApplicationDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -93,7 +94,7 @@ function Details({ application: a }: { application: Application }) {
             {a.job.role}
           </AppText>
           <AppText variant="secondary" color="mutedForeground" numberOfLines={2}>
-            {place ? `${a.job.hospital} · ${place}` : a.job.hospital}
+            {hospitalLine(a.job.hospital, place)}
           </AppText>
           {applied ? (
             <AppText variant="secondary" color="mutedForeground" tabular>

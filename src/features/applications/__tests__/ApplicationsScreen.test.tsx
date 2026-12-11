@@ -91,7 +91,7 @@ describe('My Applications: content (website wording)', () => {
     await open();
     const row = within(await screen.findByTestId(`application.row.${applied.id}`));
     expect(row.getByText('ICU Nurse')).toBeOnTheScreen();
-    expect(row.getByText('Seed City Multispeciality Hospital · Kolkata')).toBeOnTheScreen();
+    expect(row.getByText('Seed City Multispeciality Hospital\u00A0·\u00A0Kolkata')).toBeOnTheScreen();
     expect(row.getByText('Applied 25 Oct 2026')).toBeOnTheScreen();
     expect(row.getByLabelText('Status: Applied')).toBeOnTheScreen();
     expect(row.getByText('Application received by hospital')).toBeOnTheScreen();

@@ -283,3 +283,20 @@ describe('TextInput leading icon', () => {
     expect(StyleSheet.flatten(screen.getByTestId('f').props.style)).toMatchObject({ paddingHorizontal: 0 });
   });
 });
+
+// Round 2 review: with the lock icon the website's long password hint was cut ("…1 sp…") at 360 pt.
+describe('TextInput compact placeholder', () => {
+  it('draws an empty field at the 12-pt meta size so a long hint fits; typed text is 14 pt again', async () => {
+    const { rerender } = await renderWithProviders(
+      <TextInput testID="f" label="Password" compactPlaceholder value="" placeholder="Min. 8 chars" />,
+    );
+    expect(flat(screen.getByTestId('f').props.style)).toMatchObject({ fontSize: fontSizes.sm.fontSize });
+    await rerender(<TextInput testID="f" label="Password" compactPlaceholder value="Abc" placeholder="Min. 8 chars" />);
+    expect(flat(screen.getByTestId('f').props.style)).toMatchObject({ fontSize: fontSizes.base.fontSize });
+  });
+
+  it('is off by default', async () => {
+    await renderWithProviders(<TextInput testID="f" label="Email" value="" placeholder="you@example.com" />);
+    expect(flat(screen.getByTestId('f').props.style)).toMatchObject({ fontSize: fontSizes.base.fontSize });
+  });
+});

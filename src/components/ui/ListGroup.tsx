@@ -33,7 +33,7 @@ export function ListGroup({
   const inset = listGroupStyle.insetSeparators ? separatorInset : 0;
   return (
     <View testID={testID}>
-      {header ? <SectionHeader testID={`${testID}.header`} title={header} /> : null}
+      {header ? <SectionHeader testID={`${testID}.header`} title={header} compact /> : null}
       <View testID={`${testID}.list`} style={listGroupStyle.container}>
         {rows.map((row, i) => (
           <Fragment key={row.key ?? i}>

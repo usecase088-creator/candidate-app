@@ -186,13 +186,12 @@ export function lastUpdateText(status: string): string {
 }
 
 /**
- * The last-update line of a list card, only when it adds something to the pill (D32 round 2): "Status updated to X"
- * under an X pill is dropped, and so is the closed sentence the progress line already says.
+ * The last-update line of a list card: the website shows it on every card (applications.tsx:278-281; round 2 review:
+ * bare dots went unexplained without it). Left out only when the progress line is already the closed sentence.
  */
 export function cardUpdateText(status: string): string | undefined {
   if (timelineView(status).kind === 'message') return undefined;
-  const text = lastUpdateText(status);
-  return text === `Status updated to ${statusLabel(status)}` ? undefined : text;
+  return lastUpdateText(status);
 }
 
 /** Newest first by applied date; rows without a date go last. The input is not changed. */

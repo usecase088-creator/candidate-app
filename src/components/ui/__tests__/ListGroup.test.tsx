@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { colors, fontSizes, radius, shadows, spacing } from '@/theme/tokens';
 import { renderWithProviders, screen } from '@/test/render';
@@ -86,6 +86,18 @@ describe('ListGroup', () => {
         marginLeft: spacing['4'],
       });
       expect(flat(screen.getByTestId('b.separator.0', HIDDEN).props.style)).toMatchObject({ marginLeft: 56 });
+    });
+  });
+
+  // Round 2 review: Settings headings (17 pt) were heavier than the 13-pt profile card titles one screen away.
+  it('group headers use the compact 13/600 card-title size', async () => {
+    await renderWithProviders(
+      <ListGroup testID="g" header="Account">
+        <Text>row</Text>
+      </ListGroup>,
+    );
+    expect(StyleSheet.flatten(screen.getByRole('header', { name: 'Account' }).props.style)).toMatchObject({
+      fontSize: fontSizes.md.fontSize,
     });
   });
 });

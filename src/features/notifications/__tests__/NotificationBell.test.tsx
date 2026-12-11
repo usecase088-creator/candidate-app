@@ -69,14 +69,20 @@ describe('Notification bell in the top bar', () => {
   });
 
   // Client review 2026-12-12 (x01, x06): the digit was cut inside the 18-pt dot (Android font padding in a fixed height).
-  it('the badge grows with its digit instead of clipping it', async () => {
+  // Round 2 (x06): a minHeight badge became a tall blob over half the bell at font scale 2. Now a fixed 18-pt dot whose
+  // digit never scales and whose line fits inside the ring; only the width grows (two digits, "99+").
+  it('the badge is a fixed 18-pt dot that only grows sideways, with a digit that fits inside it', async () => {
     setup(3);
     await startSignedIn('/', 'home.screen');
     const badge = StyleSheet.flatten((await screen.findByTestId('topbar.notifications.badge')).props.style);
-    expect(badge.height).toBeUndefined();
-    expect(badge.minHeight).toBe(18);
+    expect(badge.height).toBe(18);
+    expect(badge.minWidth).toBe(18);
+    expect(badge.minHeight).toBeUndefined();
     const count = screen.getByTestId('topbar.notifications.count');
-    expect(StyleSheet.flatten(count.props.style)).toMatchObject({ includeFontPadding: false });
+    expect(count).toHaveProp('allowFontScaling', false);
+    const text = StyleSheet.flatten(count.props.style);
+    expect(text).toMatchObject({ includeFontPadding: false });
+    expect(text.lineHeight as number).toBeLessThanOrEqual(18 - 2 * (badge.borderWidth as number));
   });
 
   it('caps a big count at 99+', async () => {

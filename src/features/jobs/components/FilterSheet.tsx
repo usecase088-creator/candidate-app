@@ -11,7 +11,7 @@ import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Stepper } from '@/components/ui/Stepper';
 import { AppText } from '@/components/ui/Text';
-import { colors, glass, gradients, radius, spacing, touchSlop } from '@/theme/tokens';
+import { colors, glass, gradients, radius, shadows, spacing, touchSlop } from '@/theme/tokens';
 
 import { FilterInsights } from './FilterInsights';
 import { selectFilterState, useFilterStore } from '../filterStore';
@@ -225,7 +225,7 @@ function Group({
 }) {
   return (
     <View testID={`filters.group.${id}`} style={[styles.group, !first && styles.groupRule]}>
-      <View style={styles.groupTop}>
+      <View testID={`filters.group.${id}.top`} style={styles.groupTop}>
         <View testID={`filters.group.${id}.icon`} style={styles.groupTile}>
           <Icon name={icon} tintColor={colors.primary} size={16} />
         </View>
@@ -259,6 +259,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing['4'],
     paddingTop: spacing['5'],
     paddingBottom: spacing['4'],
+    // A soft edge under the gradient so the chips do not scroll under a hard square cut.
+    boxShadow: shadows.soft,
+    zIndex: 1,
   },
   headerTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['3'] },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },
@@ -279,7 +282,8 @@ const styles = StyleSheet.create({
   summary: { paddingTop: spacing['3'] },
   group: { gap: spacing['3'], paddingTop: spacing['5'], marginTop: spacing['4'] },
   groupRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },
-  groupTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['3'] },
+  // Centred: a title without a caption (Salary at "Any") no longer floats at the top of the tile.
+  groupTop: { flexDirection: 'row', alignItems: 'center', gap: spacing['3'] },
   groupTile: {
     width: GROUP_TILE,
     height: GROUP_TILE,

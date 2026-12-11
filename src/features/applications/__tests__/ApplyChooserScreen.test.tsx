@@ -87,7 +87,10 @@ describe('Apply chooser: content (website wording)', () => {
     const card = within(screen.getByTestId('apply.job'));
     expect(card.getByText('Radiology Technician')).toBeOnTheScreen();
     expect(card.getByText('Verified Hospital')).toBeOnTheScreen();
-    expect(card.getByText('Seed Valley Care Centre · Bengaluru, Karnataka')).toBeOnTheScreen();
+    // Round 2: the place wraps with the hospital's last word (no-break spaces; the matcher folds them into spaces).
+    expect(card.getByText(/Seed Valley Care Centre/).props.children).toBe(
+      'Seed Valley Care Centre\u00A0·\u00A0Bengaluru, Karnataka',
+    );
     expect(screen.getByText('Choose one way to apply')).toBeOnTheScreen();
     expect(screen.getByText(/Use the structured form/)).toBeOnTheScreen();
     expect(screen.getByText(/not both for the same application/)).toBeOnTheScreen();

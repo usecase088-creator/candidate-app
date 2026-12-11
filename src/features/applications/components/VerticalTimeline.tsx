@@ -9,7 +9,7 @@ import { AppText } from '@/components/ui/Text';
 import { colors, radius, spacing } from '@/theme/tokens';
 
 import { formatIndianDate, formatIstDateTime } from '../logic/interview';
-import { lastUpdateText, TIMELINE_STEPS, timelineStep, timelineView } from '../logic/status';
+import { lastUpdateText, statusTone, TIMELINE_STEPS, timelineStep, timelineView } from '../logic/status';
 
 const NODE = 16;
 const HALO = 3;
@@ -57,7 +57,7 @@ export function VerticalTimeline({ testID, application: a }: { testID: string; a
             style={[styles.row, !last && styles.rowStep]}
           >
             <View style={styles.spine}>
-              <Node testID={`${testID}.node.${i}`} state={state} />
+              <Node testID={`${testID}.node.${i}`} state={state} status={a.status} />
               {!last && (
                 <View
                   testID={`${testID}.rail.${i}`}
@@ -117,8 +117,19 @@ export function VerticalTimeline({ testID, application: a }: { testID: string; a
   );
 }
 
-/** Done and current are brand blue (one colour along the rail); the current one has a soft halo. */
-function Node({ testID, state }: { testID: string; state: NodeState }) {
+/**
+ * Round 2: the current node wears the status colour (indigo interview, amber documents, emerald offer) so it matches
+ * the pill and the panel; other stages and the done nodes stay brand blue along the rail.
+ */
+const CURRENT_FILL: Partial<Record<ReturnType<typeof statusTone>, { fill: string; halo: string }>> = {
+  indigo: { fill: colors.indigoSolid, halo: colors.indigoSoft },
+  warning: { fill: colors.amberSolid, halo: colors.amberSoft },
+  success: { fill: colors.emeraldSolid, halo: colors.emeraldSoft },
+};
+
+/** Done nodes are brand blue (one colour along the rail); the current one has a soft halo. */
+function Node({ testID, state, status }: { testID: string; state: NodeState; status: string }) {
+  const tone = CURRENT_FILL[statusTone(status)];
   return (
     <View
       testID={testID}
@@ -126,6 +137,7 @@ function Node({ testID, state }: { testID: string; state: NodeState }) {
         styles.node,
         state === 'done' && styles.nodeDone,
         state === 'current' && styles.nodeCurrent,
+        state === 'current' && tone ? { backgroundColor: tone.fill, borderColor: tone.halo } : null,
         state === 'todo' && styles.nodeTodo,
       ]}
     >

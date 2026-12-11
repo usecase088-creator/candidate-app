@@ -122,7 +122,8 @@ export function AvatarSection({
         </View>
       </View>
       {/* Website .ph-avatar-hint: the photo rules belong to the avatar, not to the name and headline. */}
-      <AppText testID="profile.photo.hint" variant="caption" color="mutedForeground">
+      {/* No fixed line height: at font scale 2 the capped text kept a tall line box (round 2 review, x07). */}
+      <AppText testID="profile.photo.hint" variant="caption" color="mutedForeground" style={styles.hint}>
         Max file size: 5MB • JPG, PNG, or WEBP
       </AppText>
       <PhotoSheet
@@ -156,6 +157,7 @@ export function AvatarSection({
 }
 
 const styles = StyleSheet.create({
+  hint: { lineHeight: undefined },
   wrap: { gap: spacing['2'], alignItems: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing['4'], alignSelf: 'stretch' },
   side: { flex: 1, minWidth: 0, gap: spacing['1'] },

@@ -1,8 +1,9 @@
 // One application in the list (website: the row in routes/applications.tsx). The whole card opens the application,
 // where the hospital's questions are answered: long forms inside a recycled list lose what was typed (D27).
-// Client review 2026-12-12: compact like the website card. The pill sits beside the applied date and a chevron at the
-// top right (no pill row of its own), five small numbered dots, and a slim action row in the status colour when the
-// candidate has to answer. The status is said once, by the pill: no "Status updated to X" under it.
+// Client review 2026-12-12: compact like the website card: a chevron at the top right, five small numbered dots, the
+// last update under them, and a slim action row in the status colour when the candidate has to answer.
+// Round 2: one fixed layout on every card: the applied date on its own line with a calendar icon (website) and the pill
+// at the right end of that line (it shared a wrapping row with the date, so cards differed).
 import { StyleSheet, View } from 'react-native';
 
 import type { Application } from '@/api/schemas/applications';
@@ -14,6 +15,7 @@ import { AppText } from '@/components/ui/Text';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
 import { type ActionKind, candidateAction, formatIndianDate } from '../logic/interview';
+import { hospitalLine } from '../logic/hospitalLine';
 import { cardUpdateText, statusLabel, statusTone } from '../logic/status';
 import { ProgressSegments } from './ProgressSegments';
 import { StatusPill } from './StatusPill';
@@ -25,6 +27,8 @@ const ACTION_HINTS: Partial<Record<ActionKind, string>> = {
 };
 
 const CHEVRON = { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' } as const;
+const CALENDAR = { ios: 'calendar', android: 'calendar_today', web: 'calendar_today' } as const;
+const BRIEFCASE = { ios: 'briefcase', android: 'work', web: 'work' } as const;
 const CARD_PRESS_SCALE = 0.99;
 
 export function ApplicationCard({
@@ -68,26 +72,35 @@ export function ApplicationCard({
             {a.job.role}
           </AppText>
           <AppText variant="secondary" color="mutedForeground" numberOfLines={2}>
-            {place ? `${a.job.hospital} · ${place}` : a.job.hospital}
+            {hospitalLine(a.job.hospital, place)}
           </AppText>
-          <View testID={`${testID}.meta`} style={styles.meta}>
-            <StatusPill testID={`${testID}.status`} status={a.status} />
-            {applied ? (
-              <AppText variant="caption" color="mutedForeground" tabular style={styles.shrink}>
-                {`Applied ${applied}`}
-              </AppText>
-            ) : null}
-          </View>
         </View>
         <Icon testID={`${testID}.chevron`} name={CHEVRON} size={16} tintColor={colors.mutedForeground} />
+      </View>
+
+      <View testID={`${testID}.meta`} style={styles.meta}>
+        {applied ? (
+          <View style={styles.applied}>
+            <Icon testID={`${testID}.applied.icon`} name={CALENDAR} size={12} tintColor={colors.mutedForeground} />
+            <AppText variant="caption" color="mutedForeground" tabular style={styles.shrink}>
+              {`Applied ${applied}`}
+            </AppText>
+          </View>
+        ) : (
+          <View />
+        )}
+        <StatusPill testID={`${testID}.status`} status={a.status} />
       </View>
 
       <View style={styles.progress}>
         <ProgressSegments testID={`application.timeline.${a.id}`} status={a.status} />
         {update ? (
-          <AppText variant="secondary" color="mutedForeground">
-            {update}
-          </AppText>
+          <View style={styles.update}>
+            <Icon testID={`${testID}.update.icon`} name={BRIEFCASE} size={12} tintColor={colors.mutedForeground} />
+            <AppText variant="caption" color="mutedForeground" style={styles.shrink}>
+              {update}
+            </AppText>
+          </View>
         ) : null}
         {joining ? (
           <AppText variant="secondary" weight="medium" color="successText" tabular>
@@ -123,14 +136,17 @@ const styles = StyleSheet.create({
   },
   top: { flexDirection: 'row', gap: spacing['3'], alignItems: 'flex-start' },
   text: { flexShrink: 1, flexGrow: 1, gap: spacing['0.5'] },
+  // Date left, pill right on every card; at large text the pill wraps under the date.
   meta: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
+    justifyContent: 'space-between',
     columnGap: spacing['2'],
     rowGap: spacing['1'],
-    paddingTop: spacing['1'],
   },
+  applied: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'], flexShrink: 1 },
+  update: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
   // In a content-sized row `flex: 1` collapses text to zero width on Android; shrink only.
   shrink: { flexShrink: 1 },
   progress: { gap: spacing['2'] },

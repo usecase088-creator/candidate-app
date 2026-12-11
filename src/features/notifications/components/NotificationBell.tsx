@@ -36,6 +36,7 @@ export function NotificationBell() {
             weight="semibold"
             color="brandForeground"
             maxFontSizeMultiplier={1}
+            allowFontScaling={false}
             numberOfLines={1}
             style={styles.count}
           >
@@ -59,9 +60,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: spacing['1'],
     right: spacing['1'],
-    // minHeight, not height: a fixed 18 clipped the digit on Android (client review 2026-12-12).
+    // A fixed 18-pt dot (round 2: minHeight let it grow into a tall blob over the bell at font scale 2). The digit does
+    // not scale and its 13-pt line fits inside the ring, so it is not clipped either; only the width grows.
+    height: BADGE,
     minWidth: BADGE,
-    minHeight: BADGE,
     paddingHorizontal: spacing['1'],
     borderRadius: radius.full,
     backgroundColor: colors.brand,
@@ -70,5 +72,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  count: { includeFontPadding: false, textAlignVertical: 'center', lineHeight: 13 },
+  count: { includeFontPadding: false, textAlignVertical: 'center', fontSize: 11, lineHeight: 13 },
 });

@@ -220,15 +220,15 @@ describe('lastUpdateText', () => {
   });
 });
 
-describe('cardUpdateText (D32: the list card says the status once)', () => {
-  it('keeps the website sentence when it adds something to the pill', () => {
+describe('cardUpdateText (round 2: every card has its last update, like the website)', () => {
+  it('is the website lastUpdate line for every open application', () => {
     expect(cardUpdateText('Applied')).toBe('Application received by hospital');
     expect(cardUpdateText('New')).toBe('Application received by hospital');
+    expect(cardUpdateText('InterviewScheduled')).toBe('Status updated to Interview Scheduled');
+    expect(cardUpdateText('OfferSent')).toBe('Status updated to Offer Sent');
   });
 
-  it('drops "Status updated to X" under an X pill, and the closed sentence the bar already shows', () => {
-    expect(cardUpdateText('InterviewScheduled')).toBeUndefined();
-    expect(cardUpdateText('OfferSent')).toBeUndefined();
+  it('is left out when the progress line is already the closed sentence', () => {
     expect(cardUpdateText('JobClosed')).toBeUndefined();
     expect(cardUpdateText('Rejected')).toBeUndefined();
   });

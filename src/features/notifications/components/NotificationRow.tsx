@@ -4,22 +4,33 @@ import type { AppNotification } from '@/api/schemas/notifications';
 import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { AppText } from '@/components/ui/Text';
-import { colors, radius, shadows, spacing } from '@/theme/tokens';
+import { type ColorToken, colors, radius, shadows, spacing } from '@/theme/tokens';
 
-import { NOTIFICATION_ICONS, notificationKind } from '../notificationKind';
+import { NOTIFICATION_ICONS, type NotificationKind, notificationKind } from '../notificationKind';
 import { relativeTime } from '../relativeTime';
 
-const CIRCLE = 36;
+const TILE = 36;
+
+/** Round 2 review: the tile wears its kind's status colour (D34 website colours: interview indigo, documents amber, offer green). */
+const KIND_TONES: Record<NotificationKind, { bg: ColorToken; fg: ColorToken }> = {
+  interview: { bg: 'indigoSoft', fg: 'indigoText' },
+  documents: { bg: 'amberSoft', fg: 'amberText' },
+  offer: { bg: 'successSoft', fg: 'successText' },
+  application: { bg: 'brandSoft', fg: 'brand' },
+  other: { bg: 'brandSoft', fg: 'brand' },
+};
 /** Website NotificationsMenu: h-1.5 w-1.5 brand dot at the end of the title line. */
 const DOT = 6;
 
 /**
- * Notification card (D32 icon circle by kind; D33 website NotificationsMenu text): title with a small brand dot at its
+ * Notification card (icon tile by kind, in its status colour; D33 website NotificationsMenu text): title with a small brand dot at its
  * end while unread, the message in two muted lines, then the relative time. Press feedback through PressableScale;
  * the whole row is one spoken element.
  */
 export function NotificationRow({ item, onPress }: { item: AppNotification; onPress: () => void }) {
   const testID = `notifications.item.${item.id}`;
+  const kind = notificationKind(item);
+  const tone = KIND_TONES[kind];
   return (
     <PressableScale
       testID={testID}
@@ -28,13 +39,8 @@ export function NotificationRow({ item, onPress }: { item: AppNotification; onPr
       onPress={onPress}
       style={styles.row}
     >
-      <View style={styles.circle}>
-        <Icon
-          testID={`${testID}.icon`}
-          name={NOTIFICATION_ICONS[notificationKind(item)]}
-          size={18}
-          tintColor={colors.brand}
-        />
+      <View testID={`${testID}.tile`} style={[styles.tile, { backgroundColor: colors[tone.bg] }]}>
+        <Icon testID={`${testID}.icon`} name={NOTIFICATION_ICONS[kind]} size={18} tintColor={colors[tone.fg]} />
       </View>
       <View style={styles.text}>
         <View testID={`${testID}.titleLine`} style={styles.titleLine}>
@@ -84,11 +90,11 @@ const styles = StyleSheet.create({
     borderColor: colors.cardEdge,
     boxShadow: shadows.card,
   },
-  circle: {
-    width: CIRCLE,
-    height: CIRCLE,
-    borderRadius: radius.full,
-    backgroundColor: colors.brandSoft,
+  // A rounded square like every other icon and logo tile in the app (it was the only circle).
+  tile: {
+    width: TILE,
+    height: TILE,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },

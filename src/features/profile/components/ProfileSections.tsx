@@ -15,6 +15,24 @@ import type { ProfileStat, ProfileView, SectionKey } from '../logic/profileView'
 /** The 11-pt "Edit" reaches a 44-pt target through its slop. */
 const EDIT_SLOP = { top: 14, bottom: 14, left: 12, right: 12 };
 const DOC = { ios: 'doc.text', android: 'description', web: 'description' } as const;
+const icon = <I extends string, A extends string>(ios: I, android: A) => ({ ios, android, web: android }) as const;
+/** Website card-header icons (routes/profile.tsx Card icon=…), one per section. */
+const SECTION_ICON = {
+  about: icon('person', 'person'),
+  experience: icon('briefcase', 'work'),
+  education: icon('graduationcap', 'school'),
+  procedures: icon('stethoscope', 'stethoscope'),
+  certifications: icon('rosette', 'workspace_premium'),
+  publications: icon('book', 'menu_book'),
+  documents: icon('doc.text', 'description'),
+  registration: icon('checkmark.shield', 'verified_user'),
+  availability: icon('calendar', 'calendar_month'),
+  clinicalSkills: icon('stethoscope', 'stethoscope'),
+  technicalSkills: icon('wrench', 'build'),
+  languages: icon('character.bubble', 'translate'),
+} satisfies Record<SectionKey, unknown>;
+/** Website .ph-card-hd-icon: a 30-px tinted square with a 13-px icon. */
+const HEADER_TILE = 30;
 /** Separator inset on document rows: padding 16 + icon 24 + gap 12. */
 const DOC_INSET = spacing['4'] + 24 + spacing['3'];
 
@@ -37,12 +55,11 @@ export function ProfileStats({ stats }: { stats: ProfileStat[] }) {
             testID={`profile.stat.${s.key}.label`}
             variant="caption"
             color="mutedForeground"
-            numberOfLines={1}
             style={styles.eyebrow}
           >
             {s.label}
           </AppText>
-          <AppText variant="rowTitle" tabular numberOfLines={1}>
+          <AppText variant="rowTitle" tabular>
             {s.value}
           </AppText>
         </View>
@@ -66,6 +83,9 @@ export function ProfileSections({ view, onEdit }: Props) {
       <View testID={`${id(key)}.card`} style={styles.card}>
         {/* Website .ph-card-hd: 13/600 title and a small 11-pt Edit inside the card, on a tinted strip. */}
         <View testID={`${id(key)}.header`} style={styles.cardHeader}>
+          <View testID={`${id(key)}.icon`} style={styles.headerIcon} accessible={false}>
+            <Icon name={SECTION_ICON[key]} size={14} tintColor={colors.brand} />
+          </View>
           <AppText variant="label" weight="semibold" accessibilityRole="header" style={styles.flex}>
             {title}
           </AppText>
@@ -295,12 +315,17 @@ function Field({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['3'], paddingHorizontal: spacing['4'] },
+  stats: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: spacing['3'],
+    paddingHorizontal: spacing['4'],
+  },
   // D33: the website card everywhere (white, radius 16, faint edge, card shadow).
-  // Two per row; an odd last tile takes the full width.
+  // Two per row, always half width: an odd last tile stays in the left column (website grid). Text wraps, never cut.
   stat: {
-    flexBasis: '40%',
-    flexGrow: 1,
+    width: '48%',
     gap: spacing['1'],
     paddingHorizontal: spacing['3'],
     paddingVertical: spacing['3'],
@@ -316,12 +341,20 @@ const styles = StyleSheet.create({
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing['3'],
+    gap: spacing['2'] + spacing['0.5'],
     paddingHorizontal: spacing['4'],
     paddingVertical: spacing['3'],
     backgroundColor: colors.surface2,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.cardEdge,
+  },
+  headerIcon: {
+    width: HEADER_TILE,
+    height: HEADER_TILE,
+    borderRadius: radius.sm,
+    backgroundColor: colors.brandSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   card: {
     marginHorizontal: spacing['4'],

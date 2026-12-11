@@ -32,8 +32,10 @@ describe('tabBarHeight', () => {
 // Client review 2026-12-12 (x01): "Applications" shrank alone (adjustsFontSizeToFit) and looked smaller than Home,
 // Search and Profile. One shared cap now: the most the four labels can grow while "Applications" still fits its tab.
 describe('tabLabelScale', () => {
-  it('a wide phone lets the labels grow to the usual 1.3 cap', () => {
-    expect(tabLabelScale(412)).toBe(TAB_LABEL_MAX_SCALE);
+  // The wider label room (round 2) means 412 pt now stops just under 1.3; a tablet-wide window still reaches it.
+  it('a wide window lets the labels grow to the usual 1.3 cap', () => {
+    expect(tabLabelScale(480)).toBe(TAB_LABEL_MAX_SCALE);
+    expect(tabLabelScale(412)).toBeGreaterThan(tabLabelScale(360));
   });
 
   it('a narrow phone grows them less, never below normal size', () => {
@@ -41,5 +43,11 @@ describe('tabLabelScale', () => {
     expect(tabLabelScale(320)).toBeLessThan(tabLabelScale(360));
     expect(tabLabelScale(320)).toBeGreaterThanOrEqual(1);
     expect(tabLabelScale(200)).toBe(1);
+  });
+
+  // Round 2 (x06 at 320 pt, font scale 2): "Applicatio…" at 1.08. The label needs more room than the text alone (the
+  // tab item keeps its own inset), so a 320-pt phone keeps the labels at their normal size.
+  it('a 320-pt phone does not grow the labels at all, so "Applications" is never cut', () => {
+    expect(tabLabelScale(320)).toBe(1);
   });
 });

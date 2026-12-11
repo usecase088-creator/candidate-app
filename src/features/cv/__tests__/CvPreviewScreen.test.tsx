@@ -254,6 +254,17 @@ describe('CV preview', () => {
       expect(tile.getByText('Procedure volume').props.numberOfLines).toBe(2);
     });
 
+    // Round 2 review: a 2-line label pushed "20+" lower than "6+ yrs" in the next tile.
+    it('tile labels are the website 10 pt, and values sit at the bottom so a row lines up', async () => {
+      installJobsBackend({ me: doctor });
+      await open();
+      const tile = await screen.findByTestId('cv.metric.Procedure volume');
+      expect(StyleSheet.flatten(within(tile).getByText('Procedure volume').props.style)).toMatchObject({
+        fontSize: 10,
+      });
+      expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ justifyContent: 'space-between' });
+    });
+
     it('section titles are small uppercase tracked headings with a rule, like a printed CV', async () => {
       installJobsBackend({ me: doctor });
       await open();

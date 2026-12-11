@@ -637,7 +637,7 @@ describe('website-compact profile', () => {
     const stats = screen.getByTestId('profile.stats');
     expect(stats.props.horizontal).toBeUndefined();
     expect(flat(stats.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
-    expect(flat(screen.getByTestId('profile.stat.experience').props.style).flexBasis).toBeDefined();
+    expect(flat(screen.getByTestId('profile.stat.experience').props.style).width).toBe('48%'); // round 2: fixed half width replaced flexBasis+grow
   });
 
   it('the strength checklist is the compact website list: 12-pt text, 14-pt icons, short rows', async () => {
@@ -666,5 +666,31 @@ describe('website-compact profile', () => {
     });
     await fireEvent.press(within(header).getByTestId('profile.section.about.edit'));
     expect(await screen.findByTestId('builder.screen')).toBeOnTheScreen();
+  });
+
+  // Round 2 review: the website card header has a 30-px tinted icon tile before the title.
+  it('each card header starts with a small tinted icon tile (website .ph-card-hd-icon)', async () => {
+    installJobsBackend({ me: richMe });
+    await openProfile();
+    for (const key of ['about', 'experience']) {
+      const tile = screen.getByTestId(`profile.section.${key}.icon`);
+      expect(flat(tile.props.style)).toMatchObject({ width: 30, height: 30, backgroundColor: colors.brandSoft });
+    }
+  });
+
+  // Round 2 review: an odd last tile stretched across the full width; the website grid keeps it in the left column.
+  it('stat tiles are half width, so an odd last tile stays in the left column; values may wrap', async () => {
+    installJobsBackend({ me: richMe });
+    await openProfile();
+    const tile = flat(screen.getByTestId('profile.stat.experience').props.style);
+    expect(tile.flexGrow ?? 0).toBe(0);
+    expect(tile.width).toBeDefined();
+    expect(screen.getByTestId('profile.stat.experience.label').props.numberOfLines).toBeUndefined();
+  });
+
+  it('the photo hint has no fixed line height, so large text keeps its lines together', async () => {
+    installJobsBackend({ me: richMe });
+    await openProfile();
+    expect(flat(screen.getByTestId('profile.photo.hint').props.style).lineHeight).toBeUndefined();
   });
 });

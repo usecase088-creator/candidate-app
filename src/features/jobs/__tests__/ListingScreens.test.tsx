@@ -114,6 +114,14 @@ describe('Government jobs', () => {
     );
   });
 
+  // Round 2 review (s91, s93): at 360 pt "Managed by" ended a line and "ApronHanger" sat alone on the next.
+  it('the footer keeps "Managed by ApronHanger" together (non-breaking spaces)', async () => {
+    installJobsBackend({ gov: [aiims, upsc] });
+    await gov();
+    await screen.findByTestId('gov.card.g1');
+    expect(String(screen.getByTestId('gov.footer').props.children)).toContain('Managed\u00A0by\u00A0ApronHanger');
+  });
+
   it('D33: the website hero band (green gradient) holds the subtitle and the stats; rows are separate cards', async () => {
     installJobsBackend({ gov: [aiims, upsc] });
     await gov();

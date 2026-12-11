@@ -30,6 +30,8 @@ export type TextInputProps = Omit<RNTextInputProps, 'style'> & {
   labelAccessory?: ReactNode;
   /** 16-pt muted icon inside the field on the left (website auth inputs: User, Phone, Mail, Lock). */
   leadingIcon?: SymbolViewProps['name'];
+  /** Empty field drawn at the 12-pt meta size so a long website hint fits beside icons (signup password). */
+  compactPlaceholder?: boolean;
   ref?: Ref<TextInputRef>;
 };
 
@@ -52,6 +54,7 @@ export function TextInput({
   required,
   labelAccessory,
   leadingIcon,
+  compactPlaceholder = false,
   accessibilityLabel,
   editable = true,
   multiline,
@@ -114,7 +117,11 @@ export function TextInput({
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[styles.input, !editable && styles.inputDisabled]}
+          style={[
+            styles.input,
+            compactPlaceholder && !rest.value && styles.inputCompact,
+            !editable && styles.inputDisabled,
+          ]}
           {...rest}
         />
         {accessory}
@@ -173,6 +180,7 @@ const styles = StyleSheet.create({
     // Android adds ~4 pt of its own; without it the text starts at the field padding, like OptionPicker's.
     paddingHorizontal: 0,
   },
+  inputCompact: { fontSize: fontSizes.sm.fontSize },
   leading: { marginRight: spacing['2'] },
   inputDisabled: { color: colors.mutedForeground },
   disabled: { backgroundColor: colors.muted },

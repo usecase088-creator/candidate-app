@@ -136,7 +136,7 @@ export default function ForgotPassword() {
       <View style={styles.outer}>
         {/* Website auth mobile brand header, at the top; the reset block stays centred below it (client point 10). */}
         <BrandMark testID="forgot.brand" />
-        <View style={styles.page}>
+        <View testID="forgot.page" style={styles.page}>
           {/* Fixed slot: the title sits at the same height on every step. */}
           <View testID="forgot.hero" style={styles.hero}>
             {step === 'phone' && <HeroIcon testID="forgot.hero.phone" name={PHONE} />}
@@ -218,6 +218,7 @@ export default function ForgotPassword() {
                   label="New Password"
                   leadingIcon={LOCK}
                   placeholder="Min. 8 chars, 1 upper, 1 lower, 1 special"
+                  compactPlaceholder
                   isNew
                   returnKeyType="done"
                   onSubmitEditing={() => {
@@ -334,9 +335,10 @@ function Heading({ title, subtitle }: { title: string; subtitle: string }) {
 
 const styles = StyleSheet.create({
   // D32 rhythm: sections 24 apart, items inside a group 8, fields 16.
-  // Website: the block sits in the middle of the screen (min-h-screen items-center justify-center).
+  // Website centres the block, but it has no brand header above it; under ours that left ~150 pt of empty space
+  // (round 2 review), so the block follows the header like the other auth screens.
   outer: { flexGrow: 1, gap: spacing['6'] },
-  page: { flexGrow: 1, justifyContent: 'center', gap: spacing['6'] },
+  page: { gap: spacing['6'], paddingTop: spacing['4'] },
   group: { gap: spacing['2'] },
   fields: { gap: spacing['4'] },
   back: {
