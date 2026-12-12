@@ -87,10 +87,18 @@ describe('Apply chooser: content (website wording)', () => {
     const card = within(screen.getByTestId('apply.job'));
     expect(card.getByText('Radiology Technician')).toBeOnTheScreen();
     expect(card.getByText('Verified Hospital')).toBeOnTheScreen();
-    // Round 2: the place wraps with the hospital's last word (no-break spaces; the matcher folds them into spaces).
+    // Rounds 2-3: the place wraps with the hospital's last word and stays whole ("Karnataka" was left alone).
     expect(card.getByText(/Seed Valley Care Centre/).props.children).toBe(
-      'Seed Valley Care Centre\u00A0·\u00A0Bengaluru, Karnataka',
+      'Seed Valley Care Centre\u00A0·\u00A0Bengaluru,\u00A0Karnataka',
     );
+    // Website apply.$jobId.index.tsx:87-90: the Verified badge sits beside the role in one wrapping row.
+    const titleRow = screen.getByTestId('apply.job.titleRow');
+    expect(StyleSheet.flatten(titleRow.props.style)).toMatchObject({
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+    });
+    expect(within(titleRow).getByText('Radiology Technician')).toBeOnTheScreen();
+    expect(within(titleRow).getByTestId('apply.job.verified')).toBeOnTheScreen();
     expect(screen.getByText('Choose one way to apply')).toBeOnTheScreen();
     expect(screen.getByText(/Use the structured form/)).toBeOnTheScreen();
     expect(screen.getByText(/not both for the same application/)).toBeOnTheScreen();
@@ -190,7 +198,9 @@ describe('Apply chooser: content (website wording)', () => {
     const subtitle = within(text).getByText('One tap with your saved form CV');
     expect(subtitle.props.numberOfLines).toBe(2);
     expect(StyleSheet.flatten(subtitle.props.style).fontSize).toBe(12);
-    const lines = within(text).getAllByText(/./).map((t) => t.props.children);
+    const lines = within(text)
+      .getAllByText(/./)
+      .map((t) => t.props.children);
     expect(lines).toEqual(['Quick Apply', 'One tap with your saved form CV']);
     expect(screen.getByTestId('apply.quick.icon')).toBeOnTheScreen();
     const bar = within(screen.getByTestId('apply.quick.card'));
@@ -214,7 +224,11 @@ describe('Apply chooser: content (website wording)', () => {
       borderColor: colors.brand,
     });
     const upload = StyleSheet.flatten(screen.getByTestId('apply.choice.upload').props.style);
-    expect(upload).toMatchObject({ borderRadius: radius.card, boxShadow: shadows.card, borderColor: colors.cardEdge });
+    expect(upload).toMatchObject({
+      borderRadius: radius.card,
+      boxShadow: shadows.card,
+      borderColor: colors.cardEdge,
+    });
     const startForm = StyleSheet.flatten(screen.getByTestId('apply.choice.form.cta').props.style);
     expect(startForm.backgroundColor).toBe(colors.primary);
     expect(screen.getByTestId('apply.choice.form.cta.icon')).toBeOnTheScreen();
@@ -226,7 +240,11 @@ describe('Apply chooser: content (website wording)', () => {
     setup();
     await open();
     const card = StyleSheet.flatten((await screen.findByTestId('apply.job')).props.style);
-    expect(card).toMatchObject({ backgroundColor: colors.surface, borderRadius: radius.card, boxShadow: shadows.card });
+    expect(card).toMatchObject({
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      boxShadow: shadows.card,
+    });
     expect(StyleSheet.flatten(screen.getByText('Applying for').props.style).textTransform).toBe('uppercase');
   });
 

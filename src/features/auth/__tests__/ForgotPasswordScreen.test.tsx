@@ -295,13 +295,14 @@ describe('reset step', () => {
 });
 
 describe('layout (D32, D33 website look)', () => {
-  it('keeps the hero in a fixed slot so the title does not jump between steps', async () => {
+  // Round 3 review (client-style, g04): the website shows nothing above the title on the phone step; the phone icon
+  // tile left an empty-looking block. The later steps keep a fixed hero slot (Lottie on OTP and success).
+  it('the phone step has no hero above the title; the OTP step has its fixed hero slot', async () => {
     await toOtpStep();
     const otpHero = StyleSheet.flatten(screen.getByTestId('forgot.hero').props.style);
+    expect(otpHero.height).toBeGreaterThan(0);
     await fireEvent.press(screen.getByTestId('forgot.change'));
-    const phoneHero = StyleSheet.flatten(screen.getByTestId('forgot.hero').props.style);
-    expect(phoneHero.height).toBeGreaterThan(0);
-    expect(phoneHero.height).toBe(otpHero.height);
+    expect(screen.queryByTestId('forgot.hero')).toBeNull();
     expect(
       StyleSheet.flatten(screen.getByRole('header', { name: 'Reset Password' }).props.style),
     ).toMatchObject({ fontSize: fontSizes['3xl'].fontSize }); // D33 display (was 28)

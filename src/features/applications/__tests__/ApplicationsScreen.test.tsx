@@ -145,7 +145,10 @@ describe('My Applications: tabs', () => {
     const all = tab('All');
     const applied1 = tab('Applied');
     expect(all).toHaveProp('accessibilityRole', 'tab');
-    expect(StyleSheet.flatten(all.props.style)).toMatchObject({ borderBottomWidth: 2, borderBottomColor: colors.brand });
+    expect(StyleSheet.flatten(all.props.style)).toMatchObject({
+      borderBottomWidth: 2,
+      borderBottomColor: colors.brand,
+    });
     expect(StyleSheet.flatten(applied1.props.style)).toMatchObject({
       borderBottomWidth: 2,
       borderBottomColor: 'transparent',
@@ -153,14 +156,18 @@ describe('My Applications: tabs', () => {
     expect(StyleSheet.flatten(screen.getByTestId('applications.tab.all.label').props.style)).toMatchObject({
       color: colors.foreground,
     });
-    expect(StyleSheet.flatten(screen.getByTestId('applications.tab.applied.label').props.style)).toMatchObject({
+    expect(
+      StyleSheet.flatten(screen.getByTestId('applications.tab.applied.label').props.style),
+    ).toMatchObject({
       color: colors.mutedForeground,
     });
     expect(StyleSheet.flatten(screen.getByTestId('applications.tab.all.count').props.style)).toMatchObject({
       backgroundColor: colors.brandSoft,
       borderRadius: radius.full,
     });
-    expect(StyleSheet.flatten(screen.getByTestId('applications.tab.applied.count').props.style)).toMatchObject({
+    expect(
+      StyleSheet.flatten(screen.getByTestId('applications.tab.applied.count').props.style),
+    ).toMatchObject({
       backgroundColor: colors.muted,
     });
     // The rail has the website's bottom border under all tabs.

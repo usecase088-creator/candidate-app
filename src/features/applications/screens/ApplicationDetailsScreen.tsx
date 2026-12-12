@@ -10,6 +10,7 @@ import { ERROR_MESSAGES, isApiError } from '@/api/errors';
 import type { Application } from '@/api/schemas/applications';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { Icon } from '@/components/ui/Icon';
 import { ListRow } from '@/components/ui/ListRow';
 import { LogoTile } from '@/components/ui/LogoTile';
 import { Screen } from '@/components/ui/Screen';
@@ -24,7 +25,7 @@ import { ActionCard } from '../components/actions/ActionCard';
 import { useApplications } from '../hooks/useApplications';
 import { formatIndianDate } from '../logic/interview';
 import { timelineView } from '../logic/status';
-import { hospitalLine } from '../logic/hospitalLine';
+import { hospitalLine } from '@/lib/hospitalLine';
 
 export function ApplicationDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -93,13 +94,21 @@ function Details({ application: a }: { application: Application }) {
           <AppText variant="title" numberOfLines={2}>
             {a.job.role}
           </AppText>
-          <AppText variant="secondary" color="mutedForeground" numberOfLines={2}>
+          <AppText variant="secondary" color="mutedForeground" numberOfLines={3}>
             {hospitalLine(a.job.hospital, place)}
           </AppText>
           {applied ? (
-            <AppText variant="secondary" color="mutedForeground" tabular>
-              {`Applied ${applied}`}
-            </AppText>
+            <View style={styles.applied}>
+              <Icon
+                testID="application.applied.icon"
+                name={{ ios: 'calendar', android: 'calendar_today', web: 'calendar_today' }}
+                size={12}
+                tintColor={colors.mutedForeground}
+              />
+              <AppText variant="secondary" color="mutedForeground" tabular style={styles.shrink}>
+                {`Applied ${applied}`}
+              </AppText>
+            </View>
           ) : null}
           <View style={styles.pill}>
             <StatusPill testID="application.status" status={a.status} />
@@ -151,6 +160,8 @@ function DetailsSkeleton({ testID }: { testID: string }) {
 }
 
 const styles = StyleSheet.create({
+  applied: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
+  shrink: { flexShrink: 1 },
   // D33: website cards 12 apart.
   stack: { gap: spacing['3'] },
   center: { alignItems: 'center', gap: spacing['3'], paddingVertical: spacing['6'] },

@@ -94,7 +94,15 @@ describe('Application details: content', () => {
     expect(screen.getByLabelText(/^Interview, current stage/)).toBeOnTheScreen();
     const timeline = within(screen.getByTestId('application.timeline'));
     expect(timeline.getByText('21 Oct 2026')).toBeOnTheScreen();
-    expect(timeline.getByText('30 Oct 2026, 7:30 pm')).toBeOnTheScreen();
+    // Client review round 3: the interview date is labelled, and comes before the update sentence, so it does not read
+    // as the time the status changed.
+    const interviewRow = within(screen.getByTestId('application.timeline.row.2'));
+    const lines = interviewRow.getAllByText(/.+/).map((el) => String(el.props.children));
+    expect(lines).toEqual([
+      'Interview',
+      'Scheduled for 30 Oct 2026, 7:30 pm',
+      expect.stringMatching(/^Status updated/),
+    ]);
     // View job is a list row with a chevron, no longer a button.
     expect(screen.getByTestId('application.viewjob.chevron')).toBeOnTheScreen();
     expect(screen.getByTestId('application.viewjob.title')).toHaveTextContent('View job');
@@ -115,6 +123,11 @@ describe('Application details: content', () => {
     expect(
       within(screen.getByTestId('application.hero')).getByLabelText('Status: Applied'),
     ).toBeOnTheScreen();
+    // Round 3: the applied date has the calendar icon, as on the list card.
+    expect(
+      within(screen.getByTestId('application.hero')).getByTestId('application.applied.icon'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(/^Applied \d/).props.numberOfLines).toBeUndefined();
   });
 
   it("View job opens the job page (the website's role link)", async () => {

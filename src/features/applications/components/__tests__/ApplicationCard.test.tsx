@@ -133,7 +133,7 @@ describe('VerticalTimeline', () => {
     expect(row(0).props.accessibilityLabel).toBe('Applied, done, 21 Oct 2026');
     expect(row(1).props.accessibilityLabel).toBe('Reviewed, done');
     expect(row(2).props.accessibilityLabel).toBe(
-      'Interview, current stage, 30 Oct 2026, 7:30 pm. Status updated to Interview Scheduled',
+      'Interview, current stage, Scheduled for 30 Oct 2026, 7:30 pm. Status updated to Interview Scheduled',
     );
     expect(row(2).props.accessibilityState).toMatchObject({ selected: true });
     expect(row(4).props.accessibilityLabel).toBe('Offer & Joining, not reached');
@@ -180,7 +180,7 @@ describe('VerticalTimeline', () => {
   it('shows the dates the data has: applied on, interview, joining', async () => {
     await show(interviewVirtual);
     expect(screen.getByText('21 Oct 2026')).toBeOnTheScreen();
-    expect(screen.getByText('30 Oct 2026, 7:30 pm')).toBeOnTheScreen();
+    expect(screen.getByText('Scheduled for 30 Oct 2026, 7:30 pm')).toBeOnTheScreen();
     await show(joiningConfirmed);
     expect(screen.getByText('Joining 26 Nov 2026')).toBeOnTheScreen();
   });
@@ -295,7 +295,8 @@ describe('ApplicationCard', () => {
     const line = screen.getByText(/Seed City Multispeciality Hospital/);
     // The raw string (the text matcher folds a no-break space into a space).
     expect(line.props.children).toBe('Seed City Multispeciality Hospital\u00A0·\u00A0Kolkata');
-    expect(line.props.numberOfLines).toBe(2);
+    // Round 3 (x06): at large text 2 lines cut the city off; 3 keep it.
+    expect(line.props.numberOfLines).toBe(3);
   });
 
   it('uses the location when the job has no city', async () => {
@@ -303,6 +304,8 @@ describe('ApplicationCard', () => {
       ...applied,
       job: { ...(applied.job as object), city: null, location: 'Pune, Maharashtra' },
     });
-    expect(screen.getByText('Seed City Multispeciality Hospital\u00A0·\u00A0Pune, Maharashtra')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Seed City Multispeciality Hospital\u00A0·\u00A0Pune, Maharashtra'),
+    ).toBeOnTheScreen();
   });
 });

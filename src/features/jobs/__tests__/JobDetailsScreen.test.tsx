@@ -257,6 +257,21 @@ describe('Job details: D33 layout (website job page)', () => {
     expect(within(header).getByText('Seed City Hospital · Nursing').props.numberOfLines).toBeUndefined();
   });
 
+  // Client review round 3: "Seed Valley Care Centre ·" then "Radiology" alone; and the website puts the Verified
+  // badge beside the title (jobs.$jobId.tsx:100-103), not under it.
+  it('the specialty stays with the hospital, and Verified sits beside the role', async () => {
+    installJobsBackend({ jobs: [full] });
+    await open();
+    const header = await screen.findByTestId('job.header');
+    expect(within(header).getByText('Seed City Hospital · Nursing').props.children).toBe(
+      'Seed City Hospital\u00a0·\u00a0Nursing',
+    );
+    const titleRow = within(header).getByTestId('job.titleRow');
+    expect(flat(titleRow.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    expect(within(titleRow).getByRole('header', { name: 'Staff Nurse' })).toBeOnTheScreen();
+    expect(within(titleRow).getByTestId('job.verified')).toBeOnTheScreen();
+  });
+
   // Website jobs.$jobId.tsx:98,108: the meta row sits in the text column, right of the logo, not under it.
   it('the meta row sits in the text column beside the logo', async () => {
     installJobsBackend({ jobs: [full] });

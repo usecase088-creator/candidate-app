@@ -218,7 +218,7 @@ describe('Apply with the structured form: submit', () => {
     expect(await loadDraft(candidateUser.id)).toEqual(draft);
   });
 
-  it('uploads the picked file as this job\'s CV, then applies with it', async () => {
+  it("uploads the picked file as this job's CV, then applies with it", async () => {
     const apps = setup();
     pickPdf('my-cv.pdf');
     await open();
@@ -229,7 +229,10 @@ describe('Apply with the structured form: submit', () => {
     expect(screen.getByTestId('builder.review.attachment')).toHaveTextContent('my-cv.pdf');
     await fireEvent.press(screen.getByTestId('builder.submit'));
     expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
-    expect(apps.calls.filter((c) => c.startsWith('POST'))).toEqual(['POST /api/upload/cv', 'POST /api/applications']);
+    expect(apps.calls.filter((c) => c.startsWith('POST'))).toEqual([
+      'POST /api/upload/cv',
+      'POST /api/applications',
+    ]);
     expect(apps.bodies[0]).toMatchObject({
       cvSource: 'form',
       cvUrl: 'https://example.org/cv/uploaded.pdf',
@@ -280,7 +283,9 @@ describe('Apply with the structured form: submit', () => {
   it('a server error says "Failed to submit application", never the raw text', async () => {
     setup();
     server.use(
-      http.post(`${API}/api/applications`, () => HttpResponse.json({ error: 'db exploded' }, { status: 500 })),
+      http.post(`${API}/api/applications`, () =>
+        HttpResponse.json({ error: 'db exploded' }, { status: 500 }),
+      ),
     );
     await open();
     await toStep(REVIEW);

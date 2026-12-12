@@ -244,7 +244,11 @@ function ChoiceRow({
         ) : null}
         <View
           testID={`${testID}.cta`}
-          style={[styles.cta, recommended ? styles.ctaFilled : styles.ctaOutline, disabled && styles.ctaDisabled]}
+          style={[
+            styles.cta,
+            recommended ? styles.ctaFilled : styles.ctaOutline,
+            disabled && styles.ctaDisabled,
+          ]}
         >
           <AppText variant="label" color={recommended ? 'primaryForeground' : 'foreground'}>
             {cta}
@@ -278,7 +282,11 @@ const styles = StyleSheet.create({
     boxShadow: shadows.card,
     padding: spacing['4'],
   },
-  rowRecommended: { borderWidth: 2, borderColor: colors.brand, padding: spacing['4'] - 2 + StyleSheet.hairlineWidth },
+  rowRecommended: {
+    borderWidth: 2,
+    borderColor: colors.brand,
+    padding: spacing['4'] - 2 + StyleSheet.hairlineWidth,
+  },
   cta: {
     flexDirection: 'row',
     alignItems: 'center',

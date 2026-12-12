@@ -115,7 +115,6 @@ export function ProfileScreen() {
                   testID="profile.headline"
                   variant="secondary"
                   color="mutedForeground"
-                  numberOfLines={2}
                 >
                   {headline}
                 </AppText>
@@ -143,24 +142,27 @@ export function ProfileScreen() {
             </View>
             {!heroCta ? (
               <View style={styles.actions}>
-                <Button
-                  testID="profile.hero.edit"
-                  label="Edit profile"
-                  icon={ICONS.edit}
-                  variant="outline"
-                  size="sm"
-                  fullWidth={false}
-                  onPress={openBuilder}
-                />
-                <Button
-                  testID="profile.hero.cv"
-                  label="View CV"
-                  icon={ICONS.download}
-                  variant="brand"
-                  size="sm"
-                  fullWidth={false}
-                  onPress={openCv}
-                />
+                {/* Round 3 review: two equal halves, so the card is balanced. */}
+                <View testID="profile.hero.edit.slot" style={styles.action}>
+                  <Button
+                    testID="profile.hero.edit"
+                    label="Edit profile"
+                    icon={ICONS.edit}
+                    variant="outline"
+                    size="sm"
+                    onPress={openBuilder}
+                  />
+                </View>
+                <View testID="profile.hero.cv.slot" style={styles.action}>
+                  <Button
+                    testID="profile.hero.cv"
+                    label="View CV"
+                    icon={ICONS.download}
+                    variant="brand"
+                    size="sm"
+                    onPress={openCv}
+                  />
+                </View>
               </View>
             ) : null}
           </Card>
@@ -293,12 +295,11 @@ function ContactLine({
 }) {
   return (
     <View style={styles.contact}>
-      <Icon testID={`${testID}.icon`} name={icon} size={14} tintColor={colors.brand} />
+      <Icon testID={`${testID}.icon`} name={icon} size={14} tintColor={colors.brand} style={styles.contactIcon} />
       <AppText
         testID={testID}
         variant="secondary"
         color="mutedForeground"
-        numberOfLines={1}
         tabular={tabular}
         style={styles.contactText}
       >
@@ -314,9 +315,12 @@ const styles = StyleSheet.create({
   loadingLines: { flex: 1, gap: spacing['2'] },
   badge: { alignSelf: 'flex-start', maxWidth: '100%' },
   contacts: { gap: spacing['2'] },
-  contact: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },
+  // Wrapped lines (large text) keep the icon beside the first line.
+  contact: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['2'] },
+  contactIcon: { marginTop: 2 },
   contactText: { flexShrink: 1 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'], paddingTop: spacing['1'] },
+  actions: { flexDirection: 'row', gap: spacing['2'], paddingTop: spacing['1'] },
+  action: { flex: 1 },
   statsWrap: { marginTop: spacing['4'] },
   empty: { gap: spacing['2'] },
   strength: {

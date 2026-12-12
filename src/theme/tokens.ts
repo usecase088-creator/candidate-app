@@ -23,6 +23,10 @@ export const colors = {
   brandSoft: '#E1F0FF',
   /** R3 a11y: blue TEXT on brand tints (brandSoft, fill, skySoft): `brand` is 4.31:1 there. `brand` stays for fills, borders, icons. */
   brandText: '#2A5BC4',
+  /** Website profile page accent (routes/profile.tsx --ph-teal, -light, -border): timeline tiles, hospital, year. */
+  profileAccent: '#1A56DB',
+  profileAccentSoft: '#EEF4FF',
+  profileAccentEdge: '#C7D9F8',
   secondary: '#EFF4FA',
   secondaryForeground: '#0D172F',
   muted: '#EFF4FA',
@@ -55,6 +59,11 @@ export const colors = {
   /** Round 2 (website CandidateActionCard / applications Timeline): indigo-600 Accept, indigo-200 edges, indigo-900 title. */
   indigoSolid: '#4F46E5',
   indigoEdge: '#C7D2FE',
+  /** Client review round 3: pill borders, the website's tone-500 at 30% over white (lib/applicationStatus.ts). */
+  amberEdge: '#FCE2B6',
+  emeraldEdge: '#B7EAD9',
+  skyEdge: '#B7E4F8',
+  brandEdge: '#C2D2F4',
   indigoTitle: '#312E81',
   /** Website Timeline: done "Documents" dot amber-600, done "Offer & Joining" dot emerald-600. */
   amberSolid: '#D97706',

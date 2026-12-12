@@ -1,7 +1,7 @@
 // Sign in — website auth.tsx (mode "signin"), docs/reference/SCREENS.md §1.
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Controller, type FieldErrors, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
@@ -31,6 +31,7 @@ const SUCCESS_DELAY_MS = 1200;
 const FIELD_ORDER = ['email', 'password'] as const;
 const SPARKLES = { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' } as const;
 const CHECK = { ios: 'checkmark.circle', android: 'check_circle', web: 'check_circle' } as const;
+const ARROW_RIGHT = { ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' } as const;
 const MAIL = { ios: 'envelope', android: 'mail', web: 'mail' } as const;
 const LOCK = { ios: 'lock', android: 'lock', web: 'lock' } as const;
 /** Website auth.tsx card footer. */
@@ -226,16 +227,27 @@ export default function Login() {
               testID="login.signup"
               label="Create an account"
               variant="gradient"
+              icon={SPARKLES}
+              iconColor="warning"
+              trailingIcon={ARROW_RIGHT}
               onPress={() => router.replace('/signup')}
             />
-            <View style={styles.promises}>
-              {PROMISES.map((p) => (
-                <View key={p} style={styles.promise}>
-                  <Icon name={CHECK} size={14} tintColor={colors.mutedForeground} />
-                  <AppText variant="caption" color="mutedForeground">
-                    {p}
-                  </AppText>
-                </View>
+            {/* Website: navy ticks, "•" between the promises, 11-pt medium muted text. */}
+            <View testID="login.promises" style={styles.promises}>
+              {PROMISES.map((p, i) => (
+                <Fragment key={p}>
+                  {i > 0 ? (
+                    <AppText variant="caption" color="mutedForeground" accessible={false}>
+                      •
+                    </AppText>
+                  ) : null}
+                  <View style={styles.promise}>
+                    <Icon testID={`login.promise.${i}.icon`} name={CHECK} size={14} tintColor={colors.primary} />
+                    <AppText variant="caption" color="mutedForeground">
+                      {p}
+                    </AppText>
+                  </View>
+                </Fragment>
               ))}
             </View>
           </Card>
@@ -269,7 +281,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    columnGap: spacing['3'],
+    alignItems: 'center',
+    columnGap: spacing['1'] + spacing['0.5'],
     rowGap: spacing['1'],
   },
   promise: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },

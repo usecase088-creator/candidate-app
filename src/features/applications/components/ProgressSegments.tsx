@@ -87,7 +87,12 @@ const styles = StyleSheet.create({
   line: { flex: 1, height: 2, borderRadius: radius.full },
   lineDone: { backgroundColor: colors.brand },
   lineTodo: { backgroundColor: colors.border },
-  box: { borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: spacing['3'], paddingVertical: spacing['2'] },
+  box: {
+    borderWidth: 1,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing['3'],
+    paddingVertical: spacing['2'],
+  },
   boxDanger: { backgroundColor: colors.destructiveSoft, borderColor: colors.destructiveEdge },
   boxMuted: { backgroundColor: colors.muted, borderColor: colors.border },
 });

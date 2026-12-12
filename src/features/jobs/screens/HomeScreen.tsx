@@ -144,7 +144,8 @@ export function HomeScreen() {
         <AppText
           testID="home.hero.subtitle"
           variant="body"
-          color="mutedForeground"
+          // Round 3 review: muted grey was hard to read over the photos' faces; prose (foreground at 80%) reads.
+          color="prose"
           maxFontSizeMultiplier={1.3}
           style={styles.subtitle}
         >

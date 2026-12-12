@@ -33,7 +33,8 @@ export function useQuickApply() {
       void askPushAfterApply();
     },
     onError: (error) => {
-      const text = applyRefusalText(error) ?? failureText(error, 'Failed to submit application', { reasonOnly: true });
+      const text =
+        applyRefusalText(error) ?? failureText(error, 'Failed to submit application', { reasonOnly: true });
       toast.show(text, {
         variant: 'error',
       });

@@ -26,7 +26,8 @@ const SPOKEN_STATE: Record<NodeState, string> = {
 /** The date line of a stage, when the application has that date (the applied date is bare: the header says "Applied"). */
 function stageDate(i: number, a: Application): string | undefined {
   if (i === 0 && a.appliedOn) return formatIndianDate(a.appliedOn) || undefined;
-  if (i === 2 && a.interviewDate) return formatIstDateTime(a.interviewDate);
+  // Labelled: unlabelled under "Status updated to …" it read as the time of the change (client review round 3).
+  if (i === 2 && a.interviewDate) return `Scheduled for ${formatIstDateTime(a.interviewDate)}`;
   if (i === 4 && a.joiningDate) return `Joining ${formatIndianDate(a.joiningDate)}`;
   return undefined;
 }
@@ -69,14 +70,14 @@ export function VerticalTimeline({ testID, application: a }: { testID: string; a
               <AppText variant="label" color={state === 'todo' ? 'mutedForeground' : 'foreground'}>
                 {name}
               </AppText>
-              {state === 'current' ? (
-                <AppText variant="secondary" color="mutedForeground">
-                  {lastUpdateText(a.status)}
-                </AppText>
-              ) : null}
               {date ? (
                 <AppText variant="secondary" color="mutedForeground" tabular>
                   {date}
+                </AppText>
+              ) : null}
+              {state === 'current' ? (
+                <AppText variant="secondary" color="mutedForeground">
+                  {lastUpdateText(a.status)}
                 </AppText>
               ) : null}
             </View>

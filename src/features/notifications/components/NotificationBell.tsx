@@ -9,8 +9,9 @@ import { colors, MIN_TOUCH, radius, spacing } from '@/theme/tokens';
 import { useUnreadCount } from '../hooks/useNotifications';
 
 const BADGE = 18;
+const RING = 36;
 
-/** The bell in the top bar (website Navbar): unread count on a brand badge (D32), opens the notifications list. */
+/** The bell in the top bar (website Navbar + NotificationsMenu): unread count on a brand badge (D32), opens the notifications list. */
 export function NotificationBell() {
   const router = useRouter();
   const unread = useUnreadCount() ?? 0;
@@ -23,27 +24,32 @@ export function NotificationBell() {
       onPress={() => router.push('/notifications')}
       style={styles.button}
     >
-      <Icon
-        name={{ ios: 'bell', android: 'notifications', web: 'notifications' }}
-        tintColor={colors.foreground}
-        size={24}
-      />
-      {unread > 0 ? (
-        <View testID="topbar.notifications.badge" style={styles.badge} accessible={false}>
-          <AppText
-            testID="topbar.notifications.count"
-            variant="caption"
-            weight="semibold"
-            color="brandForeground"
-            maxFontSizeMultiplier={1}
-            allowFontScaling={false}
-            numberOfLines={1}
-            style={styles.count}
-          >
-            {count}
-          </AppText>
-        </View>
-      ) : null}
+      {/* Website NotificationsMenu.tsx:82-87: a muted bell in a 36-pt round bordered button; the 44-pt touch area is
+          the pressable around it. */}
+      <View testID="topbar.notifications.ring" style={styles.ring}>
+        <Icon
+          testID="topbar.notifications.icon"
+          name={{ ios: 'bell', android: 'notifications', web: 'notifications' }}
+          tintColor={colors.mutedForeground}
+          size={18}
+        />
+        {unread > 0 ? (
+          <View testID="topbar.notifications.badge" style={styles.badge} accessible={false}>
+            <AppText
+              testID="topbar.notifications.count"
+              variant="caption"
+              weight="semibold"
+              color="brandForeground"
+              maxFontSizeMultiplier={1}
+              allowFontScaling={false}
+              numberOfLines={1}
+              style={styles.count}
+            >
+              {count}
+            </AppText>
+          </View>
+        ) : null}
+      </View>
     </PressableScale>
   );
 }
@@ -56,10 +62,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: radius.full,
   },
+  ring: {
+    width: RING,
+    height: RING,
+    borderRadius: RING / 2,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Website "-right-0.5 -top-0.5": on the ring's corner.
   badge: {
     position: 'absolute',
-    top: spacing['1'],
-    right: spacing['1'],
+    top: -spacing['1'],
+    right: -spacing['1'],
     // A fixed 18-pt dot (round 2: minHeight let it grow into a tall blob over the bell at font scale 2). The digit does
     // not scale and its 13-pt line fits inside the ring, so it is not clipped either; only the width grows.
     height: BADGE,

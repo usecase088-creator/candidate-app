@@ -1,4 +1,4 @@
-import { Text, type TextProps } from 'react-native';
+import { Text, type TextProps, useWindowDimensions } from 'react-native';
 
 import {
   type ColorToken,
@@ -8,6 +8,8 @@ import {
   fontSizes,
   headingLetterSpacing,
 } from '@/theme/tokens';
+
+import { cappedLineHeight } from './lineHeight';
 
 // D33 ramp (website sizes on a phone). `cap` = maxFontSizeMultiplier: body grows to 2x for readers who need it; titles, labels, pills and
 // button text are capped so chrome never bursts (docs/design/UI-REDESIGN.md section 2).
@@ -62,14 +64,17 @@ export function AppText({
   ...rest
 }: AppTextProps) {
   const v = VARIANTS[variant];
+  const cap = maxFontSizeMultiplier ?? v.cap;
+  const { fontScale } = useWindowDimensions();
   return (
     <Text
       accessibilityRole={v.heading ? 'header' : undefined}
       {...rest}
-      maxFontSizeMultiplier={maxFontSizeMultiplier ?? v.cap}
+      maxFontSizeMultiplier={cap}
       style={[
         v.size,
         {
+          lineHeight: cappedLineHeight(v.size.lineHeight, cap, fontScale),
           fontFamily: fonts[weight ?? v.weight],
           color: colors[color],
           ...(v.tight ? { letterSpacing: headingLetterSpacing(v.size.fontSize) } : {}),

@@ -73,4 +73,10 @@ describe('AppFooter alignment', () => {
     expect(StyleSheet.flatten(screen.getByTestId('footer.main').props.style).paddingHorizontal).toBe(16);
     expect(StyleSheet.flatten(screen.getByTestId('footer.legal').props.style).paddingHorizontal).toBe(16);
   });
+
+  // Round 3 review (s05, s06): 32 pt above the footer plus the last card's 12-pt gap left a ~44-pt empty band.
+  it('sits 12 pt below the content, so after the last card the gap is the usual 24 pt', async () => {
+    await renderWithProviders(<AppFooter testID="footer" />);
+    expect(StyleSheet.flatten(screen.getByTestId('footer').props.style).marginTop).toBe(12);
+  });
 });

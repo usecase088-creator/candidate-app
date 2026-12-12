@@ -120,3 +120,29 @@ describe('round 2 polish', () => {
     expect(flat(screen.getByTestId('forgot.page').props.style).justifyContent).not.toBe('center');
   });
 });
+
+describe('round 3 polish (website auth.tsx buttons and promises)', () => {
+  it('"Create an account" has the amber sparkle and a trailing arrow', async () => {
+    await open('/login', 'login.screen');
+    expect(screen.getByTestId('login.signup.icon')).toHaveProp('tintColor', colors.warning);
+    expect(screen.getByTestId('login.signup.trailingIcon')).toBeOnTheScreen();
+  });
+
+  it('the promises are navy ticks with "•" between them', async () => {
+    await open('/login', 'login.screen');
+    const row = screen.getByTestId('login.promises');
+    expect(row).toHaveTextContent(/100% Free\s*•\s*Verified Hospitals\s*•\s*Fast Response/);
+    expect(screen.getByTestId('login.promise.0.icon')).toHaveProp('tintColor', colors.primary);
+  });
+
+  it('signup "Send OTP" has the amber sparkle', async () => {
+    await open('/signup', 'signup.screen');
+    expect(screen.getByTestId('signup.submit.icon')).toHaveProp('tintColor', colors.warning);
+  });
+
+  it('forgot password: "Send OTP" has a trailing arrow and the phone step has no icon tile (website)', async () => {
+    await open('/forgot-password', 'forgot.screen');
+    expect(screen.getByTestId('forgot.submit.trailingIcon')).toBeOnTheScreen();
+    expect(screen.queryByTestId('forgot.hero.phone')).toBeNull();
+  });
+});

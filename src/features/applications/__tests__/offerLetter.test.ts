@@ -64,7 +64,10 @@ describe('openOfferLetter', () => {
 describe("shareOfferLetter (download, then the phone's share sheet)", () => {
   it('downloads into the cache and shares the PDF', async () => {
     await expect(shareOfferLetter(URL)).resolves.toEqual({ ok: true });
-    expect(download).toHaveBeenCalledWith(URL, expect.objectContaining({ uri: 'file:///cache/offer-letter' }));
+    expect(download).toHaveBeenCalledWith(
+      URL,
+      expect.objectContaining({ uri: 'file:///cache/offer-letter' }),
+    );
     expect(share).toHaveBeenCalledWith(
       'file:///cache/letter.pdf',
       expect.objectContaining({ mimeType: 'application/pdf', dialogTitle: 'Offer letter' }),

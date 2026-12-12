@@ -122,6 +122,16 @@ describe('Government jobs', () => {
     expect(String(screen.getByTestId('gov.footer').props.children)).toContain('Managed\u00A0by\u00A0ApronHanger');
   });
 
+  // Round 3 review (s91-s93): the line broke after "listings ·", leaving the dot hanging at the end of line 1.
+  it('the footer keeps the "·" with "Managed by ApronHanger" (non-breaking space before the dot)', async () => {
+    installJobsBackend({ gov: [aiims, upsc] });
+    await gov();
+    await screen.findByTestId('gov.card.g1');
+    expect(String(screen.getByTestId('gov.footer').props.children)).toContain(
+      'listings\u00A0·\u00A0Managed\u00A0by\u00A0ApronHanger',
+    );
+  });
+
   it('D33: the website hero band (green gradient) holds the subtitle and the stats; rows are separate cards', async () => {
     installJobsBackend({ gov: [aiims, upsc] });
     await gov();
@@ -264,26 +274,34 @@ describe('Government jobs', () => {
     installJobsBackend({ gov: [aiims] });
     await gov();
     await screen.findByTestId('gov.card.g1');
-    const note = screen.getByTestId('gov.disclaimer');
-    expect(note).toHaveTextContent(/not a government app/i);
-    expect(note).toHaveTextContent(/not affiliated with any government body/i);
-    expect(note).toHaveTextContent(/official/i);
+    const text = screen.getByTestId('gov.disclaimer.text');
+    // Collapsed, the key sentence is drawn in full; a screen reader always gets the whole notice.
+    expect(text).toHaveTextContent(/not a government app/i);
+    expect(text).toHaveTextContent(/not affiliated with any government body/i);
+    expect(text.props.accessibilityLabel).toMatch(/always apply through the official website of the authority/);
+    await fireEvent.press(screen.getByTestId('gov.disclaimer.toggle'));
+    expect(screen.getByTestId('gov.disclaimer.text')).toHaveTextContent(/official/i);
   });
 
-  it('D32 R2 (issue 18): the disclaimer is a compact info note: 2 lines with More, full text after More', async () => {
+  // Round 3 review (s90): two capped lines cut the notice mid-word ("governmen…") before "More".
+  it('collapsed, the disclaimer shows the whole first sentence (no mid-word cut); More shows the rest', async () => {
     installJobsBackend({ gov: [aiims] });
     await gov();
     await screen.findByTestId('gov.card.g1');
     const text = screen.getByTestId('gov.disclaimer.text');
-    // The whole sentence stays in the tree (store rule); only the drawn lines are capped.
-    expect(text).toHaveTextContent(/always apply through the official website of the authority/);
-    expect(text).toHaveProp('numberOfLines', 2);
+    expect(text).toHaveTextContent(
+      'ApronHanger is not a government app and is not affiliated with any government body.',
+    );
+    expect(text).not.toHaveTextContent(/public notifications/);
+    expect(text.props.numberOfLines).toBeUndefined();
     // D33 secondary ramp (was 13 under D32).
     expect(StyleSheet.flatten(text.props.style)).toMatchObject({ fontSize: fontSizes.sm.fontSize });
     expect(screen.getByTestId('gov.disclaimer.icon')).toBeOnTheScreen();
     expect(screen.getByTestId('gov.disclaimer.toggle')).toHaveTextContent('More');
     await fireEvent.press(screen.getByTestId('gov.disclaimer.toggle'));
-    expect(screen.getByTestId('gov.disclaimer.text').props.numberOfLines).toBeUndefined();
+    expect(screen.getByTestId('gov.disclaimer.text')).toHaveTextContent(
+      /Listings are collected from public notifications; always apply through the official website/,
+    );
     expect(screen.getByTestId('gov.disclaimer.toggle')).toHaveTextContent('Less');
     expect(StyleSheet.flatten(screen.getByTestId('gov.disclaimer').props.style)).toMatchObject({
       backgroundColor: colors.skySoft,

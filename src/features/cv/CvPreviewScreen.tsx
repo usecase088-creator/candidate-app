@@ -447,8 +447,43 @@ function Entry({ testID, item, kind }: { testID: string; item: CvItem; kind: CvS
   // Website CvDocument side column: education and certifications are 12/600 titles with 11-pt muted lines.
   const compact = kind === 'education' || kind === 'certifications';
   const details = item.chips && item.chips.length > 0 ? item.chips.join(' · ') : '';
+  // Round 3 review: website CvDocument experience is a bordered card with a shadow, a brand bar on the left, and
+  // the dates as a small brand-soft pill under the role (on a phone it wraps there anyway), so the role keeps its width.
+  if (kind === 'experience') {
+    return (
+      <View testID={testID} style={styles.jobCard}>
+        <View testID={`${testID}.accent`} style={styles.jobAccent} />
+        <AppText variant="rowTitle">{item.heading}</AppText>
+        {item.sub ? (
+          <AppText testID={`${testID}.sub`} variant="label" color="brandText">
+            {item.sub}
+          </AppText>
+        ) : null}
+        {item.tag ? (
+          <View testID={`${testID}.datesPill`} style={styles.datesPill}>
+            <AppText testID={`${testID}.dates`} variant="caption" weight="semibold" color="brandText" tabular>
+              {item.tag}
+            </AppText>
+          </View>
+        ) : null}
+        {details ? (
+          <AppText testID={`${testID}.details`} variant="secondary" color="mutedForeground">
+            {details}
+          </AppText>
+        ) : null}
+        {item.body ? (
+          <AppText testID={`${testID}.body`} style={styles.entryBody}>
+            {item.body}
+          </AppText>
+        ) : null}
+        {item.keyChips && item.keyChips.length > 0 ? (
+          <Chips items={item.keyChips} tone="dark" prefix="cv.key" />
+        ) : null}
+      </View>
+    );
+  }
   return (
-    <View testID={testID} style={[styles.entry, kind === 'experience' && styles.entryAccent]}>
+    <View testID={testID} style={styles.entry}>
       <View style={[styles.entryHead, stacked && styles.entryHeadStacked]}>
         <AppText
           variant={compact ? 'secondary' : 'rowTitle'}
@@ -666,7 +701,26 @@ const styles = StyleSheet.create({
   list: { gap: spacing['2'] },
   entries: { gap: spacing['5'] },
   entry: { gap: spacing['1'] },
-  entryAccent: { borderLeftWidth: 2, borderLeftColor: colors.brand, paddingLeft: spacing['3'] },
+  jobCard: {
+    gap: spacing['1'],
+    padding: spacing['4'],
+    paddingLeft: spacing['4'] + spacing['1'],
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.cardEdge,
+    backgroundColor: colors.surface,
+    boxShadow: shadows.soft,
+    overflow: 'hidden',
+  },
+  jobAccent: { position: 'absolute', top: 0, bottom: 0, left: 0, width: 4, backgroundColor: colors.brand },
+  datesPill: {
+    alignSelf: 'flex-start',
+    marginTop: spacing['1'],
+    paddingHorizontal: spacing['3'],
+    paddingVertical: spacing['1'],
+    borderRadius: radius.full,
+    backgroundColor: colors.brandSoft,
+  },
   entryHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['3'] },
   entryHeadStacked: { flexDirection: 'column', gap: spacing['0.5'] },
   entryTag: { flexShrink: 0, maxWidth: '45%', paddingTop: spacing['0.5'] },

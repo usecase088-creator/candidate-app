@@ -40,7 +40,12 @@ export function NotificationRow({ item, onPress }: { item: AppNotification; onPr
       style={styles.row}
     >
       <View testID={`${testID}.tile`} style={[styles.tile, { backgroundColor: colors[tone.bg] }]}>
-        <Icon testID={`${testID}.icon`} name={NOTIFICATION_ICONS[kind]} size={18} tintColor={colors[tone.fg]} />
+        <Icon
+          testID={`${testID}.icon`}
+          name={NOTIFICATION_ICONS[kind]}
+          size={18}
+          tintColor={colors[tone.fg]}
+        />
       </View>
       <View style={styles.text}>
         <View testID={`${testID}.titleLine`} style={styles.titleLine}>

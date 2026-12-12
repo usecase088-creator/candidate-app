@@ -15,7 +15,7 @@ import { AppText } from '@/components/ui/Text';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
 import { type ActionKind, candidateAction, formatIndianDate } from '../logic/interview';
-import { hospitalLine } from '../logic/hospitalLine';
+import { hospitalLine } from '@/lib/hospitalLine';
 import { cardUpdateText, statusLabel, statusTone } from '../logic/status';
 import { ProgressSegments } from './ProgressSegments';
 import { StatusPill } from './StatusPill';
@@ -71,7 +71,7 @@ export function ApplicationCard({
           <AppText variant="rowTitle" numberOfLines={2}>
             {a.job.role}
           </AppText>
-          <AppText variant="secondary" color="mutedForeground" numberOfLines={2}>
+          <AppText variant="secondary" color="mutedForeground" numberOfLines={3}>
             {hospitalLine(a.job.hospital, place)}
           </AppText>
         </View>
@@ -81,7 +81,12 @@ export function ApplicationCard({
       <View testID={`${testID}.meta`} style={styles.meta}>
         {applied ? (
           <View style={styles.applied}>
-            <Icon testID={`${testID}.applied.icon`} name={CALENDAR} size={12} tintColor={colors.mutedForeground} />
+            <Icon
+              testID={`${testID}.applied.icon`}
+              name={CALENDAR}
+              size={12}
+              tintColor={colors.mutedForeground}
+            />
             <AppText variant="caption" color="mutedForeground" tabular style={styles.shrink}>
               {`Applied ${applied}`}
             </AppText>
@@ -96,7 +101,12 @@ export function ApplicationCard({
         <ProgressSegments testID={`application.timeline.${a.id}`} status={a.status} />
         {update ? (
           <View style={styles.update}>
-            <Icon testID={`${testID}.update.icon`} name={BRIEFCASE} size={12} tintColor={colors.mutedForeground} />
+            <Icon
+              testID={`${testID}.update.icon`}
+              name={BRIEFCASE}
+              size={12}
+              tintColor={colors.mutedForeground}
+            />
             <AppText variant="caption" color="mutedForeground" style={styles.shrink}>
               {update}
             </AppText>
@@ -111,7 +121,13 @@ export function ApplicationCard({
 
       {hint ? (
         <View testID={`${testID}.action`} style={[styles.action, { backgroundColor: colors[tone.bg] }]}>
-          <AppText variant="secondary" weight="semibold" color={tone.fg} numberOfLines={2} style={styles.actionText}>
+          <AppText
+            variant="secondary"
+            weight="semibold"
+            color={tone.fg}
+            numberOfLines={2}
+            style={styles.actionText}
+          >
             {hint}
           </AppText>
           <Icon testID={`${testID}.action.chevron`} name={CHEVRON} size={14} tintColor={colors[tone.fg]} />

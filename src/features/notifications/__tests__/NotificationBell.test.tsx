@@ -85,6 +85,28 @@ describe('Notification bell in the top bar', () => {
     expect(text.lineHeight as number).toBeLessThanOrEqual(18 - 2 * (badge.borderWidth as number));
   });
 
+  // Client review round 3 (website NotificationsMenu.tsx:82-87): a muted 16-18 pt bell inside a 36-pt round bordered
+  // button on the surface colour, not a bare black 24-pt bell. The touch area stays 44 pt.
+  it('draws the bell muted inside a 36-pt round bordered button, badge on its corner', async () => {
+    setup(3);
+    await startSignedIn('/', 'home.screen');
+    const ring = await screen.findByTestId('topbar.notifications.ring');
+    expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    });
+    expect(screen.getByTestId('topbar.notifications.icon')).toHaveProp('tintColor', colors.mutedForeground);
+    expect(
+      StyleSheet.flatten(screen.getByTestId('topbar.notifications').props.style).minWidth,
+    ).toBeGreaterThanOrEqual(44);
+    // The badge sits on the ring's corner, so it is a child of the ring.
+    expect(ring).toContainElement(screen.getByTestId('topbar.notifications.badge'));
+  });
+
   it('caps a big count at 99+', async () => {
     setup(120);
     await startSignedIn('/', 'home.screen');

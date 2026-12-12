@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { ListRow } from '@/components/ui/ListRow';
@@ -33,6 +33,10 @@ const SECTION_ICON = {
 } satisfies Record<SectionKey, unknown>;
 /** Website .ph-card-hd-icon: a 30-px tinted square with a 13-px icon. */
 const HEADER_TILE = 30;
+/** Above this font scale the stat tiles go one per row. */
+const LARGE_FONT = 1.3;
+const BRIEFCASE = icon('briefcase', 'work');
+const CAP = icon('graduationcap', 'school');
 /** Separator inset on document rows: padding 16 + icon 24 + gap 12. */
 const DOC_INSET = spacing['4'] + 24 + spacing['3'];
 
@@ -41,6 +45,9 @@ const DOC_INSET = spacing['4'] + 24 + spacing['3'];
  * two-column grid as the website's phone layout (.ph-stats, max-width 500), so no tile is cut at the screen edge.
  */
 export function ProfileStats({ stats }: { stats: ProfileStat[] }) {
+  // Round 3 review: at a large font a half-width tile broke "CERTIFICATIONS" mid-word; one per row, no tracking.
+  const { fontScale } = useWindowDimensions();
+  const single = fontScale > LARGE_FONT;
   return (
     <View testID="profile.stats" style={styles.stats}>
       {stats.map((s) => (
@@ -49,13 +56,13 @@ export function ProfileStats({ stats }: { stats: ProfileStat[] }) {
           testID={`profile.stat.${s.key}`}
           accessible
           accessibilityLabel={`${s.label}: ${s.value}`}
-          style={styles.stat}
+          style={[styles.stat, single && styles.statSingle]}
         >
           <AppText
             testID={`profile.stat.${s.key}.label`}
             variant="caption"
             color="mutedForeground"
-            style={styles.eyebrow}
+            style={[styles.eyebrow, single && styles.eyebrowPlain]}
           >
             {s.label}
           </AppText>
@@ -106,12 +113,12 @@ export function ProfileSections({ view, onEdit }: Props) {
       </View>
     </View>
   );
-  const entries = <T,>(key: SectionKey, items: T[], render: (item: T) => ReactNode) =>
+  const entries = <T,>(key: SectionKey, items: T[], render: (item: T, index: number) => ReactNode) =>
     items.map((item, i) => (
       <Fragment key={i}>
         {i > 0 ? <Separator /> : null}
         <View testID={`${id(key)}.${i}`} style={styles.entry}>
-          {render(item)}
+          {render(item, i)}
         </View>
       </Fragment>
     ));
@@ -137,23 +144,35 @@ export function ProfileSections({ view, onEdit }: Props) {
         ? section(
             'experience',
             'Experience',
-            entries('experience', d.experience, (e) => (
-              <>
-                <AppText variant="rowTitle" numberOfLines={2}>
-                  {e.role}
-                </AppText>
-                <AppText variant="secondary" color="mutedForeground" tabular>
-                  {`${e.start} — ${e.current ? 'Present' : e.end}`}
-                </AppText>
-                <AppText variant="secondary" numberOfLines={2}>
-                  {`${e.hospital}${e.city ? ` · ${e.city}` : ''}`}
-                </AppText>
-                {e.summary ? (
-                  <AppText variant="secondary" color="mutedForeground">
-                    {e.summary}
+            entries('experience', d.experience, (e, i) => (
+              // Website .ph-tl-item: a 28-px tile with a briefcase, then role, dates, hospital in the profile blue.
+              <View style={styles.tlItem}>
+                <View testID={`${id('experience')}.${i}.icon`} style={styles.tlDot} accessible={false}>
+                  <Icon name={BRIEFCASE} size={12} tintColor={colors.profileAccent} />
+                </View>
+                <View style={styles.tlText}>
+                  <AppText variant="rowTitle" numberOfLines={2}>
+                    {e.role}
                   </AppText>
-                ) : null}
-              </>
+                  <AppText variant="caption" weight="regular" color="mutedForeground" tabular>
+                    {`${e.start} — ${e.current ? 'Present' : e.end}`}
+                  </AppText>
+                  <AppText
+                    testID={`${id('experience')}.${i}.hospital`}
+                    variant="secondary"
+                    weight="medium"
+                    color="profileAccent"
+                    numberOfLines={2}
+                  >
+                    {`${e.hospital}${e.city ? ` · ${e.city}` : ''}`}
+                  </AppText>
+                  {e.summary ? (
+                    <AppText variant="secondary" color="mutedForeground">
+                      {e.summary}
+                    </AppText>
+                  ) : null}
+                </View>
+              </View>
             )),
           )
         : null}
@@ -161,18 +180,30 @@ export function ProfileSections({ view, onEdit }: Props) {
         ? section(
             'education',
             'Education',
-            entries('education', d.qualifications, (q) => (
-              <>
-                <AppText variant="rowTitle" numberOfLines={2}>
-                  {q.degree}
-                </AppText>
-                <AppText variant="secondary" numberOfLines={2}>
-                  {q.institution}
-                </AppText>
-                <AppText variant="secondary" color="mutedForeground" tabular>
-                  {q.year}
-                </AppText>
-              </>
+            entries('education', d.qualifications, (q, i) => (
+              // Website .ph-edu: a 36-px tile with a graduation cap; the year in the profile blue.
+              <View style={styles.tlItem}>
+                <View testID={`${id('education')}.${i}.icon`} style={styles.eduIcon} accessible={false}>
+                  <Icon name={CAP} size={14} tintColor={colors.profileAccent} />
+                </View>
+                <View style={styles.tlText}>
+                  <AppText variant="rowTitle" numberOfLines={2}>
+                    {q.degree}
+                  </AppText>
+                  <AppText variant="secondary" numberOfLines={2}>
+                    {q.institution}
+                  </AppText>
+                  <AppText
+                    testID={`${id('education')}.${i}.year`}
+                    variant="secondary"
+                    weight="medium"
+                    color="profileAccent"
+                    tabular
+                  >
+                    {q.year}
+                  </AppText>
+                </View>
+              </View>
             )),
           )
         : null}
@@ -335,8 +366,33 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     boxShadow: shadows.card,
   },
+  statSingle: { width: '100%' },
   // Website stat labels: small uppercase eyebrow, tracked ~0.06em.
   eyebrow: { textTransform: 'uppercase', letterSpacing: 0.6 },
+  eyebrowPlain: { letterSpacing: 0 },
+  tlItem: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['3'] },
+  tlText: { flex: 1, gap: spacing['0.5'] },
+  tlDot: {
+    width: 28,
+    height: 28,
+    marginTop: 2,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.profileAccentEdge,
+    backgroundColor: colors.profileAccentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  eduIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.profileAccentEdge,
+    backgroundColor: colors.profileAccentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   section: { marginTop: spacing['4'] },
   cardHeader: {
     flexDirection: 'row',

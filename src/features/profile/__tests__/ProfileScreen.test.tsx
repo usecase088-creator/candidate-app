@@ -1,7 +1,7 @@
 import { useFonts } from 'expo-font';
 import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
-import { Alert, StyleSheet } from 'react-native';
+import { Alert, Dimensions, StyleSheet } from 'react-native';
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { http, HttpResponse } from 'msw';
 
@@ -32,6 +32,15 @@ beforeAll(() => {
   restoreXhr = installXhrOverFetch();
 });
 afterAll(() => restoreXhr());
+/** useWindowDimensions reads Dimensions.get('window'); React Native's Jest setup reports font scale 2. */
+let dimensions: jest.SpyInstance | undefined;
+function atWindow(width: number, fontScale: number) {
+  dimensions = jest.spyOn(Dimensions, 'get').mockImplementation(() => ({ width, height: 800, scale: 3, fontScale }));
+}
+afterEach(() => {
+  dimensions?.mockRestore();
+  dimensions = undefined;
+});
 /**
  * The Profile tab: start the app and wait until the `me` query has landed. The grouped rows (profile.edit,
  * profile.settings ...) are already on screen while it loads, so a find* on them alone races the query.
@@ -133,6 +142,7 @@ describe('Profile tab', () => {
   });
 
   it('D33: stat labels are the website eyebrow (uppercase, tracked, muted)', async () => {
+    atWindow(360, 1);
     installJobsBackend({ me: richMe });
     await openProfile();
     const label = StyleSheet.flatten(screen.getByTestId('profile.stat.experience.label').props.style);
@@ -632,6 +642,7 @@ describe('website-compact profile', () => {
   const flat = (s: unknown) => StyleSheet.flatten(s as never) ?? {};
 
   it('the stats are a two-column grid (website .ph-stats on phones), not a sideways scroller', async () => {
+    atWindow(360, 1); // round 3: at a large font the tiles go one per row
     installJobsBackend({ me: richMe });
     await openProfile();
     const stats = screen.getByTestId('profile.stats');
@@ -692,5 +703,58 @@ describe('website-compact profile', () => {
     installJobsBackend({ me: richMe });
     await openProfile();
     expect(flat(screen.getByTestId('profile.photo.hint').props.style).lineHeight).toBeUndefined();
+  });
+
+  // Round 3 review (x08): at 320 dp and font 2.0 "CERTIFICATIONS" broke mid-word in a half-width tile.
+  it('at a large font the stat tiles go one per row and the labels drop the tracking, so no word breaks', async () => {
+    atWindow(320, 2);
+    installJobsBackend({ me: richMe });
+    await openProfile();
+    expect(flat(screen.getByTestId('profile.stat.certifications').props.style).width).toBe('100%');
+    expect(flat(screen.getByTestId('profile.stat.certifications.label').props.style).letterSpacing).toBe(0);
+  });
+
+  it('at the normal font the stat tiles stay two per row', async () => {
+    atWindow(360, 1);
+    installJobsBackend({ me: richMe });
+    await openProfile();
+    expect(flat(screen.getByTestId('profile.stat.certifications').props.style).width).toBe('48%');
+  });
+
+  // Round 3 review (x07): headline, city and e-mail were cut with "…" at large text; the website wraps them.
+  it('the headline and contact lines wrap instead of being cut', async () => {
+    installJobsBackend({ me: richMe });
+    await openProfile();
+    expect(screen.getByTestId('profile.headline').props.numberOfLines).toBeUndefined();
+    expect(screen.getByTestId('profile.email').props.numberOfLines).toBeUndefined();
+  });
+
+  // Round 3 review (s50): the two header buttons left the right of the card empty.
+  it('Edit profile and View CV share the row in two equal halves', async () => {
+    installJobsBackend({ me: richMe });
+    await openProfile();
+    for (const id of ['profile.hero.edit', 'profile.hero.cv']) {
+      expect(flat(screen.getByTestId(`${id}.slot`).props.style)).toMatchObject({ flex: 1 });
+      expect(flat(screen.getByTestId(id).props.style)).toMatchObject({ alignSelf: 'stretch' });
+    }
+  });
+
+  // Round 3 review (s52/s53): website .ph-tl-dot / .ph-edu-icon tiles, hospital name and year in the profile blue.
+  it('experience and education entries have the website icon tiles and blue hospital / year', async () => {
+    installJobsBackend({ me: richMe });
+    await openProfile();
+    expect(flat(screen.getByTestId('profile.section.experience.0.icon').props.style)).toMatchObject({
+      backgroundColor: colors.profileAccentSoft,
+      borderColor: colors.profileAccentEdge,
+    });
+    expect(flat(screen.getByTestId('profile.section.experience.0.hospital').props.style)).toMatchObject({
+      color: colors.profileAccent,
+    });
+    expect(flat(screen.getByTestId('profile.section.education.0.icon').props.style)).toMatchObject({
+      backgroundColor: colors.profileAccentSoft,
+    });
+    expect(flat(screen.getByTestId('profile.section.education.0.year').props.style)).toMatchObject({
+      color: colors.profileAccent,
+    });
   });
 });

@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/Card';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
 import { LogoTile } from '@/components/ui/LogoTile';
+import { hospitalLine } from '@/lib/hospitalLine';
 import { Pill } from '@/components/ui/Pill';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -117,11 +118,14 @@ function Details({ job }: { job: Job }) {
           <View style={styles.headerRow}>
             <LogoTile testID="job.logo" name={job.hospital} uri={job.hospitalLogoUrl} size={48} />
             <View testID="job.header.text" style={styles.headerText}>
-              <AppText variant="title">{job.role}</AppText>
-              {job.hospitalVerified ? (
-                <Pill testID="job.verified" label="Verified Hospital" tone="brand" icon={ICONS.seal} />
-              ) : null}
-              <AppText color="foreground">{`${job.hospital} · ${job.specialty}`}</AppText>
+              {/* Website jobs.$jobId.tsx:100-103: the Verified badge sits beside the role, wrapping under it if needed. */}
+              <View testID="job.titleRow" style={styles.titleRow}>
+                <AppText variant="title">{job.role}</AppText>
+                {job.hospitalVerified ? (
+                  <Pill testID="job.verified" label="Verified Hospital" tone="brand" icon={ICONS.seal} />
+                ) : null}
+              </View>
+              <AppText color="foreground">{hospitalLine(job.hospital, job.specialty)}</AppText>
               {/* Website jobs.$jobId.tsx:108: the meta row is in the text column, right of the logo. */}
               <View style={styles.meta}>
                 <Meta id="location" icon={ICONS.location} text={job.location} />
@@ -337,7 +341,15 @@ function Meta({ id, icon, text }: { id: string; icon: SymbolViewProps['name']; t
 }
 
 /** Website tag (`surface` = perk): full-radius outlined pill, 12/500 muted text. Reads as text, not a control. */
-function Chip({ testID, label, tone = 'muted' }: { testID: string; label: string; tone?: 'muted' | 'surface' }) {
+function Chip({
+  testID,
+  label,
+  tone = 'muted',
+}: {
+  testID: string;
+  label: string;
+  tone?: 'muted' | 'surface';
+}) {
   return (
     <View
       testID={testID}
@@ -345,7 +357,11 @@ function Chip({ testID, label, tone = 'muted' }: { testID: string; label: string
       accessibilityLabel={label}
       style={[styles.chip, tone === 'surface' ? styles.chipSurface : styles.chipMuted]}
     >
-      <AppText variant="secondary" weight="medium" color={tone === 'surface' ? 'foreground' : 'mutedForeground'}>
+      <AppText
+        variant="secondary"
+        weight="medium"
+        color={tone === 'surface' ? 'foreground' : 'mutedForeground'}
+      >
         {label}
       </AppText>
     </View>
@@ -393,6 +409,7 @@ function DetailsSkeleton() {
 }
 
 const styles = StyleSheet.create({
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing['2'] },
   // D33: website job page on a phone. 16 side margin, 12 between cards; the similar list bleeds to the edges.
   content: { flexGrow: 1, gap: spacing['6'], paddingTop: spacing['3'], paddingBottom: spacing['6'] },
   cards: { gap: spacing['3'], paddingHorizontal: spacing['4'] },

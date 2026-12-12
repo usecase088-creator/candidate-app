@@ -137,13 +137,15 @@ export default function ForgotPassword() {
         {/* Website auth mobile brand header, at the top; the reset block stays centred below it (client point 10). */}
         <BrandMark testID="forgot.brand" />
         <View testID="forgot.page" style={styles.page}>
-          {/* Fixed slot: the title sits at the same height on every step. */}
-          <View testID="forgot.hero" style={styles.hero}>
-            {step === 'phone' && <HeroIcon testID="forgot.hero.phone" name={PHONE} />}
-            {step === 'otp' && <LottieAnimation testID="forgot.mailSent" name="mailSent" size={HERO} />}
-            {step === 'reset' && <HeroIcon testID="forgot.hero.key" name={KEY} />}
-            {step === 'success' && <LottieAnimation testID="forgot.done" name="resetDone" size={HERO} />}
-          </View>
+          {/* Round 3 review: the website shows nothing above the title on the phone step (no icon tile, no empty
+              slot); the later steps keep their fixed hero slot. */}
+          {step !== 'phone' && (
+            <View testID="forgot.hero" style={styles.hero}>
+              {step === 'otp' && <LottieAnimation testID="forgot.mailSent" name="mailSent" size={HERO} />}
+              {step === 'reset' && <HeroIcon testID="forgot.hero.key" name={KEY} />}
+              {step === 'success' && <LottieAnimation testID="forgot.done" name="resetDone" size={HERO} />}
+            </View>
+          )}
 
           {step === 'phone' && (
             <>
@@ -170,6 +172,7 @@ export default function ForgotPassword() {
                   testID="forgot.submit"
                   label={busy ? 'Sending OTP…' : 'Send OTP'}
                   variant="brand"
+                  trailingIcon={busy ? undefined : ARROW_RIGHT}
                   haptic="medium"
                   loading={busy}
                   onPress={() => void sendOtp()}
@@ -269,7 +272,7 @@ const TILE_ICON = 28;
 const BACK_ICON = 14;
 const BACK_HEIGHT = 44;
 
-const PHONE = { ios: 'iphone', android: 'smartphone', web: 'smartphone' } as const;
+const ARROW_RIGHT = { ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' } as const;
 const PHONE_ICON = { ios: 'phone', android: 'phone', web: 'phone' } as const;
 const LOCK = { ios: 'lock', android: 'lock', web: 'lock' } as const;
 const KEY = { ios: 'key.fill', android: 'key', web: 'key' } as const;
@@ -311,7 +314,7 @@ function BackLink({
   );
 }
 
-function HeroIcon({ testID, name }: { testID: string; name: typeof PHONE | typeof KEY }) {
+function HeroIcon({ testID, name }: { testID: string; name: typeof KEY }) {
   return (
     <View testID={testID} style={styles.tile}>
       <Icon testID={`${testID}.icon`} name={name} size={TILE_ICON} tintColor={colors.brand} />

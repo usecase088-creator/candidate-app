@@ -33,10 +33,14 @@ const INFO_ICON = { ios: 'info.circle', android: 'info', web: 'info' } as const;
 const AUTHORITY_ICON = { ios: 'building.2', android: 'apartment', web: 'apartment' } as const;
 const TILE = 34;
 
+const NOTICE_LEAD = 'ApronHanger is not a government app and is not affiliated with any government body.';
+const NOTICE_REST =
+  'Listings are collected from public notifications; always apply through the official website of the authority (the "View / Apply" link).';
+
 /**
  * Store rule (Google Play Deceptive Behavior, docs/store/STORE-RULES.md): no implied government affiliation.
- * D32 R2 (issue 18): a compact info note, two lines with "More". The whole sentence is always in the tree (screen
- * readers read all of it); only the drawn lines are capped while collapsed.
+ * D32 R2 (issue 18): a compact info note with "More". Round 3 review: two capped lines cut it mid-word, so collapsed it
+ * draws the whole first sentence (the store-rule part) and More adds the rest. A screen reader always hears all of it.
  */
 function Disclaimer() {
   const [open, setOpen] = useState(false);
@@ -49,12 +53,10 @@ function Disclaimer() {
           testID="gov.disclaimer.text"
           variant="secondary"
           color="foreground"
-          numberOfLines={open ? undefined : 2}
+          accessibilityLabel={`${NOTICE_LEAD} ${NOTICE_REST}`}
           style={styles.flex}
         >
-          ApronHanger is not a government app and is not affiliated with any government body. Listings are
-          collected from public notifications; always apply through the official website of the authority (the
-          &quot;View / Apply&quot; link).
+          {open ? `${NOTICE_LEAD} ${NOTICE_REST}` : NOTICE_LEAD}
         </AppText>
         <TextButton
           testID="gov.disclaimer.toggle"

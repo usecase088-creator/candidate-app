@@ -7,7 +7,7 @@ import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { applicantMe } from '@/test/fixtures/applications';
 import { installJobsBackend } from '@/test/msw/jobs';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
-import { colors, fontSizes } from '@/theme/tokens';
+import { colors, fontSizes, shadows } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -284,6 +284,27 @@ describe('CV preview', () => {
       expect(screen.getByTestId('cv.entry.experience.0.sub')).toHaveTextContent('AMRI · Kolkata');
       expect(screen.getByTestId('cv.entry.experience.0.dates')).toHaveTextContent(/Aug 2021 - Present/);
       expect(screen.getByTestId('cv.entry.experience.0.body')).toHaveTextContent('Leads the cath lab.');
+    });
+
+    // Round 3 review (s71): the dates squeezed the role onto 2 lines; the website shows each job as a bordered card
+    // with a shadow and the dates as a small brand-soft pill (CvDocument.tsx:106-120).
+    it('an experience entry is a raised card; the dates are a brand-soft pill under the role, not beside it', async () => {
+      installJobsBackend({ me: doctor });
+      await open();
+      const entry = await screen.findByTestId('cv.entry.experience.0');
+      expect(StyleSheet.flatten(entry.props.style)).toMatchObject({
+        borderWidth: 1,
+        borderColor: colors.cardEdge,
+        boxShadow: shadows.soft,
+      });
+      expect(screen.getByTestId('cv.entry.experience.0.accent')).toBeOnTheScreen();
+      expect(StyleSheet.flatten(screen.getByTestId('cv.entry.experience.0.datesPill').props.style)).toMatchObject({
+        backgroundColor: colors.brandSoft,
+        alignSelf: 'flex-start',
+      });
+      expect(StyleSheet.flatten(screen.getByTestId('cv.entry.experience.0.dates').props.style)).toMatchObject({
+        color: colors.brandText,
+      });
     });
 
     it('a publication reads as a reference: authors and journal muted, DOI small', async () => {

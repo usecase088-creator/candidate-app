@@ -150,3 +150,29 @@ describe('Button depth', () => {
     expect(flat(screen.getByTestId('b').props.style).boxShadow).toBeUndefined();
   });
 });
+
+// Round 3 review: the website's signup buttons have an amber sparkle and a trailing arrow (auth.tsx:520, 658-660).
+describe('Button icons', () => {
+  const SPARK = { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' } as const;
+  const ARROW = { ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' } as const;
+
+  it('the leading icon can take its own colour; it defaults to the label colour', async () => {
+    await renderWithProviders(
+      <>
+        <Button testID="a" label="Create" variant="gradient" icon={SPARK} iconColor="warning" onPress={() => {}} />
+        <Button testID="b" label="Create" variant="gradient" icon={SPARK} onPress={() => {}} />
+      </>,
+    );
+    expect(screen.getByTestId('a.icon')).toHaveProp('tintColor', colors.warning);
+    expect(screen.getByTestId('b.icon')).toHaveProp('tintColor', colors.primaryForeground);
+  });
+
+  it('draws a trailing icon after the label', async () => {
+    await renderWithProviders(<Button testID="c" label="Send OTP" trailingIcon={ARROW} onPress={() => {}} />);
+    const content = screen.getByTestId('c.content');
+    const trailing = screen.getByTestId('c.trailingIcon');
+    expect(trailing).toHaveProp('tintColor', colors.primaryForeground);
+    const kids = content.children as unknown[];
+    expect(kids[kids.length - 1]).toBe(trailing);
+  });
+});

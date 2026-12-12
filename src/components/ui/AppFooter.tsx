@@ -129,7 +129,8 @@ function FooterLink({
 const styles = StyleSheet.create({
   // Website: border-t, bg-surface, px-6 py-10; then a bordered copyright strip.
   footer: {
-    marginTop: spacing['8'],
+    // Round 3 review: 12 pt + the last card's 12-pt gap = the usual 24 pt (32 pt left a ~44-pt empty band).
+    marginTop: spacing['3'],
     backgroundColor: colors.surface,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.separator,

@@ -91,7 +91,8 @@ describe('Home: hero slider and tiles (D33)', () => {
     const subtitle = screen.getByText(
       'Browse verified healthcare openings across India — salary disclosed, credentials checked.',
     );
-    expect(flat(subtitle.props.style).color).toBe(colors.mutedForeground);
+    // Round 3 review (g01, s01): muted grey was hard to read over the photos' faces; prose (foreground at 80%) reads.
+    expect(flat(subtitle.props.style).color).toBe(colors.prose);
     // No fixed heights on the hero: it grows with the text (font scale 2).
     expect(flat(screen.getByTestId('home.hero').props.style).height).toBeUndefined();
     expect(screen.getByTestId('home.hero.dots')).toBeOnTheScreen();

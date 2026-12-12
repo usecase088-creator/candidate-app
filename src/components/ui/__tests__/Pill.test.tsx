@@ -8,39 +8,50 @@ import { Pill, type PillTone, pillTones } from '../Pill';
 const flat = (s: unknown) => StyleSheet.flatten(s as never) ?? {};
 
 // D32: a 22-pt status pill with one `tone` from the semantic roles (docs/design/UI-REDESIGN.md section 2).
-const TONES: Record<PillTone, { bg: string; fg: string }> = {
-  neutral: { bg: colors.muted, fg: colors.mutedForeground },
+// Client review round 3: the website pill has a thin border in the tone at about 30% (applications.tsx:293-299,
+// lib/applicationStatus.ts:95-117).
+const TONES: Record<PillTone, { bg: string; fg: string; edge: string }> = {
+  neutral: { bg: colors.muted, fg: colors.mutedForeground, edge: colors.border },
   // Website application statuses (Raj 2026-12-12): "Applied" is muted with dark text, interviews are indigo.
-  applied: { bg: colors.muted, fg: colors.foreground },
-  info: { bg: colors.skySoft, fg: colors.skyText },
-  indigo: { bg: colors.indigoSoft, fg: colors.indigoText },
-  success: { bg: colors.successSoft, fg: colors.successText },
-  warning: { bg: colors.amberSoft, fg: colors.amberText },
-  error: { bg: colors.destructiveSoft, fg: colors.errorText },
+  applied: { bg: colors.muted, fg: colors.foreground, edge: colors.border },
+  info: { bg: colors.skySoft, fg: colors.skyText, edge: colors.skyEdge },
+  indigo: { bg: colors.indigoSoft, fg: colors.indigoText, edge: colors.indigoEdge },
+  success: { bg: colors.successSoft, fg: colors.successText, edge: colors.emeraldEdge },
+  warning: { bg: colors.amberSoft, fg: colors.amberText, edge: colors.amberEdge },
+  error: { bg: colors.destructiveSoft, fg: colors.errorText, edge: colors.destructiveEdge },
   // R3 a11y P2-2: brandText (5.3:1 on brandSoft); brand was 4.31.
-  brand: { bg: colors.brandSoft, fg: colors.brandText },
+  brand: { bg: colors.brandSoft, fg: colors.brandText, edge: colors.brandEdge },
 };
 
 describe('Pill', () => {
   it.each(Object.entries(TONES))('%s tone fills and colours from its token pair', async (tone, want) => {
     await renderWithProviders(<Pill testID="p" label="Shortlisted" tone={tone as PillTone} />);
-    expect(flat(screen.getByTestId('p').props.style)).toMatchObject({ backgroundColor: want.bg });
+    expect(flat(screen.getByTestId('p').props.style)).toMatchObject({
+      backgroundColor: want.bg,
+      borderColor: want.edge,
+      borderWidth: 1,
+    });
     expect(flat(screen.getByTestId('p.label').props.style)).toMatchObject({ color: want.fg });
     expect(colors[pillTones[tone as PillTone].bg]).toBe(want.bg);
     expect(colors[pillTones[tone as PillTone].fg]).toBe(want.fg);
   });
 
-  it('is 22 pt, fully rounded, 8 pt side padding and has no border', async () => {
+  it('is 22 pt, fully rounded, 8 pt side padding with a 1-pt tone border (website `border`)', async () => {
     await renderWithProviders(<Pill testID="p" label="Verified" tone="brand" />);
     const style = flat(screen.getByTestId('p').props.style);
-    expect(style).toMatchObject({ minHeight: 22, borderRadius: radius.full, paddingHorizontal: 8 });
-    expect(style.borderWidth).toBeUndefined();
+    expect(style).toMatchObject({
+      minHeight: 22,
+      borderRadius: radius.full,
+      paddingHorizontal: 8,
+      borderWidth: 1,
+    });
   });
 
-  it('uses the D33 caption ramp (11/14, medium) capped at 1.3x font scale', async () => {
+  it('uses the caption ramp (11/14) in semibold like the website, capped at 1.3x font scale', async () => {
     await renderWithProviders(<Pill testID="p" label="Verified" tone="brand" />);
     const label = screen.getByTestId('p.label');
     expect(flat(label.props.style)).toMatchObject(fontSizes.xs);
+    expect(flat(label.props.style).fontFamily).toMatch(/SemiBold/);
     expect(label).toHaveProp('maxFontSizeMultiplier', 1.3);
   });
 

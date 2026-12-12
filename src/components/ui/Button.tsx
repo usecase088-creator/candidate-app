@@ -62,6 +62,10 @@ export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   haptic?: HapticKind;
   /** Leading 18-pt icon. */
   icon?: SymbolViewProps['name'];
+  /** Colour of the leading icon (website signup sparkle is amber); default the label colour. */
+  iconColor?: ColorToken;
+  /** Trailing 16-pt icon after the label (website arrow on signup and Send OTP buttons). */
+  trailingIcon?: SymbolViewProps['name'];
   /**
    * Cross-axis placement. Default: `stretch` when fullWidth, `start` when it hugs. `center` for the hugging action of
    * a centred block (empty and error states).
@@ -82,6 +86,8 @@ export function Button({
   align,
   haptic,
   icon,
+  iconColor,
+  trailingIcon,
   maxFontSizeMultiplier,
   accessibilityLabel,
   onPress,
@@ -128,10 +134,20 @@ export function Button({
         />
       )}
       <View testID={`${testID}.content`} style={[styles.content, loading && styles.invisible]}>
-        {icon && <Icon testID={`${testID}.icon`} name={icon} tintColor={colors[fg]} size={18} />}
+        {icon && (
+          <Icon
+            testID={`${testID}.icon`}
+            name={icon}
+            tintColor={colors[mutedLook ? fg : (iconColor ?? fg)]}
+            size={18}
+          />
+        )}
         <AppText variant="button" color={fg} align="center" maxFontSizeMultiplier={maxFontSizeMultiplier}>
           {label}
         </AppText>
+        {trailingIcon && (
+          <Icon testID={`${testID}.trailingIcon`} name={trailingIcon} tintColor={colors[fg]} size={16} />
+        )}
       </View>
       {loading && (
         <View style={styles.spinner} pointerEvents="none">

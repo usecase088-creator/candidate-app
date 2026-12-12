@@ -343,6 +343,8 @@ export default function Signup() {
               testID="signup.submit"
               label={busy ? 'Please wait…' : 'Send OTP'}
               variant="gradient"
+              icon={busy ? undefined : SPARKLES}
+              iconColor="warning"
               haptic="medium"
               loading={busy}
               disabled={working}
