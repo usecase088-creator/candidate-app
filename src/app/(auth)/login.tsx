@@ -232,15 +232,11 @@ export default function Login() {
               trailingIcon={ARROW_RIGHT}
               onPress={() => router.replace('/signup')}
             />
-            {/* Website: navy ticks, "•" between the promises, 11-pt medium muted text. */}
+            {/* Website: navy ticks, 11-pt medium muted text. No "•" separators: they hung at a line end when the row
+                wrapped at 360 pt (round 4); the ticks already separate the promises. */}
             <View testID="login.promises" style={styles.promises}>
               {PROMISES.map((p, i) => (
                 <Fragment key={p}>
-                  {i > 0 ? (
-                    <AppText variant="caption" color="mutedForeground" accessible={false}>
-                      •
-                    </AppText>
-                  ) : null}
                   <View style={styles.promise}>
                     <Icon testID={`login.promise.${i}.icon`} name={CHECK} size={14} tintColor={colors.primary} />
                     <AppText variant="caption" color="mutedForeground">

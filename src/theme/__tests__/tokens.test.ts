@@ -166,7 +166,7 @@ describe('D32 additions', () => {
 
 describe('R3 #13: values that used to bypass the theme', () => {
   it('has an 11/13 size for text inside a 36-pt ring (the smallest text in the app)', () => {
-    expect(fontSizes['2xs']).toEqual({ fontSize: 11, lineHeight: 13 });
+    expect(fontSizes['2xs']).toEqual({ fontSize: 10, lineHeight: 12 });
   });
 
   it('has the 44-pt icon button size (with touchSlop it reaches MIN_TOUCH)', () => {

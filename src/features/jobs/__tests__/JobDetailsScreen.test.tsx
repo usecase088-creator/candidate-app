@@ -263,9 +263,11 @@ describe('Job details: D33 layout (website job page)', () => {
     installJobsBackend({ jobs: [full] });
     await open();
     const header = await screen.findByTestId('job.header');
-    expect(within(header).getByText('Seed City Hospital · Nursing').props.children).toBe(
-      'Seed City Hospital\u00a0·\u00a0Nursing',
-    );
+    // Round 4: only the space before the dot is no-break; the rest wraps like the website (no split words).
+    const line = within(header).getByText('Seed City Hospital · Nursing');
+    expect(line.props.children).toBe('Seed City Hospital\u00a0· Nursing');
+    // Website jobs.$jobId.tsx:104: text-foreground/80.
+    expect(flat(line.props.style)).toMatchObject({ color: colors.prose });
     const titleRow = within(header).getByTestId('job.titleRow');
     expect(flat(titleRow.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
     expect(within(titleRow).getByRole('header', { name: 'Staff Nurse' })).toBeOnTheScreen();

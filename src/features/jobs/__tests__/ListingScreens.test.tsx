@@ -110,25 +110,18 @@ describe('Government jobs', () => {
     expect(stats.getByTestId('gov.stat.open')).toHaveTextContent('1');
     expect(stats.getByText('Open-ended')).toBeOnTheScreen();
     expect(screen.getByTestId('gov.footer')).toHaveTextContent(
-      'Showing 4 of 4 government listings · Managed by ApronHanger',
+      'Showing 4 of 4 government listings Managed by ApronHanger',
     );
   });
 
-  // Round 2 review (s91, s93): at 360 pt "Managed by" ended a line and "ApronHanger" sat alone on the next.
-  it('the footer keeps "Managed by ApronHanger" together (non-breaking spaces)', async () => {
+  // Rounds 2-4: every no-break trick moved the wrap somewhere new ("ApronHanger" alone, a hanging "·", then
+  // "government / listings"). Two plain lines never wrap badly at 360 pt.
+  it('the footer is two lines: the count, then "Managed by ApronHanger"', async () => {
     installJobsBackend({ gov: [aiims, upsc] });
     await gov();
     await screen.findByTestId('gov.card.g1');
-    expect(String(screen.getByTestId('gov.footer').props.children)).toContain('Managed\u00A0by\u00A0ApronHanger');
-  });
-
-  // Round 3 review (s91-s93): the line broke after "listings ·", leaving the dot hanging at the end of line 1.
-  it('the footer keeps the "·" with "Managed by ApronHanger" (non-breaking space before the dot)', async () => {
-    installJobsBackend({ gov: [aiims, upsc] });
-    await gov();
-    await screen.findByTestId('gov.card.g1');
-    expect(String(screen.getByTestId('gov.footer').props.children)).toContain(
-      'listings\u00A0·\u00A0Managed\u00A0by\u00A0ApronHanger',
+    expect(String(screen.getByTestId('gov.footer').props.children)).toBe(
+      'Showing 2 of 2 government listings\nManaged by ApronHanger',
     );
   });
 
@@ -259,7 +252,7 @@ describe('Government jobs', () => {
     await fireEvent.changeText(screen.getByTestId('gov.search'), 'aIiMs');
     expect(screen.queryByTestId('gov.card.g2')).not.toBeOnTheScreen();
     expect(screen.getByTestId('gov.footer')).toHaveTextContent(
-      'Showing 1 of 2 government listings · Managed by ApronHanger',
+      'Showing 1 of 2 government listings Managed by ApronHanger',
     );
     await fireEvent.changeText(screen.getByTestId('gov.search'), 'medical');
     expect(screen.getByTestId('gov.card.g2')).toBeOnTheScreen();
@@ -401,7 +394,7 @@ describe('International jobs', () => {
     expect(stats.getByText('With Sponsorship')).toBeOnTheScreen();
     expect(stats.getByTestId('intl.stat.sponsorship')).toHaveTextContent('2'); // i1 and i3
     expect(screen.getByTestId('intl.footer')).toHaveTextContent(
-      'Showing 3 of 3 international listings · Managed by ApronHanger',
+      'Showing 3 of 3 international listings Managed by ApronHanger',
     );
     for (const c of ['All', 'Ireland', 'UAE', 'United Kingdom']) {
       expect(screen.getByTestId(`intl.country.${c}`)).toBeOnTheScreen();
@@ -506,7 +499,7 @@ describe('International jobs', () => {
     expect(screen.queryByTestId('intl.card.i1')).not.toBeOnTheScreen();
     expect(screen.getByTestId('intl.card.i2')).toBeOnTheScreen();
     expect(screen.getByTestId('intl.footer')).toHaveTextContent(
-      'Showing 1 of 3 international listings · Managed by ApronHanger',
+      'Showing 1 of 3 international listings Managed by ApronHanger',
     );
     await fireEvent.press(screen.getByTestId('intl.country.All'));
     expect(screen.getByTestId('intl.card.i1')).toBeOnTheScreen();

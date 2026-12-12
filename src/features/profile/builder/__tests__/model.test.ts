@@ -61,7 +61,7 @@ describe('profileFromDraft', () => {
     };
     const p = profileFromDraft(d, {});
     expect(p.avatar).toBe('AS');
-    expect(p.headline).toBe('Consultant Cardiology · 7 years experience');
+    expect(p.headline).toBe('Consultant Cardiology\u00a0· 7 years experience');
     expect(p.verified).toBe(true);
     expect(p.completeness).toBe(computeCompleteness(p));
     expect(p.city).toBe('West Bengal');

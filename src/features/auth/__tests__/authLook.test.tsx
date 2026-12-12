@@ -128,10 +128,12 @@ describe('round 3 polish (website auth.tsx buttons and promises)', () => {
     expect(screen.getByTestId('login.signup.trailingIcon')).toBeOnTheScreen();
   });
 
-  it('the promises are navy ticks with "•" between them', async () => {
+  // Round 4: the "•" separators hung at a line end when the row wrapped at 360 pt; the navy ticks separate them.
+  it('the promises are navy ticks without bullets that could hang at a wrap', async () => {
     await open('/login', 'login.screen');
     const row = screen.getByTestId('login.promises');
-    expect(row).toHaveTextContent(/100% Free\s*•\s*Verified Hospitals\s*•\s*Fast Response/);
+    expect(row).toHaveTextContent(/100% Free\s*Verified Hospitals\s*Fast Response/);
+    expect(row).not.toHaveTextContent(/•/);
     expect(screen.getByTestId('login.promise.0.icon')).toHaveProp('tintColor', colors.primary);
   });
 

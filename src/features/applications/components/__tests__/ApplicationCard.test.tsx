@@ -201,7 +201,7 @@ describe('ApplicationCard', () => {
   it('shows role, hospital · city, applied date in India format, status, steps and the last update', async () => {
     await render(applied);
     expect(screen.getByText('ICU Nurse')).toBeOnTheScreen();
-    expect(screen.getByText('Seed City Multispeciality Hospital\u00A0·\u00A0Kolkata')).toBeOnTheScreen();
+    expect(screen.getByText('Seed City Multispeciality Hospital\u00A0· Kolkata')).toBeOnTheScreen();
     expect(screen.getByText('Applied 25 Oct 2026')).toBeOnTheScreen();
     // R3 a11y P2-8: the applied line may wrap (it was cut through the date at large text).
     expect(screen.getByText('Applied 25 Oct 2026').props.numberOfLines).toBeUndefined();
@@ -288,13 +288,13 @@ describe('ApplicationCard', () => {
     expect(screen.getByTestId(`${id}.chevron`)).toBeOnTheScreen();
   });
 
-  // Round 2 review (s30, s33, s13): "Kolkata" sat alone on the second line. The city is joined to the hospital's last
-  // word with no-break spaces, so they wrap together ("Seed City Multispeciality / Hospital · Kolkata").
-  it('keeps the city with the last word of the hospital name when the line wraps', async () => {
+  // Round 4 review: gluing the city to the hospital split hospital names and, at large text, words. Only the dot is
+  // kept on the hospital line; the rest wraps like the website.
+  it('keeps the dot on the hospital line and lets the city wrap like the website', async () => {
     await render(applied);
     const line = screen.getByText(/Seed City Multispeciality Hospital/);
     // The raw string (the text matcher folds a no-break space into a space).
-    expect(line.props.children).toBe('Seed City Multispeciality Hospital\u00A0·\u00A0Kolkata');
+    expect(line.props.children).toBe('Seed City Multispeciality Hospital\u00A0· Kolkata');
     // Round 3 (x06): at large text 2 lines cut the city off; 3 keep it.
     expect(line.props.numberOfLines).toBe(3);
   });
@@ -305,7 +305,7 @@ describe('ApplicationCard', () => {
       job: { ...(applied.job as object), city: null, location: 'Pune, Maharashtra' },
     });
     expect(
-      screen.getByText('Seed City Multispeciality Hospital\u00A0·\u00A0Pune, Maharashtra'),
+      screen.getByText('Seed City Multispeciality Hospital\u00A0· Pune, Maharashtra'),
     ).toBeOnTheScreen();
   });
 });

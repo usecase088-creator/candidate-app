@@ -125,7 +125,7 @@ export type FontWeight = keyof typeof fonts;
 /** D33 type ramp: the candidate website's sizes on a phone (UI-REDESIGN.md section 2b). Weight and colour carry the hierarchy. */
 export const fontSizes = {
   /** Only for text inside a 36-pt ring (MatchRing small); never for reading text. */
-  '2xs': { fontSize: 11, lineHeight: 13 },
+  '2xs': { fontSize: 10, lineHeight: 12 },
   xs: { fontSize: 11, lineHeight: 14 },
   sm: { fontSize: 12, lineHeight: 16 },
   md: { fontSize: 13, lineHeight: 18 },

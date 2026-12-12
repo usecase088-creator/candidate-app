@@ -1,22 +1,22 @@
 import { hospitalLine } from '../hospitalLine';
 
+const NBSP = ' ';
+
 describe('hospitalLine', () => {
-  it('ties the city to the last word of the hospital with no-break spaces', () => {
-    expect(hospitalLine('Seed City Hospital', 'Kolkata')).toBe('Seed City Hospital · Kolkata');
+  it('keeps the dot on the hospital line so a wrap never starts with "·"', () => {
+    expect(hospitalLine('Seed City Hospital', 'Kolkata')).toBe(`Seed City Hospital${NBSP}· Kolkata`);
   });
 
-  it('keeps a short place in one piece: "Bengaluru, Karnataka" never leaves "Karnataka" alone', () => {
-    expect(hospitalLine('Seed Hospital', 'Bengaluru, Karnataka')).toBe(
-      'Seed Hospital\u00a0·\u00a0Bengaluru,\u00a0Karnataka',
-    );
-    expect(hospitalLine('Seed Valley Care Centre', 'General Medicine')).toBe(
-      'Seed Valley Care Centre\u00a0·\u00a0General\u00a0Medicine',
-    );
+  it('never glues the place to the hospital, so a long hospital name is not pushed down whole (round 4)', () => {
+    const line = hospitalLine('Seed Valley Care Centre', 'Radiology');
+    expect(line).toBe(`Seed Valley Care Centre${NBSP}· Radiology`);
+    // The only break the line forbids is before the dot.
+    expect(line.split(NBSP)).toHaveLength(2);
   });
 
-  it('lets a long place wrap normally (only its first word is tied on)', () => {
-    const long = 'Institute of Cardiothoracic and Vascular Sciences';
-    expect(hospitalLine('Apollo', long)).toBe(`Apollo\u00a0·\u00a0${long}`);
+  it('never makes the place one unbreakable unit, so large text cannot split a word ("Gene / ral", round 4)', () => {
+    expect(hospitalLine('Seed City Hospital', 'General Medicine')).toBe(`Seed City Hospital${NBSP}· General Medicine`);
+    expect(hospitalLine('Seed Hospital', 'Bengaluru, Karnataka')).toBe(`Seed Hospital${NBSP}· Bengaluru, Karnataka`);
   });
 
   it('is only the hospital when there is no place', () => {

@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { type ReactNode } from 'react';
 import { type SymbolViewProps } from 'expo-symbols';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppFooter } from '@/components/ui/AppFooter';
 import { Button } from '@/components/ui/Button';
@@ -58,6 +58,8 @@ const ROW_INSET = spacing['4'] + ICON_SIZE + spacing['3'];
  * on screen while the profile loads or fails, so Sign out is always one tap away.
  */
 export function ProfileScreen() {
+  // Above 1.3x font the two header buttons are too narrow side by side (round 4, same limit as the stat tiles).
+  const stackActions = useWindowDimensions().fontScale > 1.3;
   const router = useRouter();
   const signOut = useSession((s) => s.signOut);
   const query = useCandidateMe();
@@ -141,8 +143,8 @@ export function ProfileScreen() {
               ) : null}
             </View>
             {!heroCta ? (
-              <View style={styles.actions}>
-                {/* Round 3 review: two equal halves, so the card is balanced. */}
+              <View testID="profile.hero.actions" style={[styles.actions, stackActions && styles.actionsStacked]}>
+                {/* Round 3 review: two equal halves, so the card is balanced; stacked at a large font (round 4). */}
                 <View testID="profile.hero.edit.slot" style={styles.action}>
                   <Button
                     testID="profile.hero.edit"
@@ -321,6 +323,7 @@ const styles = StyleSheet.create({
   contactText: { flexShrink: 1 },
   actions: { flexDirection: 'row', gap: spacing['2'], paddingTop: spacing['1'] },
   action: { flex: 1 },
+  actionsStacked: { flexDirection: 'column' },
   statsWrap: { marginTop: spacing['4'] },
   empty: { gap: spacing['2'] },
   strength: {

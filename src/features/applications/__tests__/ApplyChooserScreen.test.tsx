@@ -89,7 +89,7 @@ describe('Apply chooser: content (website wording)', () => {
     expect(card.getByText('Verified Hospital')).toBeOnTheScreen();
     // Rounds 2-3: the place wraps with the hospital's last word and stays whole ("Karnataka" was left alone).
     expect(card.getByText(/Seed Valley Care Centre/).props.children).toBe(
-      'Seed Valley Care Centre\u00A0·\u00A0Bengaluru,\u00A0Karnataka',
+      'Seed Valley Care Centre\u00A0· Bengaluru, Karnataka',
     );
     // Website apply.$jobId.index.tsx:87-90: the Verified badge sits beside the role in one wrapping row.
     const titleRow = screen.getByTestId('apply.job.titleRow');

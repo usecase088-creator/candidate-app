@@ -125,7 +125,7 @@ function Details({ job }: { job: Job }) {
                   <Pill testID="job.verified" label="Verified Hospital" tone="brand" icon={ICONS.seal} />
                 ) : null}
               </View>
-              <AppText color="foreground">{hospitalLine(job.hospital, job.specialty)}</AppText>
+              <AppText color="prose">{hospitalLine(job.hospital, job.specialty)}</AppText>
               {/* Website jobs.$jobId.tsx:108: the meta row is in the text column, right of the logo. */}
               <View style={styles.meta}>
                 <Meta id="location" icon={ICONS.location} text={job.location} />

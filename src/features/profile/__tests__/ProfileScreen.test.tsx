@@ -739,6 +739,14 @@ describe('website-compact profile', () => {
     }
   });
 
+  // Round 4 review (x07/x08): at font 2.0 the halves were too narrow ("Edit profile" touched the edge); they stack.
+  it('above 1.3x font scale the header buttons stack, full width', async () => {
+    atWindow(320, 2);
+    installJobsBackend({ me: richMe });
+    await openProfile();
+    expect(flat(screen.getByTestId('profile.hero.actions').props.style)).toMatchObject({ flexDirection: 'column' });
+  });
+
   // Round 3 review (s52/s53): website .ph-tl-dot / .ph-edu-icon tiles, hospital name and year in the profile blue.
   it('experience and education entries have the website icon tiles and blue hospital / year', async () => {
     installJobsBackend({ me: richMe });

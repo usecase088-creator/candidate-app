@@ -296,7 +296,8 @@ function deriveHeadline(p: ProfileJson): string {
   const firstExp = list(p.experience)[0] as { specialty?: string; role?: string } | undefined;
   const clinicalTitle = [p.grade, p.specialty || firstExp?.specialty || p.role].filter(Boolean).join(' ');
   const role = clinicalTitle || firstExp?.role || p.role;
-  return [role, exp].filter(Boolean).join(' · ');
+  // No-break before the dot: a wrapped headline never starts a line with "·" (round 4).
+  return [role, exp].filter(Boolean).join('\u00a0· ');
 }
 
 /** Website `formatPublicationDetail`. */
