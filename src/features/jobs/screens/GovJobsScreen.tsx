@@ -183,7 +183,7 @@ const GovRow = memo(function GovRow({ job, onOpen }: { job: GovJob; onOpen: (url
         <AppText
           variant="label"
           weight="semibold"
-          color={expired ? 'mutedForeground' : 'foreground'}
+          color="foreground"
           numberOfLines={2}
           maxFontSizeMultiplier={1.5}
           style={styles.flex}

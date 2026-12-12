@@ -67,7 +67,9 @@ export function ProfileScreen() {
   const me = query.data;
   const profile = (me?.profile ?? null) as ProfileJson | null;
   const name = String(profile?.name ?? me?.name ?? '');
-  const headline = typeof profile?.headline === 'string' ? profile.headline : '';
+  // A headline saved on the server keeps plain " · "; a no-break space before the dot stops a wrapped line from
+  // starting with "·" at large text (client review round 5).
+  const headline = typeof profile?.headline === 'string' ? profile.headline.replace(/ ·/g, '\u00a0·') : '';
   const completeness = Math.round(Number(profile?.completeness ?? 0));
   const checklist = profile ? profileChecklist(profile) : [];
   const doneCount = checklist.filter((item) => item.done).length;

@@ -204,6 +204,15 @@ describe('Government jobs', () => {
     expect(StyleSheet.flatten(within(screen.getByTestId('gov.card.g2')).getByText(upsc.name).props.style).fontSize).toBe(13);
   });
 
+  // Round 5 review (s90): website gov-jobs.tsx:400-402 keeps the authority dark on an expired listing; only the
+  // deadline and the button change.
+  it('an expired listing keeps its authority name dark', async () => {
+    installJobsBackend({ gov: [upsc, old] });
+    await gov();
+    const card = await screen.findByTestId('gov.card.g3');
+    expect(StyleSheet.flatten(within(card).getByText('State PSC').props.style).color).toBe(colors.foreground);
+  });
+
   it('the search is a line in a white website card, and the website footer closes the page', async () => {
     installJobsBackend({ gov: [aiims] });
     await gov();

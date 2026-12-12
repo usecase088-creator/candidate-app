@@ -726,6 +726,8 @@ describe('website-compact profile', () => {
     installJobsBackend({ me: richMe });
     await openProfile();
     expect(screen.getByTestId('profile.headline').props.numberOfLines).toBeUndefined();
+    // Round 5 (x07): a headline saved on the server has plain " · "; the dot must never start a wrapped line.
+    expect(String(screen.getByTestId('profile.headline').props.children)).not.toMatch(/ ·/);
     expect(screen.getByTestId('profile.email').props.numberOfLines).toBeUndefined();
   });
 

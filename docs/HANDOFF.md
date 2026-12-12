@@ -1,8 +1,22 @@
-# Handoff (updated 2026-12-10: D33 client UI round, local only; earlier: website parity round 2026-11-23)
+# Handoff (updated 2026-12-13: client-review rounds 1-5 overnight, local only; earlier: D33 2026-12-10)
 
 Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
 
 ## Where we are
+
+- **2026-12-12/13 night (client-style UI review, Raj asleep: "spin up sub agents ... review ... fix ... until morning"):**
+  five rounds of 3 reviewer agents acting like the client, each on fresh screenshots from the REAL phone (Realme,
+  local debug APK, staging via the logging proxy, view only: the proxy log shows only logins/refresh, no writes).
+  Local commits `ad08113` (round 1), `e82d3e1` (2), `944d62b` (3), `c23eeaf` (4) and the round-5 commit; NOT pushed,
+  NOT on a build. **D34 (Raj):** building icon instead of initials tiles; status colours as the website (interview
+  indigo, offer green, applied muted). Round 5 came back "nothing major" on all three areas. Main changes: button
+  shadows, brand header on auth, field icons, compact profile (2-col stats, icon section headers), website filter
+  header, gov/intl pills, compact application cards with numbered dots, interview panel with a row of small buttons,
+  footer on every list screen, large-text fixes (bell badge, tab labels, Android line height follows the capped font
+  in `lineHeight.android.ts`). Lesson: no-break-space tricks kept moving bad wraps around; the hospital line now only
+  keeps the space before "·" (`src/lib/hospitalLine.ts`). **Open for Raj:** serif name font (website DM Serif);
+  CV zero Publications/Citations tiles and duplicate registration (website behaviour); sliders need a native lib;
+  push + EAS preview build. Screenshots per round: `scratchpad/ui-review` (r1), `r2`..`r5/shots` (session-local).
 
 - **2026-12-10 (D33, the client's 12 UI points, local commits `a07173e` + `97af2f5`, NOT pushed, NOT on a build):**
   spec `docs/design/UI-ROUND3.md`, decision D33. Website type ramp (14 pt body, 26 display), Card + GlassView
