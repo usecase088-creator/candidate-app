@@ -2,7 +2,7 @@ import { useFonts } from 'expo-font';
 import { router } from 'expo-router';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { http, HttpResponse } from 'msw';
-import { processColor, StyleSheet } from 'react-native';
+import { Dimensions, processColor, StyleSheet } from 'react-native';
 
 import { API } from '@/test/msw/handlers';
 import { installJobsBackend, makeJob } from '@/test/msw/jobs';
@@ -372,6 +372,10 @@ describe('Search: filter sheet looks like the website panel', () => {
   // Review 2026-12-19 (s22/s23): the header took ~20% of the sheet, "No filters applied" floated alone above ~130 px of
   // space, and the half-width steppers left the right half of their rows empty.
   it('compact header: the applied count is a caption under the title, the insight tiles are one slim strip', async () => {
+    // Normal text size (the test default is font scale 2, where the tiles stack label over value; next test).
+    const dims = jest
+      .spyOn(Dimensions, 'get')
+      .mockImplementation(() => ({ width: 360, height: 800, scale: 3, fontScale: 1 }));
     installJobsBackend({ jobs: [nurse, doctor, tech] });
     await search();
     await screen.findByTestId('job.card.n1');
@@ -380,9 +384,40 @@ describe('Search: filter sheet looks like the website panel', () => {
     expect(within(header).getByTestId('filters.summary')).toHaveTextContent('No filters applied');
     const tile = StyleSheet.flatten(within(header).getByTestId('filters.insight.roles').props.style);
     expect(tile).toMatchObject({ flexDirection: 'row', alignItems: 'center' });
+    dims.mockRestore();
+  });
+
+  // Found on the phone (2026-12-20, 320 pt, font scale 2): the strip cut its labels ("TO… 45", "… 95%") and the
+  // Experience stepper squeezed its title into "EXP/ERIE". At large text each tile puts its label over its value, and a
+  // stepper goes on its own row under its title.
+  it('at large text the insight tiles stack label over value and the steppers drop under their titles', async () => {
+    const dims = jest
+      .spyOn(Dimensions, 'get')
+      .mockImplementation(() => ({ width: 320, height: 640, scale: 2, fontScale: 2 }));
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await search();
+    await screen.findByTestId('job.card.n1');
+    await openFilters();
+    const tile = StyleSheet.flatten(screen.getByTestId('filters.insight.topLpa').props.style);
+    expect(tile.flexDirection).toBe('column');
+    // A wider flex basis alone did not wrap the stepper on the phone (still "EXP/ERIE/NCE", 2026-12-20), so at large
+    // text the stepper is drawn on its own row under the title, outside the title row.
+    for (const id of ['exp', 'salary']) {
+      expect(
+        within(screen.getByTestId(`filters.group.${id}.top`)).queryByTestId(`filters.${id}.plus`),
+      ).toBeNull();
+      expect(
+        within(screen.getByTestId(`filters.group.${id}`)).getByTestId(`filters.${id}.plus`),
+      ).toBeOnTheScreen();
+    }
+    dims.mockRestore();
   });
 
   it('the Experience and Salary steppers sit on their group title row, on the right', async () => {
+    // Normal text size (the test default is font scale 2, where the steppers drop under their titles; test above).
+    const dims = jest
+      .spyOn(Dimensions, 'get')
+      .mockImplementation(() => ({ width: 360, height: 800, scale: 3, fontScale: 1 }));
     installJobsBackend({ jobs: [nurse, doctor, tech] });
     await search();
     await screen.findByTestId('job.card.n1');
@@ -393,6 +428,7 @@ describe('Search: filter sheet looks like the website panel', () => {
     expect(
       within(screen.getByTestId('filters.group.salary.top')).getByTestId('filters.salary.plus'),
     ).toBeOnTheScreen();
+    dims.mockRestore();
   });
 
   // Round 2 review (s22): SALARY (no caption at "Any") floated at the top of its 36-pt tile; the header text is centred

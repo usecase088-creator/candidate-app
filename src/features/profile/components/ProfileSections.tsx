@@ -157,6 +157,8 @@ type Props = { view: ProfileView; onEdit: (section: SectionKey) => void };
  */
 export function ProfileSections({ view, onEdit }: Props) {
   const d = view.draft;
+  // Large text: one availability pair per row, so "Availability" never splits mid-word (phone, 2026-12-20).
+  const largeText = useWindowDimensions().fontScale > 1.3;
   const openLink = useOpenLink();
   const id = (key: SectionKey) => `profile.section.${key}`;
   const section = (key: SectionKey, title: string, body: ReactNode) => (
@@ -373,7 +375,7 @@ export function ProfileSections({ view, onEdit }: Props) {
               {availabilityRows.length > 0 ? (
                 <View testID={`${id('availability')}.grid`} style={styles.grid}>
                   {availabilityRows.map(([label, value], i) => (
-                    <View key={label} testID={`${id('availability')}.field.${i}`} style={styles.gridCell}>
+                    <View key={label} testID={`${id('availability')}.field.${i}`} style={[styles.gridCell, largeText && styles.gridCellFull]}>
                       <Field label={label} value={value} />
                     </View>
                   ))}
@@ -477,6 +479,7 @@ const styles = StyleSheet.create({
   edit: { width: EDIT_SIZE, height: EDIT_SIZE, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing['3'] },
   gridCell: { width: '50%', paddingRight: spacing['2'] },
+  gridCellFull: { width: '100%', paddingRight: 0 },
   card: {
     marginHorizontal: spacing['4'],
     backgroundColor: colors.surface,

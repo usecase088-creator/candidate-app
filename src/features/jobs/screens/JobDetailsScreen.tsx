@@ -375,8 +375,10 @@ function Chip({
 
 /** One tile of the 2x2 stats grid (website Stat: surface-2 tile, 10-11 uppercase label over a 14/500 value). */
 function Stat({ id, label, value }: { id: string; label: string; value: string }) {
+  // Large text: one tile per row, so "EXPERIENCE" and "Full-time" never split mid-word (phone, 2026-12-20).
+  const large = useWindowDimensions().fontScale > 1.3;
   return (
-    <View testID={`job.stats.${id}`} style={styles.stat}>
+    <View testID={`job.stats.${id}`} style={[styles.stat, large && styles.statFull]}>
       <AppText variant="caption" color="mutedForeground" accessibilityLabel={label} style={styles.statLabel}>
         {label}
       </AppText>
@@ -455,6 +457,7 @@ const styles = StyleSheet.create({
   // Centres a 16-pt icon on the 22-pt first line.
   listIcon: { marginTop: 3 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'], paddingVertical: spacing['1'] },
+  statFull: { flexBasis: '100%' },
   stat: {
     flexGrow: 1,
     flexBasis: '40%',

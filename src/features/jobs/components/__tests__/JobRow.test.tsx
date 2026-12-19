@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
@@ -37,6 +37,20 @@ const job = makeJob({
 // tinted type / experience / salary pills, then "Today" left and the match ring + navy "View Details" right.
 // Was the D32 compact row (role first, one meta line, match pill, hairline between rows).
 describe('JobRow (website job card)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  // Found on the phone (2026-12-20, 320 pt, font scale 2): beside the logo the hospital name had too little room and
+  // Android split a word ("Seed City M / ultispeciality"). At large text the name goes under the logo, full width.
+  it('at large text the hospital block sits under the logo (full width); at normal text beside it', async () => {
+    jest.spyOn(Dimensions, 'get').mockImplementation(() => ({ width: 320, height: 640, scale: 2, fontScale: 2 }));
+    await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
+    expect(StyleSheet.flatten(screen.getByTestId(`job.top.${job.id}`).props.style).flexDirection).toBe('column');
+    jest.restoreAllMocks();
+    jest.spyOn(Dimensions, 'get').mockImplementation(() => ({ width: 360, height: 640, scale: 2, fontScale: 1 }));
+    await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
+    expect(StyleSheet.flatten(screen.getByTestId(`job.top.${job.id}`).props.style).flexDirection).toBe('row');
+  });
+
   it('keeps the card, open, title, save, logo and verified testIDs the screens and flows rely on', async () => {
     await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
     for (const id of ['job.card.n1', 'job.open.n1', 'job.title.n1', 'job.save.n1', 'job.logo.n1', 'job.verified.n1']) {

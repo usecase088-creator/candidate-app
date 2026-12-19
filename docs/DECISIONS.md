@@ -358,3 +358,18 @@ Decided:
 Pending with the client (doc `ApronHanger-app-ideas`, sent 2026-12-20): 28 app-only changes that differ from the website, including
 moving the footer into Profile (reverses D33 item 5, which the client asked for), a "My jobs" tab, Profile as a hub, and a single
 Apply panel. Nothing from that list is built until he answers.
+
+## D36 — Client answered the app-ideas doc (2026-12-20)
+
+The client approved all 28 ideas in `ApronHanger-app-ideas` and the five "already changed" items (A–E), with two changes:
+
+- **Item 7 (after applying):** not "stay on the job". After a successful apply the app opens **Search with the search fields
+  the user had chosen** (like Naukri), so he can keep applying from there. The search store already keeps those fields.
+  A short "Application submitted!" message stays, with a link to the application.
+- **Item 23 (notifications):** besides the clean list, a notification must **open the place it is about**. Today every
+  candidate notification from the backend links to the general `/applications` list (`applicationRoutes.ts`), not to the
+  application. App-only fix: match the notification to the user's application by job title and hospital in its message
+  and open that application; fall back to the list. A backend change (send `/applications/<id>`) would be cleaner and
+  needs Raj's OK.
+
+Item 1 (footer into Profile → More) reverses D33 item 5 with the client's approval.

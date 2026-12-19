@@ -89,7 +89,7 @@ describe('Apply chooser: content (website wording)', () => {
     expect(card.getByText('Verified Hospital')).toBeOnTheScreen();
     // Rounds 2-3: the place wraps with the hospital's last word and stays whole ("Karnataka" was left alone).
     expect(card.getByText(/Seed Valley Care Centre/).props.children).toBe(
-      'Seed Valley Care Centre\u00A0·\u00A0Bengaluru, Karnataka',
+      'Seed Valley Care Centre ·\u00A0Bengaluru, Karnataka',
     );
     // Website apply.$jobId.index.tsx:87-90: the Verified badge sits beside the role in one wrapping row.
     const titleRow = screen.getByTestId('apply.job.titleRow');
@@ -373,6 +373,26 @@ describe('Quick Apply', () => {
       profile: { name: 'Demo Applicant', completeness: 94, futureFlag: { keep: 'me' } },
     });
     expect(apps.bodies[0]).not.toHaveProperty('customFieldResponses');
+  });
+
+  // Button to progress (client list 2026-12-18), as Upload & apply and Accept already do: while the request runs the
+  // button becomes a sweeping bar, then a check, then My Applications opens.
+  it('the Quick Apply button becomes a progress bar, then a check, then My Applications', async () => {
+    const { apps } = setup();
+    server.use(
+      http.post(`${API}/api/applications`, async ({ request }) => {
+        apps.bodies.push(await request.json());
+        await delay(300);
+        return HttpResponse.json({ ...applied, jobId: 'job-1' }, { status: 201 });
+      }),
+    );
+    await open();
+    await fireEvent.press(await screen.findByTestId('apply.quick'));
+    expect(await screen.findByTestId('apply.quick.progress.sweep')).toBeOnTheScreen();
+    expect(await screen.findByTestId('apply.quick.success')).toBeOnTheScreen();
+    // The refreshed applications now hold this job: the chooser must not swap to the "Already applied" page.
+    expect(screen.queryByTestId('apply.applied')).toBeNull();
+    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
   });
 
   it('shows "Submitting…" and ignores a second tap while the request runs', async () => {

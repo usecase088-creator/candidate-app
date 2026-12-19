@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -33,6 +33,8 @@ const CLOSE = 36;
 const GROUP_TILE = 36;
 /** Room the title and caption keep before a stepper on their row wraps under them (fits at 360 dp, wraps at 320 pt). */
 const GROUP_HEADER_MIN = 100;
+/** Font scale above which a group's stepper moves under its title. */
+const LARGE_TEXT = 1.3;
 const TUNE = { ios: 'slider.horizontal.3', android: 'tune', web: 'tune' } as const;
 const SPARKLES = { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' } as const;
 const PIN = { ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' } as const;
@@ -237,6 +239,10 @@ function Group({
   trailing?: React.ReactNode;
   children?: React.ReactNode;
 }) {
+  // At large text the stepper gets its own row under the title: beside it, it squeezed "EXPERIENCE" into "EXP/ERIE/NCE"
+  // (phone, 2026-12-20); a wider flex basis on the title did not make the row wrap on Android.
+  const { fontScale } = useWindowDimensions();
+  const trailingBelow = fontScale > LARGE_TEXT;
   return (
     <View testID={`filters.group.${id}`} style={[styles.group, !first && styles.groupRule]}>
       <View testID={`filters.group.${id}.top`} style={styles.groupTop}>
@@ -264,8 +270,9 @@ function Group({
             </AppText>
           ) : null}
         </View>
-        {trailing}
+        {trailingBelow ? null : trailing}
       </View>
+      {trailingBelow && trailing ? <View testID={`filters.group.${id}.below`}>{trailing}</View> : null}
       {children}
     </View>
   );

@@ -4,7 +4,7 @@
 // under it (D32: above the bottom inset, hidden while the keyboard is up). The native stack header carries the back
 // chevron and the title (src/features/navigation/pushedScreens.ts).
 import { useRouter } from 'expo-router';
-import { type ComponentRef, type ReactNode, type Ref } from 'react';
+import { type ComponentRef, type ReactNode, type Ref, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ERROR_MESSAGES, isApiError } from '@/api/errors';
@@ -19,7 +19,13 @@ import { radius, spacing } from '@/theme/tokens';
 
 import { useApplyContext } from '../hooks/useApplyContext';
 
-export type ApplyReady = { job: Job; me: CandidateMe | undefined; hasFormCv: boolean };
+export type ApplyReady = {
+  job: Job;
+  me: CandidateMe | undefined;
+  hasFormCv: boolean;
+  /** Call after a successful submit: the form stays (its check, then My Applications) instead of "Already applied". */
+  onSubmitted: () => void;
+};
 
 type Props = {
   /** testIDs: `{prefix}.screen`, `.screen.scroll`, `.loading`, `.offline`, `.error`, `.notfound`, `.applied`. */
@@ -41,9 +47,14 @@ export function ApplyFrame({ prefix, jobId, appliedMessage, children, bare }: Pr
   const ctx = useApplyContext(jobId);
   const notFound = isApiError(ctx.jobError) && ctx.jobError.status === 404;
   const failure = ctx.view === 'error' ? (ctx.jobError ?? ctx.meError) : undefined;
+  // "Already applied" is for a job applied to before (or the server saying so). After a successful submit on this screen
+  // the refreshed applications also hold the job: the form stays so its check and the move to My Applications are not
+  // lost and the page does not flash (found 2026-12-20 with Quick Apply's progress button).
+  const [submitted, setSubmitted] = useState(false);
+  const showForm = ctx.view === 'ready' && !!ctx.job && (!ctx.alreadyApplied || submitted);
 
-  if (ctx.view === 'ready' && ctx.job && !ctx.alreadyApplied) {
-    const ready = children({ job: ctx.job, me: ctx.me, hasFormCv: ctx.hasFormCv });
+  if (showForm && ctx.job) {
+    const ready = children({ job: ctx.job, me: ctx.me, hasFormCv: ctx.hasFormCv, onSubmitted: () => setSubmitted(true) });
     if (bare) {
       return (
         <View testID={`${prefix}.screen`} style={styles.bare}>
@@ -95,7 +106,7 @@ export function ApplyFrame({ prefix, jobId, appliedMessage, children, bare }: Pr
             />
           ))}
 
-        {ctx.view === 'ready' && ctx.job && ctx.alreadyApplied && (
+        {!showForm && ctx.view === 'ready' && ctx.job && ctx.alreadyApplied && (
           <AlreadyApplied
             testID={`${prefix}.applied`}
             message={

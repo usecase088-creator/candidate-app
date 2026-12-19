@@ -55,7 +55,7 @@ describe('Application details: content', () => {
     expect(await screen.findByRole('header', { name: 'ICU Nurse' })).toBeOnTheScreen();
     // Round 2: the city wraps with the hospital's last word (no-break spaces; the matcher folds them into spaces).
     expect(screen.getByText(/Seed City Multispeciality Hospital/).props.children).toBe(
-      'Seed City Multispeciality Hospital\u00A0·\u00A0Kolkata',
+      'Seed City Multispeciality Hospital ·\u00A0Kolkata',
     );
     expect(screen.getByText('Applied 25 Oct 2026')).toBeOnTheScreen();
     expect(screen.getByLabelText('Status: Applied')).toBeOnTheScreen();
@@ -156,13 +156,19 @@ describe('Application details: content', () => {
     expect(screen.getByText('The position has been filled.')).toBeOnTheScreen();
   });
 
-  it('uploaded documents are listed, each with a way to open it', async () => {
+  // D35: a submitted PDF opens in the in-app viewer (like the offer letter), not in the browser.
+  it('uploaded documents are listed, each with a way to open it in the app', async () => {
     setup([documentsUploaded]);
     await open(documentsUploaded.id);
     const card = within(await screen.findByTestId('action.card'));
     expect(card.getByText('Documents Submitted')).toBeOnTheScreen();
     await fireEvent.press(card.getByTestId('action.submitted.open.0'));
-    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('https://example.org/docs/degree-seed.pdf');
+    expect(screen).toHavePathname('/pdf-viewer');
+    expect(screen).toHaveSearchParams({
+      url: 'https://example.org/docs/degree-seed.pdf',
+      title: 'Degree certificate',
+    });
+    expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
   });
 });
 

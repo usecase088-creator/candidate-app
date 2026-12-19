@@ -98,6 +98,18 @@ describe('ProgressSegments', () => {
     });
   });
 
+  // Found on the phone (2026-12-20, 320 pt, font scale 2): "Review…" and "Intervi…". Each name shrinks a little to fit
+  // its column instead of being cut, never below 70% of its size.
+  it('stage names shrink to fit their column instead of being cut off', async () => {
+    await renderWithProviders(<ProgressSegments testID="t" status="Applied" />);
+    for (const name of ['Applied', 'Reviewed', 'Interview', 'Docs', 'Offer']) {
+      const label = screen.getByText(name);
+      expect(label.props.numberOfLines).toBe(1);
+      expect(label.props.adjustsFontSizeToFit).toBe(true);
+      expect(label.props.minimumFontScale).toBeGreaterThanOrEqual(0.7);
+    }
+  });
+
   it('a rejection is a tinted red box with the website sentence (website applications.tsx:314-319)', async () => {
     await renderWithProviders(<ProgressSegments testID="t" status="Rejected" />);
     expect(screen.getByText('Application closed by recruiter')).toBeOnTheScreen();
@@ -217,7 +229,7 @@ describe('ApplicationCard', () => {
   it('shows role, hospital · city, applied date in India format, status, steps and the last update', async () => {
     await render(applied);
     expect(screen.getByText('ICU Nurse')).toBeOnTheScreen();
-    expect(screen.getByText('Seed City Multispeciality Hospital\u00A0·\u00A0Kolkata')).toBeOnTheScreen();
+    expect(screen.getByText('Seed City Multispeciality Hospital ·\u00A0Kolkata')).toBeOnTheScreen();
     expect(screen.getByText('Applied 25 Oct 2026')).toBeOnTheScreen();
     // R3 a11y P2-8: the applied line may wrap (it was cut through the date at large text).
     expect(screen.getByText('Applied 25 Oct 2026').props.numberOfLines).toBeUndefined();
@@ -308,11 +320,11 @@ describe('ApplicationCard', () => {
 
   // Round 4 review: gluing the city to the hospital split hospital names and, at large text, words. Only the dot is
   // kept on the hospital line; the rest wraps like the website.
-  it('keeps the dot on the hospital line and lets the city wrap like the website', async () => {
+  it('keeps the dot with the place and lets the hospital and city wrap like the website', async () => {
     await render(applied);
     const line = screen.getByText(/Seed City Multispeciality Hospital/);
     // The raw string (the text matcher folds a no-break space into a space).
-    expect(line.props.children).toBe('Seed City Multispeciality Hospital\u00A0·\u00A0Kolkata');
+    expect(line.props.children).toBe('Seed City Multispeciality Hospital ·\u00A0Kolkata');
     // Round 3 (x06): at large text 2 lines cut the city off; 3 keep it.
     expect(line.props.numberOfLines).toBe(3);
   });
@@ -322,6 +334,6 @@ describe('ApplicationCard', () => {
       ...applied,
       job: { ...(applied.job as object), city: null, location: 'Pune, Maharashtra' },
     });
-    expect(screen.getByText('Seed City Multispeciality Hospital\u00A0· Pune, Maharashtra')).toBeOnTheScreen();
+    expect(screen.getByText(/Seed City Multispeciality Hospital ·.Pune, Maharashtra/)).toBeOnTheScreen();
   });
 });

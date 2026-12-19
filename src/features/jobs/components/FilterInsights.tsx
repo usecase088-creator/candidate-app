@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/ui/Text';
 import { glass, radius, spacing } from '@/theme/tokens';
@@ -15,6 +15,7 @@ const TILES = [
  * The website filter panel's three insight tiles (FilterSidebar `Insight`): Roles, Top LPA, Best fit, in one row, as
  * dark glass on the panel's gradient header (white/10 fill, white/15 ring, small uppercase label). Review 2026-12-19:
  * one slim strip (label and value on one line) so the header no longer takes a fifth of the sheet.
+ * At large text each tile stacks label over value.
  * Each tile is one accessibility element ("Top LPA, 40"). testIDs: `{testID}` for the row and
  * `{tilePrefix}.roles|topLpa|bestFit` for the tiles.
  */
@@ -27,6 +28,8 @@ export function FilterInsights({
   testID: string;
   tilePrefix: string;
 }) {
+  // Large text: label over value, so neither is cut to "TO…" / "…95%" (phone, 2026-12-20).
+  const large = useWindowDimensions().fontScale > 1.3;
   return (
     <View testID={testID} style={styles.row}>
       {TILES.map(({ key, label }) => (
@@ -35,13 +38,16 @@ export function FilterInsights({
           testID={`${tilePrefix}.${key}`}
           accessible
           accessibilityLabel={`${label}, ${insights[key]}`}
-          style={styles.tile}
+          style={[styles.tile, large && styles.tileStacked]}
         >
           <AppText
             variant="caption"
             weight="semibold"
             color="primaryForegroundMuted"
             numberOfLines={1}
+            maxFontSizeMultiplier={1.5}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
             style={[styles.label, styles.shrink]}
           >
             {label}
@@ -72,6 +78,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: glass.darkBorder,
   },
+  tileStacked: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 0 },
   label: { textTransform: 'uppercase', letterSpacing: 0.6 },
   shrink: { flexShrink: 1 },
 });

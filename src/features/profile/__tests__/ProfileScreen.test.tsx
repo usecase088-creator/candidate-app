@@ -738,6 +738,7 @@ describe('website-compact profile', () => {
 
   // Client review D35 (s53/s54): the availability pairs sit in a two-column grid; every chip has one style.
   it('availability is a two-column grid and all chips share one style', async () => {
+    atWindow(360, 1); // normal text; at large text the grid is one column (next test)
     installJobsBackend({ me: richMe });
     await openProfile();
     expect(flat(screen.getByTestId('profile.section.availability.grid').props.style)).toMatchObject({
@@ -752,6 +753,16 @@ describe('website-compact profile', () => {
     const location = flat(screen.getByTestId('profile.section.availability.location.0').props.style);
     expect(clinical.backgroundColor).toBe(technical.backgroundColor);
     expect(location.backgroundColor).toBe(technical.backgroundColor);
+  });
+
+  // Phone 2026-12-20: at font scale 2 on 320 pt a half-width cell split "Availability" mid-word.
+  it('at large text the availability pairs take the full width, one per row', async () => {
+    atWindow(320, 2);
+    installJobsBackend({ me: richMe });
+    await openProfile();
+    expect(flat(screen.getByTestId('profile.section.availability.field.0').props.style)).toMatchObject({
+      width: '100%',
+    });
   });
 
   it('the Profile & CV links group is named for what it holds', async () => {

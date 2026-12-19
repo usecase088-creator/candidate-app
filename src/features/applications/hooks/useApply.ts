@@ -45,9 +45,10 @@ export function useQuickApply() {
 
   const { mutate } = mutation;
   const guarded = useCallback(
-    (vars: QuickVars) => {
+    // `onSuccess` runs after the toast and the refresh above (the screen keeps its form, see ApplyFrame).
+    (vars: QuickVars, options?: { onSuccess?: () => void }) => {
       if (client.isMutating({ mutationKey: QUICK_KEY }) > 0) return;
-      mutate(vars);
+      mutate(vars, options);
     },
     [client, mutate],
   );

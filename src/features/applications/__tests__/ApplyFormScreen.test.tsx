@@ -3,7 +3,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { useFonts } from 'expo-font';
 import { fireEvent, screen, within } from 'expo-router/testing-library';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 
 import type { CandidateMe } from '@/api/schemas/candidate';
 import { loadDraft, saveDraft } from '@/features/profile/builder/draftStore';
@@ -188,6 +188,27 @@ describe('Apply with the structured form: readiness and steps', () => {
 });
 
 describe('Apply with the structured form: submit', () => {
+  // Button to progress (client list 2026-12-18), as Quick Apply and Upload & apply: while the application is sent the
+  // button becomes a sweeping bar, then a check; the form stays (no "Already applied" flash), then My Applications.
+  it('"Submit application" becomes a progress bar, then a check, then My Applications', async () => {
+    const apps = setup({ jobs: [jobWithQuestions] });
+    server.use(
+      http.post(`${API}/api/applications`, async ({ request }) => {
+        apps.bodies.push(await request.json());
+        await delay(300);
+        return HttpResponse.json({ ...applied, jobId: 'job-1' }, { status: 201 });
+      }),
+    );
+    await open();
+    await toStep(REVIEW);
+    await answerAll();
+    await fireEvent.press(screen.getByTestId('builder.submit'));
+    expect(await screen.findByTestId('builder.submit.progress.sweep')).toBeOnTheScreen();
+    expect(await screen.findByTestId('builder.submit.success')).toBeOnTheScreen();
+    expect(screen.queryByTestId('apply.form.applied')).toBeNull();
+    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+  });
+
   it('sends the form profile and the answers, saves no profile, says "Application submitted!" and opens My Applications', async () => {
     const apps = setup({ jobs: [jobWithQuestions] });
     await open();

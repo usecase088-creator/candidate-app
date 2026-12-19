@@ -16,7 +16,7 @@ export function ApplyFormScreen() {
       bare
       appliedMessage={(job) => `You have already submitted an application for ${job.role}.`}
     >
-      {({ job, me }) => (me ? <ApplyProfileForm me={me} job={job} /> : null)}
+      {({ job, me, onSubmitted }) => (me ? <ApplyProfileForm me={me} job={job} onSubmitted={onSubmitted} /> : null)}
     </ApplyFrame>
   );
 }

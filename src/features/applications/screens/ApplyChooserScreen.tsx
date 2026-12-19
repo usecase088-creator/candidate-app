@@ -10,7 +10,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { CustomFieldResponses } from '@/api/schemas/applications';
 import type { Job } from '@/api/schemas/jobs';
-import { Button } from '@/components/ui/Button';
+import { Button, PROGRESS } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Panel } from '@/components/ui/Panel';
 import { Pill } from '@/components/ui/Pill';
@@ -45,7 +45,7 @@ export function ApplyChooserScreen() {
   );
 }
 
-function Chooser({ job, me, hasFormCv }: ApplyReady) {
+function Chooser({ job, me, hasFormCv, onSubmitted }: ApplyReady) {
   const router = useRouter();
   const quick = useQuickApply();
   const [answers, setAnswers] = useState<CustomFieldResponses>({});
@@ -57,7 +57,10 @@ function Chooser({ job, me, hasFormCv }: ApplyReady) {
 
   useEffect(() => {
     // The success haptic comes with the success toast (R3 #7: one source).
-    if (quick.isSuccess) router.replace('/applications');
+    // Button to progress (client list 2026-12-18): the check shows for a moment, then My Applications opens.
+    if (!quick.isSuccess) return;
+    const t = setTimeout(() => router.replace('/applications'), PROGRESS.successMs);
+    return () => clearTimeout(t);
   }, [quick.isSuccess, router]);
 
   const onQuickApply = () => {
@@ -74,7 +77,7 @@ function Chooser({ job, me, hasFormCv }: ApplyReady) {
     }
     setProblem(undefined);
     haptic('medium');
-    quick.mutate({ jobId: job.id, me, answers: answersForSubmit(fields, answers) });
+    quick.mutate({ jobId: job.id, me, answers: answersForSubmit(fields, answers) }, { onSuccess: onSubmitted });
   };
 
   const open = (screen: '/apply/[jobId]/form' | '/apply/[jobId]/upload') =>
@@ -104,7 +107,9 @@ function Chooser({ job, me, hasFormCv }: ApplyReady) {
               accessibilityLabel="Quick Apply"
               icon={ICONS.bolt}
               size="md"
-              loading={quick.isPending}
+              progress={quick.isPending ? 'indeterminate' : undefined}
+              success={quick.isSuccess}
+              disabled={quick.isSuccess}
               onPress={onQuickApply}
             />
           </View>

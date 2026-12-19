@@ -11,3 +11,16 @@ export function openPdf(push: (href: Href) => void, url: string, title: string):
   push({ pathname: '/pdf-viewer', params: { url, title } });
   return { ok: true };
 }
+
+/**
+ * Which uploaded files the viewer can show: the stored type when the server has one, else a link ending in .pdf.
+ * Photos and Word files keep opening in the in-app browser.
+ */
+export function isPdfDocument(doc: { url: string; mime?: string | null }): boolean {
+  if (doc.mime) return doc.mime.toLowerCase() === 'application/pdf';
+  try {
+    return new URL(doc.url).pathname.toLowerCase().endsWith('.pdf');
+  } catch {
+    return false;
+  }
+}

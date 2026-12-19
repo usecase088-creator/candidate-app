@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import * as Network from 'expo-network';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { delay, http, HttpResponse } from 'msw';
-import { StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 
 import { createGate } from '@/test/msw/gate';
 import { API } from '@/test/msw/handlers';
@@ -287,7 +287,7 @@ describe('Job details: D33 layout (website job page)', () => {
     const header = await screen.findByTestId('job.header');
     // Review D35: both spaces around the dot are no-break (no dangling dot); the rest wraps like the website.
     const line = within(header).getByText('Seed City Hospital · Nursing');
-    expect(line.props.children).toBe('Seed City Hospital\u00a0·\u00a0Nursing');
+    expect(line.props.children).toBe('Seed City Hospital ·\u00a0Nursing');
     // Website jobs.$jobId.tsx:104: text-foreground/80.
     expect(flat(line.props.style)).toMatchObject({ color: colors.prose });
     const titleRow = within(header).getByTestId('job.titleRow');
@@ -382,6 +382,16 @@ describe('Job details: D33 layout (website job page)', () => {
 
   // Seen on the phone (2026-12-12): tabular figures widen the hyphen, so "Full-time" read "Full - time". Only values
   // with digits get them.
+  // Found on the phone (2026-12-20, 320 pt, font scale 2): two tiles per row split "EXPERIENC/E" and "Full-tim/e".
+  // At large text the tiles stack, one per row.
+  it('at large text the stat tiles stack one per row; at normal text two per row', async () => {
+    const dims = jest.spyOn(Dimensions, 'get').mockImplementation(() => ({ width: 320, height: 640, scale: 2, fontScale: 2 }));
+    installJobsBackend({ jobs: [full] });
+    await open();
+    expect(flat((await screen.findByTestId('job.stats.experience')).props.style).flexBasis).toBe('100%');
+    dims.mockRestore();
+  });
+
   it('stat values with digits use tabular figures; words like "Full-time" do not', async () => {
     installJobsBackend({ jobs: [full] });
     await open();

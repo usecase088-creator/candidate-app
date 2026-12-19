@@ -2,6 +2,7 @@
 // picker, photo picker or camera; type and size are checked on the phone first (the server answers 500 for a big file).
 // D32: the panel wears the status tone: amber (needs you) for the request, blue (waiting) once submitted; the file
 // chooser is the shared FilePickerField; the Upload button appears once a file is chosen (the Maestro flow scrolls to it).
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -10,7 +11,9 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { AppText } from '@/components/ui/Text';
+import { useToast } from '@/components/ui/Toast';
 import { useAnnounce } from '@/components/ui/useAnnounce';
+import { isPdfDocument, openPdf } from '@/features/documents/openPdf';
 import { useOpenLink } from '@/features/jobs/components/listings/useOpenLink';
 import { FilePickerField, type PickSource } from '@/features/uploads/components/FilePickerField';
 import { validateDocumentFiles } from '@/features/uploads/logic/files';
@@ -160,6 +163,13 @@ export function DocumentsRequestCard({ application: a }: { application: Applicat
 
 export function DocumentsSubmittedCard({ application: a }: { application: Application }) {
   const openLink = useOpenLink();
+  const router = useRouter();
+  const toast = useToast();
+  // PDFs open in the in-app viewer like the offer letter (client review 2026-12-18); photos and Word files in the browser.
+  const open = (d: { name: string; url: string; mime?: string | null }) => {
+    if (!isPdfDocument(d)) return openLink(d.url);
+    if (!openPdf(router.push, d.url, d.name).ok) toast.show("This link can't be opened.", { variant: 'error' });
+  };
   return (
     <CardFrame status={a.status} icon={DOC} title="Documents Submitted">
       <View style={styles.body}>
@@ -176,7 +186,7 @@ export function DocumentsSubmittedCard({ application: a }: { application: Applic
               accessibilityRole="link"
               accessibilityLabel={`Open ${d.name}`}
               pressScale={1}
-              onPress={() => openLink(d.url)}
+              onPress={() => open(d)}
               style={styles.fileRow}
             >
               <Icon name={DOC} size={20} tintColor={colors.skyText} />

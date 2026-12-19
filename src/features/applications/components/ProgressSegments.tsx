@@ -85,6 +85,9 @@ export function ProgressSegments({ testID, status }: { testID: string; status: s
               align="center"
               numberOfLines={1}
               maxFontSizeMultiplier={1.2}
+              // 320 pt / large text: shrink a little to fit the column rather than "Review…" (phone, 2026-12-20).
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
               style={styles.name}
             >
               {SHORT_NAMES[i]}

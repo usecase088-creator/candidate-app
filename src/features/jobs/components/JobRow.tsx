@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { Job } from '@/api/schemas/jobs';
 import { Card } from '@/components/ui/Card';
@@ -41,6 +41,7 @@ type Props = {
  * testIDs: `job.card|open|title|save|match|logo|verified|details.{id}`, pills `job.type|exp|salary.{id}`.
  */
 function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
+  const large = useWindowDimensions().fontScale > 1.3;
   const experience = formatExp(job.experienceMin, job.experienceMax);
   const salary = formatLPA(job.salaryMin, job.salaryMax);
   const match = job.matchPercent != null ? `${Math.round(job.matchPercent)}% match` : null;
@@ -58,9 +59,9 @@ function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
   return (
     <View testID={`job.card.${job.id}`} style={styles.wrap}>
       <Card testID={`job.open.${job.id}`} accessibilityLabel={spoken} onPress={() => onOpen(job)}>
-        <View style={styles.top}>
+        <View testID={`job.top.${job.id}`} style={[styles.top, large && styles.topStacked]}>
           <LogoTile testID={`job.logo.${job.id}`} name={job.hospital} uri={job.hospitalLogoUrl} size={LOGO} />
-          <View style={styles.who}>
+          <View style={[styles.who, large && styles.whoStacked]}>
             <View style={styles.hospital}>
               <AppText variant="secondary" weight="semibold" numberOfLines={2} style={styles.shrink}>
                 {job.hospital}
@@ -150,6 +151,9 @@ const styles = StyleSheet.create({
   // Website: separate cards, 16-pt side margins, 12-pt gap (client #4).
   wrap: { marginHorizontal: spacing['4'], marginBottom: spacing['3'] },
   // Room on the right for the save heart that sits over the corner.
+  // Large text: the hospital block goes under the logo at full width, so Android never splits a word (phone, 2026-12-20).
+  topStacked: { flexDirection: 'column' },
+  whoStacked: { flex: 0, alignSelf: 'stretch' },
   top: {
     flexDirection: 'row',
     alignItems: 'flex-start',

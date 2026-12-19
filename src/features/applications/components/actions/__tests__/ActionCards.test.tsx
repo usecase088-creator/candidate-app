@@ -556,8 +556,27 @@ describe('documents submitted', () => {
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText('Degree certificate')).toBeOnTheScreen();
+  });
+
+  it('a PDF opens in the in-app PDF viewer, titled with its name (client review 2026-12-18: not in Chrome)', async () => {
+    await show(documentsUploaded);
     await fireEvent.press(screen.getByTestId('action.submitted.open.0'));
-    expect(browser).toHaveBeenCalledWith('https://example.org/docs/degree-seed.pdf');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/pdf-viewer',
+      params: { url: 'https://example.org/docs/degree-seed.pdf', title: 'Degree certificate' },
+    });
+    expect(browser).not.toHaveBeenCalled();
+  });
+
+  it('a photo or Word file keeps opening in the in-app browser (the viewer reads PDFs only)', async () => {
+    const [doc] = documentsUploaded.applicationDocuments;
+    await show({
+      ...documentsUploaded,
+      applicationDocuments: [{ ...doc!, url: 'https://example.org/docs/degree.jpg', mime: 'image/jpeg' }],
+    });
+    await fireEvent.press(screen.getByTestId('action.submitted.open.0'));
+    expect(browser).toHaveBeenCalledWith('https://example.org/docs/degree.jpg');
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('a document with a link that is not a web link is not openable', async () => {
@@ -567,6 +586,7 @@ describe('documents submitted', () => {
     });
     await fireEvent.press(screen.getByTestId('action.submitted.open.0'));
     expect(browser).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
     expect(await screen.findByText("This link can't be opened.")).toBeOnTheScreen();
   });
 });

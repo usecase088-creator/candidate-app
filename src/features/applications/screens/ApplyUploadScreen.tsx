@@ -80,7 +80,7 @@ function FormRequired({ jobId, onBack }: { jobId: string; onBack: () => void }) 
   );
 }
 
-function UploadForm({ job, me }: ApplyReady) {
+function UploadForm({ job, me, onSubmitted }: ApplyReady) {
   const router = useRouter();
   const apply = useApplyWithCv();
   const [name, setName] = useState(me?.name ?? '');
@@ -117,6 +117,7 @@ function UploadForm({ job, me }: ApplyReady) {
 
   const finish = async (run: Promise<{ ok: boolean }>) => {
     if (!(await run).ok) return;
+    onSubmitted();
     setSubmitted(true);
     await new Promise((resolve) => setTimeout(resolve, PROGRESS.successMs));
     router.replace('/applications');

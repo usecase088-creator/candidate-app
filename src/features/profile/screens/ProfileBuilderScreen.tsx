@@ -14,7 +14,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import type { CustomFieldResponses, UploadedFile } from '@/api/schemas/applications';
 import type { CandidateMe, SupportingDocument } from '@/api/schemas/candidate';
 import type { Job } from '@/api/schemas/jobs';
-import { Button } from '@/components/ui/Button';
+import { Button, PROGRESS } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { FormErrorBox } from '@/components/ui/FormErrorBox';
 import { Pill } from '@/components/ui/Pill';
@@ -120,9 +120,20 @@ export function ProfileBuilderScreen() {
  * the candidate's own profile draft (D29.3) is never replaced or cleared by an application, and picked files are not
  * copied next to that draft either.
  */
-export function ApplyProfileForm({ me, job }: { me: CandidateMe; job: Job }) {
+export function ApplyProfileForm({
+  me,
+  job,
+  onSubmitted,
+}: {
+  me: CandidateMe;
+  job: Job;
+  /** ApplyFrame: keep this form after a successful submit instead of showing "Already applied". */
+  onSubmitted?: () => void;
+}) {
   const userId = useSession((s) => s.user?.id);
-  return <Builder me={me} stored={null} userId={userId} startStep={0} applyJob={job} />;
+  return (
+    <Builder me={me} stored={null} userId={userId} startStep={0} applyJob={job} onSubmitted={onSubmitted} />
+  );
 }
 
 const VAULT_STEP = 14;
@@ -141,6 +152,7 @@ function Builder({
   userId,
   startStep,
   applyJob,
+  onSubmitted,
 }: {
   me: CandidateMe;
   stored: BuilderDraft | null;
@@ -149,6 +161,7 @@ function Builder({
   startStep?: number;
   /** Apply mode: the job this form applies to. */
   applyJob?: Job;
+  onSubmitted?: () => void;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -164,6 +177,8 @@ function Builder({
   const [pending, setPending] = useState<PendingFile[]>(() => stored?.pending ?? []);
   const [uploaded, setUploaded] = useState<SupportingDocument[]>(() => stored?.uploaded ?? []);
   const [saving, setSaving] = useState(false);
+  // Button to progress (client list 2026-12-18), apply mode: a sweeping bar while sending, then a check.
+  const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string>();
   // Files already on the server: kept with every save (only files picked now can be removed, as on the website).
   const saved = me.supportingDocuments ?? [];
@@ -293,6 +308,9 @@ function Builder({
       void queryClient.invalidateQueries({ queryKey: CANDIDATE_ME_KEY });
       void queryClient.invalidateQueries({ queryKey: MATCH_PROFILE_KEY });
       void askPushAfterApply();
+      onSubmitted?.();
+      setSubmitted(true);
+      await new Promise((resolve) => setTimeout(resolve, PROGRESS.successMs));
       // Same as Quick Apply and the website (redirectTo "/applications").
       router.replace('/applications');
     } catch (e) {
@@ -503,7 +521,10 @@ function Builder({
             accessibilityLabel={applyJob ? 'Submit application' : undefined}
             // Apply mode buzzes itself, only once the answers are accepted (an error buzzes "error").
             haptic={applyJob ? undefined : 'medium'}
-            loading={saving}
+            loading={applyJob ? undefined : saving}
+            progress={applyJob && saving && !submitted ? 'indeterminate' : undefined}
+            success={submitted}
+            disabled={submitted}
             onPress={() => void onSubmit()}
           />
         )}
