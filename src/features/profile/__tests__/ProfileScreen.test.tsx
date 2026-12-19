@@ -62,11 +62,13 @@ describe('Profile tab', () => {
     await openProfile();
     expect(await screen.findByTestId('profile.name')).toHaveTextContent('Demo Applicant');
     expect(screen.getByTestId('profile.email')).toHaveTextContent('applicant@apronhanger.test');
-    expect(screen.getByTestId('profile.completeness')).toHaveTextContent(/94%/);
+    // Client review D35: the number is computed from the profile (website computeCompleteness), the same source as
+    // the checklist and the builder; the stored 94 is ignored. 7 of 17 checks = 41%.
+    expect(screen.getByTestId('profile.completeness')).toHaveTextContent(/41%/);
     // D32: the number sits inside a ring; screen readers still hear the full website sentence.
     expect(screen.getByTestId('profile.completeness')).toHaveProp(
       'accessibilityLabel',
-      'Profile completeness: 94%',
+      'Profile completeness: 41%',
     );
   });
 
@@ -108,8 +110,8 @@ describe('Profile tab', () => {
       expect(within(top).getByTestId('profile.photo.open')).toBeOnTheScreen();
       expect(within(top).getByTestId('profile.name')).toHaveTextContent('Demo Applicant');
       // Client review 2026-12-12: the photo rules sit under the avatar row, not in the name column.
-      expect(within(screen.getByTestId('profile.hero')).getByTestId('profile.photo.hint')).toBeOnTheScreen();
-      expect(within(screen.getByTestId('profile.hero.side')).queryByTestId('profile.photo.hint')).toBeNull();
+      // Client review D35 (s50): the photo rules moved to the photo menu.
+      expect(screen.queryByTestId('profile.photo.hint')).toBeNull();
       expect(StyleSheet.flatten(screen.getByTestId('profile.name').props.style).textAlign).not.toBe('center');
     });
 
@@ -130,19 +132,19 @@ describe('Profile tab', () => {
       installJobsBackend({ me: applicantMe });
       await openProfile();
       const ring = within(screen.getByTestId('profile.hero.top')).getByTestId('profile.completeness');
-      expect(ring).toHaveTextContent('94%');
+      expect(ring).toHaveTextContent('41%');
       expect(within(screen.getByTestId('profile.hero.top')).getByTestId('profile.photo.open')).toBeOnTheScreen();
       // The arc fills to its value (Reanimated runs animations synchronously in Jest).
       expect(screen.getByTestId('profile.completeness.arc')).toBeOnTheScreen();
     });
 
-    it('a compact header (small avatar + name) is mounted for the scrolled state, hidden from screen readers', async () => {
+    // Client review D35 (s51-s54): no second bar under the tab header; a soft edge shows once content scrolls under it.
+    it('one header only: no compact bar, a decorative scroll edge instead', async () => {
       installJobsBackend({ me: richMe });
       await openProfile();
-      const compact = screen.getByTestId('profile.compactHeader', { includeHiddenElements: true });
-      expect(compact).toHaveTextContent(/Demo Applicant/);
-      expect(compact.props.pointerEvents).toBe('none');
-      expect(compact.props.accessibilityElementsHidden).toBe(true);
+      expect(screen.queryByTestId('profile.compactHeader', { includeHiddenElements: true })).toBeNull();
+      const edge = screen.getByTestId('profile.scrollEdge', { includeHiddenElements: true });
+      expect(edge.props.pointerEvents).toBe('none');
     });
 
     it('has the website "Edit profile" and "View CV" buttons, which open the builder and the CV', async () => {
@@ -170,54 +172,35 @@ describe('Profile tab', () => {
     });
   });
 
-  it('D33: stat labels are the website eyebrow (uppercase, tracked, muted)', async () => {
+  // Client review D35 (s50): "CERTIFI…" was cut; short sentence-case labels fit three tiles across.
+  it('stat labels are short muted captions in sentence case, never cut', async () => {
     atWindow(360, 1);
     installJobsBackend({ me: richMe });
     await openProfile();
     const label = StyleSheet.flatten(screen.getByTestId('profile.stat.experience.label').props.style);
-    expect(label).toMatchObject({ textTransform: 'uppercase', color: colors.mutedForeground });
-    expect(label.letterSpacing).toBeGreaterThan(0);
+    expect(label).toMatchObject({ color: colors.mutedForeground });
+    expect(label.textTransform).toBeUndefined();
   });
 
-  it('the website strength checklist: all eight items, done or not, and the website\'s "x of y complete"', async () => {
+  // Client review D35 (s50/s51): the checklist lists only what is missing; its count and the percent agree.
+  it('the strength card lists only the open items, with "x of y complete"', async () => {
     installJobsBackend({ me: applicantMe });
     await openProfile();
-    expect(screen.getByTestId('profile.strength.subtitle')).toHaveTextContent('3 of 8 complete');
+    expect(screen.getByTestId('profile.strength.subtitle')).toHaveTextContent('4 of 13 complete');
+    expect(screen.getByTestId('profile.strength.percent')).toHaveTextContent('41%');
     const list = within(screen.getByTestId('profile.checklist'));
-    const expected: [string, boolean][] = [
-      ['Contact details', true],
-      ['Location', true],
-      ['Registration', false],
-      ['Professional summary', false],
-      ['Work experience', false],
-      ['Education', false],
-      ['Clinical skills', true],
-      ['Certifications', false],
-    ];
-    expected.forEach(([label, done], i) => {
-      const row = list.getByTestId(`profile.checklist.${i}`);
-      expect(row).toHaveTextContent(label);
-      expect(row).toHaveProp('accessibilityLabel', `${label}, ${done ? 'complete' : 'not complete'}`);
-      // Website: a check for a done item, an empty circle for one still to do.
-      expect(list.getByTestId(`profile.checklist.${i}.icon`)).toHaveProp(
-        'name',
-        done ? 'checkmark.circle.fill' : 'circle',
-      );
-      expect(list.getByTestId(`profile.checklist.${i}.icon`)).toHaveProp(
-        'tintColor',
-        done ? colors.brand : colors.mutedForeground,
-      );
-    });
-    expect(list.queryByTestId('profile.checklist.8')).toBeNull();
-    // A done item is plain text, like the website: no button for screen readers.
-    expect(list.getByTestId('profile.checklist.0').props.accessibilityRole).not.toBe('button');
+    expect(list.queryByTestId('profile.checklist.contact')).toBeNull();
+    const row = list.getByTestId('profile.checklist.registration');
+    expect(row).toHaveTextContent('Registration');
+    expect(row).toHaveProp('accessibilityLabel', 'Registration, not complete');
+    expect(row.props.accessibilityRole).toBe('button');
+    expect(list.getByTestId('profile.checklist.registration.icon')).toHaveProp('name', 'circle');
   });
 
-  it('a not-done checklist item opens the builder at the step that fills it', async () => {
+  it('an open checklist item opens the builder at the step that fills it', async () => {
     installJobsBackend({ me: applicantMe });
     await openProfile();
-    expect(screen.getByTestId('profile.checklist.2').props.accessibilityRole).toBe('button');
-    await fireEvent.press(screen.getByTestId('profile.checklist.2'));
+    await fireEvent.press(screen.getByTestId('profile.checklist.registration'));
     expect(await screen.findByTestId('builder.progress')).toHaveTextContent('Step 3 of 16');
   });
 
@@ -229,11 +212,14 @@ describe('Profile tab', () => {
     expect(await screen.findByTestId('builder.screen')).toBeOnTheScreen();
   });
 
-  it('no "Complete profile" button at 100%', async () => {
-    installJobsBackend({ me: { ...applicantMe, profile: { ...applicantMe.profile, completeness: 100 } } });
+  it('a complete profile collapses the card to one line: a check, "Profile complete", 100%', async () => {
+    installJobsBackend({ me: { ...applicantMe, profile: completeProfile } });
     await openProfile();
     expect(screen.getByTestId('profile.completeness')).toHaveTextContent(/100%/);
+    expect(screen.getByTestId('profile.strength.done')).toHaveTextContent('Profile complete');
+    expect(screen.getByTestId('profile.strength.percent')).toHaveTextContent('100%');
     expect(screen.queryByTestId('profile.strength.complete')).toBeNull();
+    expect(screen.queryByTestId('profile.checklist')).toBeNull();
   });
 
   it('D32: Edit profile, My CV, Settings and Sign out are grouped rows once the profile exists', async () => {
@@ -278,6 +264,19 @@ describe('Profile tab', () => {
 
 const DOCTOR =
   'Clinical Practitioners & Super Specialists (MBBS/ MD Physician/ MD/MS / DM / MCh / DNB-SS etc)';
+const completeProfile = {
+  ...applicantMe.profile,
+  grade: 'Consultant',
+  registrationNumber: 'WB/1',
+  licenseStatus: 'Active',
+  summary: 'Physician.',
+  experience: [{ role: 'Consultant', hospital: 'AMRI', start: '2018-01' }],
+  qualifications: [{ degree: 'MBBS', institution: 'CMC', year: '2012' }],
+  procedures: [{ name: 'PCI', count: 2 }],
+  certifications: [{ name: 'ACLS' }],
+  publications: ['A note'],
+  documentChecklist: ['Degree'],
+};
 const richMe = {
   ...applicantMe,
   supportingDocuments: [
@@ -350,7 +349,8 @@ describe('Profile tab: website profile content', () => {
     expect(sections.getByTestId('profile.section.about')).toHaveTextContent(/six years of tertiary-care/);
     const job = sections.getByTestId('profile.section.experience.0');
     expect(job).toHaveTextContent(/Consultant/);
-    expect(job).toHaveTextContent(/2020-01-01 — Present/);
+    // Client review D35 (s51/s70): the same period format as the CV.
+    expect(job).toHaveTextContent(/Jan 2020 – Present/);
     expect(job).toHaveTextContent(/AMRI · Kolkata/);
     expect(sections.getByTestId('profile.section.education.0')).toHaveTextContent(/MBBS.*CMC Vellore.*2012/);
     expect(sections.getByTestId('profile.section.procedures.0')).toHaveTextContent(/Central line.*1200/);
@@ -392,7 +392,7 @@ describe('Profile tab: website profile content', () => {
     }
     // Only the preferred locations are set: Availability shows them and no empty rows.
     const availability = screen.getByTestId('profile.section.availability');
-    expect(availability).toHaveTextContent(/^AvailabilityEditPreferred LocationsKolkataBengaluru$/);
+    expect(availability).toHaveTextContent(/^AvailabilityPreferred LocationsKolkataBengaluru$/);
     expect(screen.getByTestId('profile.section.clinicalSkills')).toBeOnTheScreen();
     expect(screen.getByTestId('profile.section.languages')).toBeOnTheScreen();
   });
@@ -433,17 +433,17 @@ describe('Profile tab: website profile content', () => {
   it('M2: the stats strip shows Experience, Procedures, Certifications, Expected CTC and Current CTC', async () => {
     installJobsBackend({ me: richMe });
     await openProfile();
-    expect(await screen.findByTestId('profile.stat.experience')).toHaveTextContent(/Experience.*6 yrs/);
-    expect(screen.getByTestId('profile.stat.procedures')).toHaveTextContent(/Procedures.*1,240/);
-    expect(screen.getByTestId('profile.stat.certifications')).toHaveTextContent(/Certifications.*1/);
-    expect(screen.getByTestId('profile.stat.expectedCtc')).toHaveTextContent(/Expected CTC.*₹20–30 LPA/);
-    expect(screen.getByTestId('profile.stat.currentCtc')).toHaveTextContent(/Current CTC.*₹15 LPA/);
+    expect(await screen.findByTestId('profile.stat.experience')).toHaveTextContent(/6 yrs.*Experience/);
+    expect(screen.getByTestId('profile.stat.procedures')).toHaveTextContent(/1,240.*Procedures/);
+    expect(screen.getByTestId('profile.stat.certifications')).toHaveTextContent(/1.*Certifications/);
+    expect(screen.getByTestId('profile.stat.expectedCtc')).toHaveTextContent(/₹20–30 LPA.*Expected CTC/);
+    expect(screen.getByTestId('profile.stat.currentCtc')).toHaveTextContent(/₹15 LPA.*Current CTC/);
   });
 
   it('M2: a salary that is not set shows a dash', async () => {
     installJobsBackend({ me: applicantMe });
     await openProfile();
-    expect(await screen.findByTestId('profile.stat.expectedCtc')).toHaveTextContent(/Expected CTC.*—/);
+    expect(await screen.findByTestId('profile.stat.expectedCtc')).toHaveTextContent(/—.*Expected CTC/);
   });
 });
 
@@ -475,6 +475,16 @@ describe('Settings', () => {
     );
     for (const id of ['settings.aboutPdf', 'settings.conduct']) {
       expect(screen.getByTestId(`${id}.icon`)).toHaveProp('tintColor', colors.brand);
+    }
+  });
+
+  // Client review D35 (s60): legal rows end in a chevron (no web-style "open in new window" icon).
+  it('legal rows end in the list chevron, not an external-link icon', async () => {
+    installJobsBackend({ me: applicantMe });
+    await startSignedIn('/settings', 'settings.screen');
+    for (const id of ['settings.aboutPdf', 'settings.conduct', 'settings.privacy', 'settings.terms']) {
+      expect(screen.queryByTestId(`${id}.external`)).toBeNull();
+      expect(screen.getByTestId(`${id}.chevron`)).toBeOnTheScreen();
     }
   });
 
@@ -611,10 +621,13 @@ describe('Profile photo', () => {
     expect(await screen.findByText('Profile picture updated successfully!')).toBeOnTheScreen();
   });
 
-  it('shows the website hint for the picture rules', async () => {
+  // Client review D35 (s50): the picture rules sit in the photo menu, not on the cover.
+  it('shows the website hint for the picture rules in the photo menu, not on the cover', async () => {
     setup();
     await openProfile();
-    expect(await screen.findByTestId('profile.photo.hint')).toHaveTextContent(
+    expect(screen.queryByTestId('profile.photo.hint')).toBeNull();
+    await openSheet();
+    expect(screen.getByTestId('profile.photo.menu.footnote')).toHaveTextContent(
       'Max file size: 5MB • JPG, PNG, or WEBP',
     );
   });
@@ -671,13 +684,15 @@ describe('website-compact profile', () => {
 
   // Redesign 2026-12-19 (client: "old style"): the stats become a sideways strip of fixed tiles with icons; this
   // replaces the round 2/3 two-column grid and its one-per-row large-font rule (a fixed tile never squeezes a label).
-  it('the stats are a horizontal strip of fixed-width tiles with an icon each', async () => {
+  // Client review D35 (s50): three whole tiles fit the width (360: (360 - 32 - 2 × 8) / 3 = 104), so the third is
+  // never cut mid-word; the rest scroll in.
+  it('the stats are a horizontal strip; three compact tiles fit the width exactly', async () => {
     atWindow(360, 1);
     installJobsBackend({ me: richMe });
     await openProfile();
     const stats = screen.getByTestId('profile.stats');
     expect(stats.props.horizontal).toBe(true);
-    expect(flat(screen.getByTestId('profile.stat.experience').props.style).width).toBe(132);
+    expect(flat(screen.getByTestId('profile.stat.experience').props.style).width).toBe(104);
     expect(screen.getByTestId('profile.stat.experience.icon')).toBeOnTheScreen();
   });
 
@@ -685,16 +700,17 @@ describe('website-compact profile', () => {
     installJobsBackend({ me: applicantMe });
     await openProfile();
     const list = screen.getByTestId('profile.checklist');
-    expect(flat(within(list).getByText('Contact details').props.style)).toMatchObject({
+    expect(flat(within(list).getByText('Registration').props.style)).toMatchObject({
       fontSize: fontSizes.sm.fontSize,
     });
-    expect(within(list).getByTestId('profile.checklist.0.icon')).toHaveProp('size', 14);
-    expect(flat(within(list).getByTestId('profile.checklist.0').props.style).minHeight).toBeLessThanOrEqual(
-      32,
-    );
+    expect(within(list).getByTestId('profile.checklist.registration.icon')).toHaveProp('size', 14);
+    expect(
+      flat(within(list).getByTestId('profile.checklist.registration').props.style).minHeight,
+    ).toBeLessThanOrEqual(32);
   });
 
-  it('section titles sit inside the card header at 13 pt with an 11-pt Edit (website .ph-card-hd)', async () => {
+  // Client review D35 (s51-s54): lighter cards, no tinted header band, a pencil instead of the word "Edit".
+  it('section titles are a light header: 13-pt title and a pencil Edit button, no band', async () => {
     installJobsBackend({ me: richMe });
     await openProfile();
     const card = screen.getByTestId('profile.section.about.card');
@@ -702,21 +718,46 @@ describe('website-compact profile', () => {
     expect(flat(within(header).getByText('About').props.style)).toMatchObject({
       fontSize: fontSizes.md.fontSize,
     });
-    expect(flat(within(header).getByText('Edit').props.style)).toMatchObject({
-      fontSize: fontSizes.xs.fontSize,
-    });
-    await fireEvent.press(within(header).getByTestId('profile.section.about.edit'));
+    expect(flat(header.props.style).backgroundColor).toBeUndefined();
+    expect(within(header).queryByText('Edit')).toBeNull();
+    const edit = within(header).getByTestId('profile.section.about.edit');
+    expect(edit).toHaveProp('accessibilityLabel', 'Edit About');
+    expect(within(header).getByTestId('profile.section.about.edit.icon')).toHaveProp('name', 'pencil');
+    await fireEvent.press(edit);
     expect(await screen.findByTestId('builder.screen')).toBeOnTheScreen();
   });
 
-  // Round 2 review: the website card header has a 30-px tinted icon tile before the title.
-  it('each card header starts with a small tinted icon tile (website .ph-card-hd-icon)', async () => {
+  it('each card header starts with a small plain icon, not a tinted tile', async () => {
     installJobsBackend({ me: richMe });
     await openProfile();
     for (const key of ['about', 'experience']) {
       const tile = screen.getByTestId(`profile.section.${key}.icon`);
-      expect(flat(tile.props.style)).toMatchObject({ width: 30, height: 30, backgroundColor: colors.brandSoft });
+      expect(flat(tile.props.style).backgroundColor).toBeUndefined();
     }
+  });
+
+  // Client review D35 (s53/s54): the availability pairs sit in a two-column grid; every chip has one style.
+  it('availability is a two-column grid and all chips share one style', async () => {
+    installJobsBackend({ me: richMe });
+    await openProfile();
+    expect(flat(screen.getByTestId('profile.section.availability.grid').props.style)).toMatchObject({
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+    });
+    expect(flat(screen.getByTestId('profile.section.availability.field.0').props.style)).toMatchObject({
+      width: '50%',
+    });
+    const clinical = flat(screen.getByTestId('profile.section.clinicalSkills.0').props.style);
+    const technical = flat(screen.getByTestId('profile.section.technicalSkills.0').props.style);
+    const location = flat(screen.getByTestId('profile.section.availability.location.0').props.style);
+    expect(clinical.backgroundColor).toBe(technical.backgroundColor);
+    expect(location.backgroundColor).toBe(technical.backgroundColor);
+  });
+
+  it('the Profile & CV links group is named for what it holds', async () => {
+    installJobsBackend({ me: richMe });
+    await openProfile();
+    expect(screen.getByTestId('profile.group.profile.header')).toHaveTextContent('Profile & CV');
   });
 
   it('stat labels are never cut: no line limit, the tile grows in height instead', async () => {
@@ -734,31 +775,26 @@ describe('website-compact profile', () => {
     expect(screen.getByTestId('profile.stat.expectedCtc.value')).toHaveTextContent('₹20–30 LPA');
   });
 
-  it('the photo hint has no fixed line height, so large text keeps its lines together', async () => {
-    installJobsBackend({ me: richMe });
-    await openProfile();
-    expect(flat(screen.getByTestId('profile.photo.hint').props.style).lineHeight).toBeUndefined();
-  });
-
   // Round 3 review (x08): at 320 dp and font 2.0 "CERTIFICATIONS" broke mid-word; the label drops the tracking and
   // the tile widens so the word fits.
   it('at a large font the stat labels drop the tracking and the tiles widen, so no word breaks', async () => {
     atWindow(320, 2);
     installJobsBackend({ me: richMe });
     await openProfile();
-    expect(flat(screen.getByTestId('profile.stat.certifications').props.style).width).toBeGreaterThan(132);
-    expect(flat(screen.getByTestId('profile.stat.certifications.label').props.style).letterSpacing).toBe(0);
+    // Two tiles across: (320 - 32 - 8) / 2 = 140.
+    expect(flat(screen.getByTestId('profile.stat.certifications').props.style).width).toBe(140);
+    expect(screen.getByTestId('profile.stat.certifications.label').props.numberOfLines).toBeUndefined();
   });
 
   it('the strength card has a segmented bar, one segment per checklist item, done ones in brand blue', async () => {
     installJobsBackend({ me: applicantMe });
     await openProfile();
     const bar = screen.getByTestId('profile.strength.bar');
-    for (let i = 0; i < 8; i++) expect(within(bar).getByTestId(`profile.strength.bar.${i}`)).toBeOnTheScreen();
-    expect(within(bar).queryByTestId('profile.strength.bar.8')).toBeNull();
-    // Item 0 (Contact details) is done, item 2 (Registration) is not.
+    for (let i = 0; i < 13; i++) expect(within(bar).getByTestId(`profile.strength.bar.${i}`)).toBeOnTheScreen();
+    expect(within(bar).queryByTestId('profile.strength.bar.13')).toBeNull();
+    // Item 0 (Contact details) is done, item 3 (Registration) is not.
     expect(screen.getByTestId('profile.strength.bar.0.fill')).toBeOnTheScreen();
-    expect(screen.queryByTestId('profile.strength.bar.2.fill')).toBeNull();
+    expect(screen.queryByTestId('profile.strength.bar.3.fill')).toBeNull();
   });
 
   // Round 3 review (x07): headline, city and e-mail were cut with "…" at large text; the website wraps them.
@@ -791,7 +827,8 @@ describe('website-compact profile', () => {
 
   // Redesign 2026-12-19: experience and education read as a timeline (a line on the left with a dot per entry); the
   // hospital name and year stay in the profile blue (round 3).
-  it('experience and education are a timeline: a line, a dot per entry, blue hospital / year', async () => {
+  // Client review D35 (s52): blue is for actions only; the hospital and the year are grey meta.
+  it('experience and education are a timeline: a line, a dot per entry, grey hospital / year', async () => {
     installJobsBackend({ me: richMe });
     await openProfile();
     expect(screen.getByTestId('profile.section.experience.timeline')).toBeOnTheScreen();
@@ -800,11 +837,11 @@ describe('website-compact profile', () => {
       backgroundColor: colors.brand,
     });
     expect(flat(screen.getByTestId('profile.section.experience.0.hospital').props.style)).toMatchObject({
-      color: colors.profileAccent,
+      color: colors.mutedForeground,
     });
     expect(screen.getByTestId('profile.section.education.0.dot')).toBeOnTheScreen();
     expect(flat(screen.getByTestId('profile.section.education.0.year').props.style)).toMatchObject({
-      color: colors.profileAccent,
+      color: colors.mutedForeground,
     });
   });
 });

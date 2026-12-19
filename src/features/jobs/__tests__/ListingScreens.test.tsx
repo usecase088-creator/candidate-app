@@ -99,7 +99,7 @@ describe('Government jobs', () => {
     expect(
       await screen.findByText('Latest notifications — AIIMS, UPSC, State PSC, and more.'),
     ).toBeOnTheScreen();
-    // D32: the native stack header carries "Government jobs & exams"; the dark in-content hero and its title are gone.
+    // D32: the native stack header carries "Government jobs"; the dark in-content hero and its title are gone.
     expect(screen.queryByRole('header', { name: '🏛️ Government Jobs & Exams' })).toBeNull();
     await screen.findByTestId('gov.card.g1');
     const stats = within(screen.getByTestId('gov.stats'));
@@ -393,7 +393,7 @@ describe('International jobs', () => {
     expect(
       await screen.findByText('Verified international listings — salary disclosed, visa status included.'),
     ).toBeOnTheScreen();
-    // D32: the native stack header carries "International healthcare jobs"; the dark in-content hero and its title are gone.
+    // D32: the native stack header carries "International jobs"; the dark in-content hero and its title are gone.
     expect(screen.queryByRole('header', { name: '🌍 International Healthcare Jobs' })).toBeNull();
     await screen.findByTestId('intl.card.i1');
     const stats = within(screen.getByTestId('intl.stats'));

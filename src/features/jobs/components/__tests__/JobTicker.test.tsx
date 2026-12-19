@@ -38,9 +38,10 @@ describe('JobTicker', () => {
   it('shows one glass chip per job with the role and the hospital', async () => {
     await show();
     const chip = await screen.findByTestId('home.hero.ticker.a');
-    expect(chip).toHaveTextContent('Cardiologist · Apollo');
+    // Title and hospital are sibling texts (spaced by the chip's gap), so the joined text has no space before the dot.
+    expect(chip).toHaveTextContent(/^Cardiologist\s*· Apollo$/);
     expect(chip.props.accessibilityLabel).toBe('Cardiologist at Apollo, Chennai');
-    expect(screen.getByTestId('home.hero.ticker.b')).toHaveTextContent('Staff Nurse · Seed City Hospital');
+    expect(screen.getByTestId('home.hero.ticker.b')).toHaveTextContent(/^Staff Nurse\s*· Seed City Hospital$/);
     expect(flat(chip.props.style)).toMatchObject({ backgroundColor: hero.chipFill, borderColor: hero.chipBorder });
   });
 
@@ -56,6 +57,29 @@ describe('JobTicker', () => {
     expect(screen.getAllByTestId('home.hero.ticker.a')).toHaveLength(1);
     const copy = screen.getByTestId('home.hero.ticker.loop', { includeHiddenElements: true });
     expect(copy.props.importantForAccessibility).toBe('no-hide-descendants');
+  });
+
+  // Found on the phone (2026-12-19): the semibold title was a nested <Text> span. Android measured the chip with the
+  // regular font, so the bold text ran past the chip and under the next one. Title and hospital are sibling texts now,
+  // each measured with its own font.
+  it('draws the title and the hospital as separate texts, so Android sizes the chip to the bold title', async () => {
+    await show({ items: [{ id: 'long', title: 'Consultant Cardiologist', hospital: 'Seed City Multispeciality Hospital' }] });
+    const title = screen.getByText('Consultant Cardiologist');
+    const rest = screen.getByText('· Seed City Multispeciality Hospital');
+    expect(screen.getByTestId('home.hero.ticker.long')).toContainElement(title);
+    expect(title).not.toContainElement(rest);
+  });
+
+  it('chips show the full role and hospital (no clipping) and the row fades out at both edges', async () => {
+    await show({ items: [{ id: 'long', title: 'Consultant Interventional Cardiologist', hospital: 'Seed Valley Multispeciality Hospital' }] });
+    const chip = await screen.findByTestId('home.hero.ticker.long');
+    expect(flat(chip.props.style).maxWidth).toBeUndefined();
+    const text = screen.getByText(/Seed Valley Multispeciality Hospital/);
+    expect(text.props.numberOfLines).toBeUndefined();
+    const fade = screen.getByTestId('home.hero.ticker.fade', { includeHiddenElements: true });
+    // Native colours arrive processed: 0 is fully transparent.
+    expect(fade.props.colors[0]).toBe(0);
+    expect(fade.props.colors[fade.props.colors.length - 1]).toBe(0);
   });
 
   it('shows placeholder chips while the jobs load', async () => {

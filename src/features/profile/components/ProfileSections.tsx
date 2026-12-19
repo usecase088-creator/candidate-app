@@ -16,15 +16,19 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { Separator } from '@/components/ui/Separator';
 import { AppText } from '@/components/ui/Text';
 import { useOpenLink } from '@/features/jobs/components/listings/useOpenLink';
+import { formatPeriod } from '@/features/cv/cvModel';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
 import { useCountUp } from '../hooks/useCountUp';
 import type { ProfileStat, ProfileView, SectionKey } from '../logic/profileView';
 
-/** The 11-pt "Edit" reaches a 44-pt target through its slop. */
-const EDIT_SLOP = { top: 14, bottom: 14, left: 12, right: 12 };
+/** The 32-pt pencil button reaches a 48-pt target through its slop. */
+const EDIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
+const EDIT_SIZE = 32;
+const PENCIL = { ios: 'pencil', android: 'edit', web: 'edit' } as const;
 const DOC = { ios: 'doc.text', android: 'description', web: 'description' } as const;
-const icon = <I extends string, A extends string>(ios: I, android: A) => ({ ios, android, web: android }) as const;
+const icon = <I extends string, A extends string>(ios: I, android: A) =>
+  ({ ios, android, web: android }) as const;
 /** Website card-header icons (routes/profile.tsx Card icon=…), one per section. */
 const SECTION_ICON = {
   about: icon('person', 'person'),
@@ -40,12 +44,11 @@ const SECTION_ICON = {
   technicalSkills: icon('wrench', 'build'),
   languages: icon('character.bubble', 'translate'),
 } satisfies Record<SectionKey, unknown>;
-/** Website .ph-card-hd-icon: a 30-px tinted square with a 13-px icon. */
-const HEADER_TILE = 30;
-/** Above this font scale the stat labels drop their tracking and the tiles widen. */
+/** Above this font scale two stat tiles fit across instead of three. */
 const LARGE_FONT = 1.3;
-/** Profile redesign: fixed stat tiles in a sideways strip. */
-const STAT_WIDTH = 132;
+const STAT_GAP = spacing['2'];
+/** The strip's side padding. */
+const STAT_EDGE = spacing['4'];
 const STAT_ICON = {
   experience: icon('briefcase', 'work'),
   procedures: icon('stethoscope', 'stethoscope'),
@@ -71,19 +74,20 @@ const SECTION_ORDER: SectionKey[] = [
   'languages',
 ];
 const STAGGER_MS = 45;
+const CHIP_TONE: PillTone = 'neutral';
 const LINE_MS = 600;
 /** Separator inset on document rows: padding 16 + icon 24 + gap 12. */
 const DOC_INSET = spacing['4'] + 24 + spacing['3'];
 
 /**
- * Profile redesign (2026-12-19): the stats (Experience, Procedures, Certifications, Expected CTC, Current CTC) as a
- * sideways strip of fixed tiles, each with a tinted icon; numbers count up once on mount. Replaces the round 2/3
- * two-column grid. At a large font the tiles widen and the labels drop the tracking, so no word breaks mid-word.
+ * The stats (Experience, Procedures, Certifications, Expected CTC, Current CTC) as a sideways strip of compact tiles:
+ * the icon beside the number, a short sentence-case label under it; numbers count up once on mount. Client review D35
+ * (s50, "CERTIFI…" cut at the edge): exactly three whole tiles fit the width (two at a large font), the rest scroll in.
  */
 export function ProfileStats({ stats }: { stats: ProfileStat[] }) {
-  const { fontScale } = useWindowDimensions();
-  const large = fontScale > LARGE_FONT;
-  const width = large ? Math.round(STAT_WIDTH * Math.min(fontScale, 1.6)) : STAT_WIDTH;
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const across = fontScale > LARGE_FONT ? 2 : 3;
+  const width = Math.floor((windowWidth - STAT_EDGE * 2 - STAT_GAP * (across - 1)) / across);
   return (
     <ScrollView
       testID="profile.stats"
@@ -99,18 +103,18 @@ export function ProfileStats({ stats }: { stats: ProfileStat[] }) {
           accessibilityLabel={`${s.label}: ${s.value}`}
           style={[styles.stat, { width }]}
         >
-          <View testID={`profile.stat.${s.key}.icon`} style={styles.statIcon}>
-            <Icon name={statIcon(s.key)} size={14} tintColor={colors.brand} />
+          <View style={styles.statTop}>
+            <Icon
+              testID={`profile.stat.${s.key}.icon`}
+              name={statIcon(s.key)}
+              size={14}
+              tintColor={colors.brand}
+            />
+            <StatValue testID={`profile.stat.${s.key}.value`} value={s.value} />
           </View>
-          <AppText
-            testID={`profile.stat.${s.key}.label`}
-            variant="caption"
-            color="mutedForeground"
-            style={[styles.eyebrow, large && styles.eyebrowPlain]}
-          >
+          <AppText testID={`profile.stat.${s.key}.label`} variant="caption" color="mutedForeground">
             {s.label}
           </AppText>
-          <StatValue testID={`profile.stat.${s.key}.value`} value={s.value} />
         </View>
       ))}
     </ScrollView>
@@ -120,7 +124,7 @@ export function ProfileStats({ stats }: { stats: ProfileStat[] }) {
 function StatValue({ testID, value }: { testID: string; value: string }) {
   const text = useCountUp(value);
   return (
-    <AppText testID={testID} variant="heading" tabular>
+    <AppText testID={testID} variant="rowTitle" weight="bold" tabular style={styles.statValue}>
       {text}
     </AppText>
   );
@@ -163,10 +167,10 @@ export function ProfileSections({ view, onEdit }: Props) {
       entering={FadeInDown.duration(260).delay(Math.min(SECTION_ORDER.indexOf(key), 8) * STAGGER_MS)}
     >
       <View testID={`${id(key)}.card`} style={styles.card}>
-        {/* Website .ph-card-hd: 13/600 title and a small 11-pt Edit inside the card, on a tinted strip. */}
+        {/* Client review D35 (s51-s54): a light header (small icon, 13/600 title, pencil), no tinted band. */}
         <View testID={`${id(key)}.header`} style={styles.cardHeader}>
-          <View testID={`${id(key)}.icon`} style={styles.headerIcon} accessible={false}>
-            <Icon name={SECTION_ICON[key]} size={14} tintColor={colors.brand} />
+          <View testID={`${id(key)}.icon`} accessible={false}>
+            <Icon name={SECTION_ICON[key]} size={16} tintColor={colors.mutedForeground} />
           </View>
           <AppText variant="label" weight="semibold" accessibilityRole="header" style={styles.flex}>
             {title}
@@ -175,13 +179,12 @@ export function ProfileSections({ view, onEdit }: Props) {
             testID={`${id(key)}.edit`}
             accessibilityRole="button"
             accessibilityLabel={`Edit ${title}`}
-            pressScale={1}
+            pressScale={0.9}
             hitSlop={EDIT_SLOP}
             onPress={() => onEdit(key)}
+            style={styles.edit}
           >
-            <AppText variant="caption" color="brand">
-              Edit
-            </AppText>
+            <Icon testID={`${id(key)}.edit.icon`} name={PENCIL} size={16} tintColor={colors.brand} />
           </PressableScale>
         </View>
         {body}
@@ -197,7 +200,8 @@ export function ProfileSections({ view, onEdit }: Props) {
         </View>
       </Fragment>
     ));
-  const chips = (key: SectionKey, values: string[], tone: PillTone) => (
+  // Client review D35 (s54): one chip style everywhere.
+  const chips = (key: SectionKey, values: string[], tone: PillTone = CHIP_TONE) => (
     <View style={styles.chips}>
       {values.map((v, i) => (
         <Pill key={`${i}.${v}`} testID={`${id(key)}.${i}`} label={v} tone={tone} />
@@ -228,13 +232,13 @@ export function ProfileSections({ view, onEdit }: Props) {
                       {e.role}
                     </AppText>
                     <AppText variant="caption" weight="regular" color="mutedForeground" tabular>
-                      {`${e.start} — ${e.current ? 'Present' : e.end}`}
+                      {formatPeriod(e.start, e.end, e.current)}
                     </AppText>
                     <AppText
                       testID={`${id('experience')}.${i}.hospital`}
                       variant="secondary"
                       weight="medium"
-                      color="profileAccent"
+                      color="mutedForeground"
                       numberOfLines={2}
                     >
                       {`${e.hospital}${e.city ? ` · ${e.city}` : ''}`}
@@ -269,7 +273,7 @@ export function ProfileSections({ view, onEdit }: Props) {
                       testID={`${id('education')}.${i}.year`}
                       variant="secondary"
                       weight="medium"
-                      color="profileAccent"
+                      color="mutedForeground"
                       tabular
                     >
                       {q.year}
@@ -366,9 +370,15 @@ export function ProfileSections({ view, onEdit }: Props) {
             'availability',
             'Availability',
             <View style={styles.pad}>
-              {availabilityRows.map(([label, value]) => (
-                <Field key={label} label={label} value={value} />
-              ))}
+              {availabilityRows.length > 0 ? (
+                <View testID={`${id('availability')}.grid`} style={styles.grid}>
+                  {availabilityRows.map(([label, value], i) => (
+                    <View key={label} testID={`${id('availability')}.field.${i}`} style={styles.gridCell}>
+                      <Field label={label} value={value} />
+                    </View>
+                  ))}
+                </View>
+              ) : null}
               {d.preferredLocations.length > 0 ? (
                 <View style={styles.field}>
                   <AppText variant="caption" color="mutedForeground">
@@ -380,7 +390,7 @@ export function ProfileSections({ view, onEdit }: Props) {
                         key={`${i}.${v}`}
                         testID={`${id('availability')}.location.${i}`}
                         label={v}
-                        tone="brand"
+                        tone={CHIP_TONE}
                       />
                     ))}
                   </View>
@@ -390,18 +400,12 @@ export function ProfileSections({ view, onEdit }: Props) {
           )
         : null}
       {d.clinicalSkills.length > 0
-        ? section('clinicalSkills', 'Clinical skills', chips('clinicalSkills', d.clinicalSkills, 'brand'))
+        ? section('clinicalSkills', 'Clinical skills', chips('clinicalSkills', d.clinicalSkills))
         : null}
       {d.technicalSkills.length > 0
-        ? section(
-            'technicalSkills',
-            'Technical skills',
-            chips('technicalSkills', d.technicalSkills, 'neutral'),
-          )
+        ? section('technicalSkills', 'Technical skills', chips('technicalSkills', d.technicalSkills))
         : null}
-      {d.languages.length > 0
-        ? section('languages', 'Languages', chips('languages', d.languages, 'neutral'))
-        : null}
+      {d.languages.length > 0 ? section('languages', 'Languages', chips('languages', d.languages)) : null}
     </View>
   );
 }
@@ -419,30 +423,20 @@ function Field({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  stats: { gap: spacing['2'] + spacing['0.5'], paddingHorizontal: spacing['4'], paddingVertical: spacing['1'] },
+  stats: { gap: STAT_GAP, paddingHorizontal: STAT_EDGE, paddingVertical: spacing['1'] },
   // D33: the website card everywhere (white, radius 16, faint edge, card shadow). Height follows the text.
   stat: {
-    gap: spacing['1'],
-    minHeight: 72,
-    padding: spacing['3'],
+    gap: spacing['0.5'],
+    paddingHorizontal: spacing['2'] + spacing['0.5'],
+    paddingVertical: spacing['2'] + spacing['0.5'],
     borderRadius: radius.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.cardEdge,
     backgroundColor: colors.surface,
     boxShadow: shadows.card,
   },
-  statIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.sm,
-    backgroundColor: colors.brandSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing['1'],
-  },
-  // Website stat labels: small uppercase eyebrow, tracked ~0.06em.
-  eyebrow: { textTransform: 'uppercase', letterSpacing: 0.6 },
-  eyebrowPlain: { letterSpacing: 0 },
+  statTop: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] + spacing['0.5'] },
+  statValue: { flexShrink: 1 },
   timeline: { paddingVertical: spacing['1'] },
   // The line runs through the dots' centres (row padding 12 + dot 10 / 2 - line 2 / 2 = 16).
   tlLine: {
@@ -471,25 +465,18 @@ const styles = StyleSheet.create({
     boxShadow: `0 0 0 3px ${colors.brandSoft}`,
   },
   tlText: { flex: 1, gap: spacing['0.5'] },
-  section: { marginTop: spacing['3'] },
+  section: { marginTop: spacing['2'] + spacing['0.5'] },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing['2'] + spacing['0.5'],
-    paddingHorizontal: spacing['3'],
-    paddingVertical: spacing['2'] + spacing['0.5'],
-    backgroundColor: colors.surface2,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.cardEdge,
+    gap: spacing['2'],
+    paddingLeft: spacing['3'],
+    paddingRight: spacing['1'],
+    paddingTop: spacing['1'],
   },
-  headerIcon: {
-    width: HEADER_TILE,
-    height: HEADER_TILE,
-    borderRadius: radius.sm,
-    backgroundColor: colors.brandSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  edit: { width: EDIT_SIZE, height: EDIT_SIZE, alignItems: 'center', justifyContent: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing['3'] },
+  gridCell: { width: '50%', paddingRight: spacing['2'] },
   card: {
     marginHorizontal: spacing['4'],
     backgroundColor: colors.surface,
@@ -499,10 +486,26 @@ const styles = StyleSheet.create({
     boxShadow: shadows.card,
     overflow: 'hidden',
   },
-  pad: { padding: spacing['3'], gap: spacing['3'] },
-  entry: { gap: spacing['0.5'], paddingHorizontal: spacing['3'], paddingVertical: spacing['2'] + spacing['0.5'] },
+  pad: {
+    paddingHorizontal: spacing['3'],
+    paddingBottom: spacing['3'],
+    paddingTop: spacing['1'],
+    gap: spacing['3'],
+  },
+  entry: {
+    gap: spacing['0.5'],
+    paddingHorizontal: spacing['3'],
+    paddingVertical: spacing['2'] + spacing['0.5'],
+  },
   pair: { flexDirection: 'row', alignItems: 'center', gap: spacing['3'] },
   field: { gap: spacing['0.5'] },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'], padding: spacing['3'] },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing['2'],
+    paddingHorizontal: spacing['3'],
+    paddingBottom: spacing['3'],
+    paddingTop: spacing['1'],
+  },
   chipsInline: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'], paddingTop: spacing['1'] },
 });

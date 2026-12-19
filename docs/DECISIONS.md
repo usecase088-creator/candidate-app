@@ -319,3 +319,42 @@ Decided: (1) type ramp = the website's measured phone sizes (body 14, meta 12, p
 ## D34 — Client-review round: hospital logo tile and status colours like the website (2026-12-12, Raj approved)
 
 A client-style review of the real app on the phone listed the remaining differences from the website. Raj (2026-12-12): "match the website, building icon and purple/green". (1) A hospital without a logo shows the website's building icon on brand-soft, replacing D32's coloured initials tiles. (2) Application status colours follow the website (`candidates/src/lib/applicationStatus.ts`): interview purple (indigo), offer green (emerald), applied muted. This replaces D32's "colour by need" (amber/blue/green/red).
+
+## D35 — Client round: in-app PDF, calendar, CV, hero, profile, 10 interactions, own notification tone (2026-12-19/20)
+
+The client asked for 7 changes and 10 interactions after preview `e7bfb610`: notification sound, offer letters inside the app, a
+smaller footer, header typography, a recruiter-ready CV, a premium loader instead of the reload button, and toggle squash, hold to
+confirm, magnetic button, tab pill glide, skeleton handoff, button to progress, origin-aware menu, search expand, velocity tilt and a
+liquid heart. From his call: the calendar overflowed, a new Home hero, a new Profile, and the app name "ApronHanger". Raj
+(2026-12-19): build all of it in the app, any library allowed, keep the radiant theme, not a paid change request; test on the phone
+first. Three client-style review rounds on the phone followed; fixes are in the same round.
+
+Decided:
+1. **PDFs open in the app** (`react-native-pdf` + `react-native-blob-util`, new `pdf-viewer` route with share). Offer letters and
+   the CV's attached document use it.
+2. **Calendar:** own bottom-sheet calendar (`CalendarSheet`), replacing `@react-native-community/datetimepicker`.
+3. **Home hero:** animated aurora with a live job ticker and tilt parallax (`expo-sensors`); replaces the D33 three-photo slider.
+4. **Liquid heart replaces the website's bookmark** for saving jobs (client's request). On the job page: a square heart next to a
+   wide "Apply Now".
+5. **One header on pushed screens:** our `StackHeader` (same 52-pt row as the tab `TopBar`, title about 14 dp after the back arrow)
+   replaces the native stack header of D32. Reason: the native header was taller than the tab bar header and its title sat 37 dp
+   from the arrow; the client's review asked for consistent headers. Checked on the phone 2026-12-19.
+6. **Profile strength:** one number for Profile and the profile builder (`profileStrength()`, the website's completeness checks),
+   so a complete profile shows 100%. The builder no longer shows the website's separate "Application readiness" %; this
+   difference is in the client doc for his confirmation.
+7. **Own notification tone:** the client chose "Pluck" (2026-12-19), an original tone made for the app
+   (`assets/sounds/notification.wav`, bundled by the expo-notifications plugin). Android cannot change the sound of an existing
+   channel, so the tone has a new channel `alerts`; `default` stays for pushes that still name it. The backend change (sound
+   `notification.wav`, channelId `alerts`) is on `feat/push-sound` in `../job-hotfix`. **Order:** merge it into staging only after
+   the client has installed a build with the `alerts` channel; older builds lack it and would show pushes without the banner.
+   To change the tone later, replace the file under the same name: no backend change. The fingerprint runtime policy keeps
+   over-the-air updates off older builds.
+8. **"Posted" age comes from `postedOn`:** the backend saves `postedDays: 0` and never updates it, so every job read "Posted
+   today" and "Latest" did not sort. The website has the same bug (listed in `docs/client/website-issues.md`).
+9. Smaller items: footer about 190 pt (was about 430); Material-style switch, hold button, origin menu, search expand,
+   swipe-to-read with tilt on notifications; loader and skeleton handoff on lists; step names under the application progress
+   dots; "Join Meeting" as a button; plain consent checkboxes and live password rules on sign-up.
+
+Pending with the client (doc `ApronHanger-app-ideas`, sent 2026-12-20): 28 app-only changes that differ from the website, including
+moving the footer into Profile (reverses D33 item 5, which the client asked for), a "My jobs" tab, Profile as a hub, and a single
+Apply panel. Nothing from that list is built until he answers.

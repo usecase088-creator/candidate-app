@@ -5,7 +5,7 @@ candidate website, same backend and database. Built with Expo (React Native).
 Goal: live on Play Store and App Store, no crashes, passes store review first time.
 
 - Master plan: `docs/PLAN.md`
-- Current phase: **Launch prep (Phase 5): D33 + D34 client UI rounds done locally (2026-12-13, five client-style review rounds on the phone); pushed and on Android preview build `e7bfb610` (2026-12-13), client test pending. Store accounts and client approvals pending; staging runs the 6 backend PRs, production unchanged (`f185fe0`).** Read `docs/HANDOFF.md` top section, then `docs/design/UI-REDESIGN.md` and `docs/store/BLOCKERS.md`. <- update this line when the phase changes
+- Current phase: **Launch prep (Phase 5): D35 client round built locally and phone-tested (2026-12-20), not pushed; client is reviewing a doc of 28 app-only changes; next preview build after his answer. Store accounts and client approvals pending; staging runs the 6 backend PRs, production unchanged (`f185fe0`).** Read `docs/HANDOFF.md` top section, then `docs/design/UI-REDESIGN.md` and `docs/store/BLOCKERS.md`. <- update this line when the phase changes
 - Handoff / current state: `docs/HANDOFF.md` (read it first in a new session)
 - Decisions log: `docs/DECISIONS.md`
 - Machine setup: `docs/SETUP.md`

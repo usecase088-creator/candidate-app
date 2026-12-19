@@ -2,7 +2,7 @@
 import { useFonts } from 'expo-font';
 import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 
 import { fakePdf } from '@/test/fakePdf';
 import { installJobsBackend } from '@/test/msw/jobs';
@@ -40,8 +40,13 @@ function headerTitle(): unknown {
   walk(screen.toJSON());
   return titles.at(-1);
 }
+/** The share button in the drawn StackHeader (the hidden native header config carries a copy in Jest's tree). */
+const shareButton = () => within(screen.getByTestId('stack.header')).getByTestId('pdf.share');
 const open = (url = URL, title = 'Offer letter') =>
-  startSignedIn(`/pdf-viewer?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}`, 'pdf.screen');
+  startSignedIn(
+    `/pdf-viewer?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}`,
+    'pdf.screen',
+  );
 
 beforeEach(() => {
   resetAppState();
@@ -51,7 +56,9 @@ beforeEach(() => {
   jest.mocked(useFonts).mockReturnValue([true, null]);
   jest.mocked(Sharing.isAvailableAsync).mockResolvedValue(true);
   jest.mocked(Sharing.shareAsync).mockResolvedValue(undefined);
-  jest.mocked(File.downloadFileAsync).mockResolvedValue({ uri: 'file:///cache/letter.pdf', delete: jest.fn() } as never);
+  jest
+    .mocked(File.downloadFileAsync)
+    .mockResolvedValue({ uri: 'file:///cache/letter.pdf', delete: jest.fn() } as never);
 });
 
 describe('PDF viewer', () => {
@@ -86,8 +93,10 @@ describe('PDF viewer', () => {
   it('the share button downloads the PDF and hands it to the share sheet', async () => {
     await open();
     await screen.findByTestId('pdf.view');
-    await fireEvent.press(screen.getByTestId('pdf.share'));
-    await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///cache/letter.pdf', expect.anything()));
+    await fireEvent.press(shareButton());
+    await waitFor(() =>
+      expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///cache/letter.pdf', expect.anything()),
+    );
     expect(File.downloadFileAsync).toHaveBeenCalledWith(URL, expect.anything());
   });
 
@@ -95,7 +104,7 @@ describe('PDF viewer', () => {
     jest.mocked(File.downloadFileAsync).mockRejectedValueOnce(new Error('404'));
     await open();
     await screen.findByTestId('pdf.view');
-    await fireEvent.press(screen.getByTestId('pdf.share'));
+    await fireEvent.press(shareButton());
     expect(await screen.findByText('Could not download the document. Please try again.')).toBeOnTheScreen();
   });
 

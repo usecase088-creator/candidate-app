@@ -37,28 +37,40 @@ export async function pushPermission(): Promise<PushPermission> {
   }
 }
 
-/** The channel the backend sends to (channelId 'default', sound 'default'). */
-const CHANNEL_ID = 'default';
+/** Channel for pushes from a backend that still names channelId 'default': the phone's default sound. */
+const DEFAULT_CHANNEL_ID = 'default';
+/**
+ * D35: the app's own tone (assets/sounds/notification.wav, bundled by the expo-notifications plugin into res/raw).
+ * Android never changes the sound of a channel that exists, so the tone has its own channel; the backend sends
+ * channelId 'alerts' and sound 'notification.wav' (iOS plays the bundled file by that name). To change the tone, replace
+ * the file under the same name: the channel points at the file, so no backend change is needed.
+ */
+const ALERTS_CHANNEL_ID = 'alerts';
+const ALERT_SOUND = 'notification.wav';
 
 /**
  * R3 #8: Android plays a sound and shows a heads-up banner only on a HIGH channel with a sound. Created at app start
- * (PushListener), so pushes that arrive before push is switched on in the app have it too, and again before the
+ * (PushListener), so pushes that arrive before push is switched on in the app have them too, and again before the
  * permission prompt: Android 13+ shows no prompt while the app has no channel. Android never changes the importance or
- * sound of a channel that already exists: a phone that ran an older build keeps its quiet channel until the app is
- * reinstalled (or its data cleared). iOS has no channels. Never throws.
+ * sound of a channel that already exists. iOS has no channels. Never throws.
  */
 export async function setupPushChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
+  const common = {
+    importance: AndroidImportance.HIGH,
+    vibrationPattern: [0, 250, 250, 250],
+    lightColor: colors.brand,
+    lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
+    enableVibrate: true,
+  };
   try {
-    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-      name: 'ApronHanger',
-      importance: AndroidImportance.HIGH,
-      // No `sound` key: expo-notifications reads it as a res/raw file name ('default' is none, so the channel was
-      // silent). Without it the channel plays the phone's default notification sound.
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: colors.brand,
-      lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
-      enableVibrate: true,
+    // No `sound` key: expo-notifications reads it as a res/raw file name ('default' is none, so the channel was
+    // silent). Without it the channel plays the phone's default notification sound.
+    await Notifications.setNotificationChannelAsync(DEFAULT_CHANNEL_ID, { name: 'ApronHanger', ...common });
+    await Notifications.setNotificationChannelAsync(ALERTS_CHANNEL_ID, {
+      name: 'ApronHanger alerts',
+      ...common,
+      sound: ALERT_SOUND,
     });
   } catch {
     // Without the channel Android uses its fallback one: the app still works.

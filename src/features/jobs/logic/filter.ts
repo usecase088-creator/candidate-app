@@ -1,6 +1,7 @@
 // Search, filters and sort for the job lists. The website fetches all jobs and filters on the device
 // (../job/candidates/src/lib/jobSearch.ts, routes/index.tsx), so the app does the same: no paging, the server sends up to 50.
 import type { Job } from '@/api/schemas/jobs';
+import { latestFirst } from './format';
 
 export type SortKey = 'latest' | 'salary' | 'relevance';
 
@@ -67,7 +68,8 @@ export function applyFilters(jobs: readonly Job[], f: FilterState): Job[] {
 
   if (f.sort === 'salary') list.sort((a, b) => b.salaryMax - a.salaryMax);
   else if (f.sort === 'relevance') list.sort((a, b) => (b.matchPercent ?? 0) - (a.matchPercent ?? 0));
-  else list.sort((a, b) => a.postedDays - b.postedDays);
+  // Newest postedOn first: the backend's postedDays is always 0, so sorting by it did nothing.
+  else list.sort(latestFirst());
   return list;
 }
 

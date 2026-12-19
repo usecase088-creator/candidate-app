@@ -10,6 +10,7 @@ import { colors, radius, spacing } from '@/theme/tokens';
 
 import { formatIndianDate, formatIstDateTime } from '../logic/interview';
 import { lastUpdateText, statusTone, TIMELINE_STEPS, timelineStep, timelineView } from '../logic/status';
+import { DONE_FILL } from './ProgressSegments';
 
 const NODE = 16;
 const HALO = 3;
@@ -58,7 +59,7 @@ export function VerticalTimeline({ testID, application: a }: { testID: string; a
             style={[styles.row, !last && styles.rowStep]}
           >
             <View style={styles.spine}>
-              <Node testID={`${testID}.node.${i}`} state={state} status={a.status} />
+              <Node testID={`${testID}.node.${i}`} index={i} state={state} status={a.status} />
               {!last && (
                 <View
                   testID={`${testID}.rail.${i}`}
@@ -128,8 +129,19 @@ const CURRENT_FILL: Partial<Record<ReturnType<typeof statusTone>, { fill: string
   success: { fill: colors.emeraldSolid, halo: colors.emeraldSoft },
 };
 
-/** Done nodes are brand blue (one colour along the rail); the current one has a soft halo. */
-function Node({ testID, state, status }: { testID: string; state: NodeState; status: string }) {
+/** Done nodes match the list dots (brand, amber Documents, emerald Offer); the current one has a soft halo. */
+function Node({
+  testID,
+  index,
+  state,
+  status,
+}: {
+  testID: string;
+  index: number;
+  state: NodeState;
+  status: string;
+}) {
+  const doneFill = DONE_FILL[index];
   const tone = CURRENT_FILL[statusTone(status)];
   return (
     <View
@@ -137,6 +149,7 @@ function Node({ testID, state, status }: { testID: string; state: NodeState; sta
       style={[
         styles.node,
         state === 'done' && styles.nodeDone,
+        state === 'done' && doneFill ? { backgroundColor: doneFill } : null,
         state === 'current' && styles.nodeCurrent,
         state === 'current' && tone ? { backgroundColor: tone.fill, borderColor: tone.halo } : null,
         state === 'todo' && styles.nodeTodo,

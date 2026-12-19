@@ -115,13 +115,13 @@ export function stepBlocks(step: number, s: Draft): Block[] {
               kind: 'readonly',
               key: 'email',
               label: 'Email',
-              hint: 'This is your sign-in email. It cannot be changed here.',
             },
             {
               kind: 'readonly',
               key: 'phone',
               label: 'Phone',
-              hint: 'This is your sign-in number. It cannot be changed here.',
+              // Client review D35 (s80): one helper line for both locked fields, under the second.
+              hint: 'These are your sign-in details. They cannot be changed here.',
             },
             { kind: 'text', key: 'city', label: 'City' },
             {
@@ -343,7 +343,13 @@ export function stepBlocks(step: number, s: Draft): Block[] {
               label: nurse ? 'Patient care & ward skills' : 'Clinical skills',
               required: true,
               placeholder: 'Type a skill and press Add',
-              suggestions: doctor ? DOCTOR_SKILLS : nurse ? NURSE_SKILLS : dentist ? DENTIST_SKILLS : OTHER_SKILLS,
+              suggestions: doctor
+                ? DOCTOR_SKILLS
+                : nurse
+                  ? NURSE_SKILLS
+                  : dentist
+                    ? DENTIST_SKILLS
+                    : OTHER_SKILLS,
             },
           ],
         },

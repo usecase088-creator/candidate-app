@@ -2,7 +2,8 @@
 // Client review 2026-12-12: back to the website's five small numbered dots joined by thin lines (D32's 4-pt bar and
 // "Step n of 5" caption made the card tall and heavy). The stage name is spoken; the pill shows the status.
 // Closed applications show the website sentence in a tinted box instead of the dots.
-import { Fragment } from 'react';
+// Review D35 (s31): each dot has a tiny stage name under it (the website shows the names beside the dots on wide
+// screens); five equal columns, the joining lines run from dot to dot.
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/Text';
@@ -12,7 +13,9 @@ import { TIMELINE_STEPS, timelineView } from '../logic/status';
 
 const DOT = 20;
 /** Website Timeline (applications.tsx:329-337): a done "Documents" dot is amber-600, a done "Offer & Joining" emerald-600. */
-const DONE_FILL: Record<number, string> = { 3: colors.amberSolid, 4: colors.emeraldSolid };
+export const DONE_FILL: Record<number, string> = { 3: colors.amberSolid, 4: colors.emeraldSolid };
+/** Short stage names that fit five columns at 320 pt (spoken in full through the progress label). */
+const SHORT_NAMES = ['Applied', 'Reviewed', 'Interview', 'Docs', 'Offer'] as const;
 
 export function ProgressSegments({ testID, status }: { testID: string; status: string }) {
   const view = timelineView(status);
@@ -40,30 +43,53 @@ export function ProgressSegments({ testID, status }: { testID: string; status: s
       {TIMELINE_STEPS.map((step, i) => {
         const done = i <= view.current;
         const fill = DONE_FILL[i];
+        const last = i === TIMELINE_STEPS.length - 1;
         return (
-          <Fragment key={step}>
-            <View
-              testID={`${testID}.segment.${i}`}
-              style={[
-                styles.dot,
-                done ? styles.done : styles.todo,
-                done && fill ? { backgroundColor: fill, borderColor: fill } : null,
-              ]}
-            >
-              <AppText
-                variant="caption"
-                weight="semibold"
-                color={done ? 'brandForeground' : 'mutedForeground'}
-                maxFontSizeMultiplier={1}
-                style={styles.number}
+          <View key={step} testID={`${testID}.step.${i}`} style={styles.step}>
+            <View style={styles.track}>
+              <View
+                style={[
+                  styles.line,
+                  i === 0 ? styles.lineHidden : i <= view.current ? styles.lineDone : styles.lineTodo,
+                ]}
+              />
+              <View
+                testID={`${testID}.segment.${i}`}
+                style={[
+                  styles.dot,
+                  done ? styles.done : styles.todo,
+                  done && fill ? { backgroundColor: fill, borderColor: fill } : null,
+                ]}
               >
-                {String(i + 1)}
-              </AppText>
+                <AppText
+                  variant="caption"
+                  weight="semibold"
+                  color={done ? 'brandForeground' : 'mutedForeground'}
+                  maxFontSizeMultiplier={1}
+                  style={styles.number}
+                >
+                  {String(i + 1)}
+                </AppText>
+              </View>
+              <View
+                style={[
+                  styles.line,
+                  last ? styles.lineHidden : i < view.current ? styles.lineDone : styles.lineTodo,
+                ]}
+              />
             </View>
-            {i < TIMELINE_STEPS.length - 1 ? (
-              <View style={[styles.line, i < view.current ? styles.lineDone : styles.lineTodo]} />
-            ) : null}
-          </Fragment>
+            <AppText
+              variant="caption"
+              weight="medium"
+              color={done ? 'foreground' : 'mutedForeground'}
+              align="center"
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.2}
+              style={styles.name}
+            >
+              {SHORT_NAMES[i]}
+            </AppText>
+          </View>
         );
       })}
     </View>
@@ -71,7 +97,9 @@ export function ProgressSegments({ testID, status }: { testID: string; status: s
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
+  row: { flexDirection: 'row', alignItems: 'flex-start' },
+  step: { flex: 1, alignItems: 'center', gap: spacing['0.5'] },
+  track: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
   dot: {
     width: DOT,
     height: DOT,
@@ -84,7 +112,9 @@ const styles = StyleSheet.create({
   // Website "border bg-surface text-muted-foreground": the number (muted, 6:1) carries the state, not the edge.
   todo: { backgroundColor: colors.surface, borderColor: colors.border },
   number: { fontSize: 10, lineHeight: 12 },
-  line: { flex: 1, height: 2, borderRadius: radius.full },
+  line: { flex: 1, height: 2 },
+  lineHidden: { backgroundColor: 'transparent' },
+  name: { fontSize: 10, lineHeight: 13 },
   lineDone: { backgroundColor: colors.brand },
   lineTodo: { backgroundColor: colors.border },
   box: {

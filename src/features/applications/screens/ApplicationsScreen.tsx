@@ -45,8 +45,14 @@ export function ApplicationsScreen() {
     ? ` · fetched at ${formatFetchedTime(new Date(query.dataUpdatedAt))}`
     : '';
 
+  // Review D35 (#16, #17): the count and tabs sit above the list, so they stay put while it scrolls; while loading,
+  // placeholders hold their place so the cards do not jump when the data lands.
   const header = (
-    <View style={styles.header}>
+    <View
+      testID="applications.header"
+      style={view === 'ready' || view === 'loading' ? styles.header : undefined}
+    >
+      {view === 'loading' && <HeaderSkeleton />}
       {view === 'ready' && (
         <>
           <AppText
@@ -102,6 +108,7 @@ export function ApplicationsScreen() {
 
   return (
     <Screen testID="applications.screen" edges={[]} padded={false}>
+      {header}
       <FlashList
         testID="applications.list"
         data={view === 'ready' ? list : []}
@@ -122,7 +129,6 @@ export function ApplicationsScreen() {
           </SkeletonHandoff>
         )}
         extraData={revealing}
-        ListHeaderComponent={header}
         ListFooterComponent={footer}
         refreshControl={refreshControl}
         keyboardShouldPersistTaps="handled"
@@ -131,6 +137,22 @@ export function ApplicationsScreen() {
       />
       <RefreshStrip testID="applications.refreshStrip" visible={query.isRefetching && !pulled} />
     </Screen>
+  );
+}
+
+/** The count line and the tab rail while loading: same heights as the real ones. */
+function HeaderSkeleton() {
+  return (
+    <>
+      <View testID="applications.count.loading" style={styles.count}>
+        <Skeleton width={150} height={16} />
+      </View>
+      <View testID="applications.tabs.loading" style={styles.tabsSkeleton}>
+        {[56, 84, 96, 104].map((w) => (
+          <Skeleton key={w} width={w} height={32} radius={radius.full} />
+        ))}
+      </View>
+    </>
   );
 }
 
@@ -157,16 +179,37 @@ function ApplicationCardSkeleton({ fill = false }: { fill?: boolean }) {
           <Skeleton width="35%" height={13} />
         </View>
       </View>
-      <Skeleton width={96} height={22} radius={radius.full} />
-      <Skeleton width="100%" height={4} radius={radius.full} />
+      <View style={styles.skeletonMeta}>
+        <Skeleton width="35%" height={13} />
+        <Skeleton width={96} height={22} radius={radius.full} />
+      </View>
+      {/* The five stage dots with their names. */}
+      <View style={styles.skeletonDots}>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <View key={i} style={styles.skeletonDot}>
+            <Skeleton width={20} height={20} radius={radius.full} />
+            <Skeleton width={36} height={10} />
+          </View>
+        ))}
+      </View>
       <Skeleton width="55%" height={13} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingTop: spacing['3'], paddingBottom: spacing['4'] },
-  header: { gap: spacing['4'], marginBottom: spacing['4'] },
+  content: { paddingTop: spacing['4'], paddingBottom: spacing['4'] },
+  header: { gap: spacing['3'], paddingTop: spacing['3'], backgroundColor: colors.background },
+  tabsSkeleton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['2'],
+    minHeight: 48,
+    paddingHorizontal: spacing['4'],
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.separator,
+    overflow: 'hidden',
+  },
   count: { paddingHorizontal: spacing['4'] },
   inset: { paddingHorizontal: spacing['4'] },
   skeleton: {
@@ -185,4 +228,7 @@ const styles = StyleSheet.create({
   overlay: { left: spacing['4'], right: spacing['4'], bottom: spacing['3'] },
   skeletonTop: { flexDirection: 'row', gap: spacing['3'] },
   skeletonLines: { flexGrow: 1, gap: spacing['2'] },
+  skeletonMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  skeletonDots: { flexDirection: 'row' },
+  skeletonDot: { flex: 1, alignItems: 'center', gap: spacing['1'] },
 });

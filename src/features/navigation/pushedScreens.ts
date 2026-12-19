@@ -1,14 +1,14 @@
 /**
- * D32: every screen pushed over the tabs uses the native stack header (system back chevron + this title).
+ * D32: every screen pushed over the tabs has a stack header (back chevron + this title), drawn by StackHeader.
  * The job screen's title is short: the role is already in its header card (client review 2026-12-12).
  * Kept in one place so the root layout and the tests agree.
  */
 export const PUSHED_SCREEN_TITLES = {
   'job/[id]': 'Job details',
   'saved-jobs': 'Saved jobs',
-  // Website h1s in sentence case, without the emoji.
-  'gov-jobs': 'Government jobs & exams',
-  'intl-jobs': 'International healthcare jobs',
+  // Website h1s, shortened (review 2026-12-19: the full h1s were cut off in the bar at 360 dp).
+  'gov-jobs': 'Government jobs',
+  'intl-jobs': 'International jobs',
   notifications: 'Notifications',
   settings: 'Settings',
   'delete-account': 'Delete account',

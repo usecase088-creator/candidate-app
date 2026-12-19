@@ -1,4 +1,4 @@
-import { buildCv } from '../cvModel';
+import { buildCv, formatPeriod, headlineOf } from '../cvModel';
 import { buildCvHtml } from '../cvHtml';
 
 const profile = {
@@ -85,9 +85,7 @@ describe('buildCv', () => {
       'Procedures',
       'Audit, Teaching & Leadership',
       'Certifications',
-      'Clinical Skills',
-      'Technical Skills',
-      'Languages',
+      'Skills & Languages',
       'Availability',
     ]);
     // Client review 2026-12-18: no empty sections, not even an empty Availability.
@@ -111,25 +109,54 @@ describe('buildCv', () => {
   });
 });
 
+// Client review D35 (s70/s71): the registration is said once, all of it in one section (not split between the
+// masthead and a near-empty section).
 describe('registration appears once', () => {
   const cv = buildCv({ ...profile, specialistRegisterStatus: 'On register' });
 
-  it('the masthead carries the number and council on one line', () => {
-    expect(cv.registrationLine).toBe('Reg. no. WBMC/2017/45821 · West Bengal Medical Council');
-  });
-
-  it('the section holds only the other details, never the number or council again', () => {
+  it('the section holds council, number and status together; the masthead has none of it', () => {
     const reg = cv.sections.find((s) => s.kind === 'registration')!;
     expect(reg.items.map((i) => [i.heading, i.tag])).toEqual([
+      ['Council', 'West Bengal Medical Council'],
+      ['Reg. no.', 'WBMC/2017/45821'],
       ['Licence status', 'Active'],
       ['Specialist register', 'On register'],
     ]);
+    expect(cv).not.toHaveProperty('registrationLine');
   });
 
-  it('with only a number and council there is no registration section at all', () => {
+  it('with only a number and council the section still shows them', () => {
     const only = buildCv({ name: 'A', registrationNumber: 'X1', registrationCouncil: 'NMC' });
-    expect(only.registrationLine).toBe('Reg. no. X1 · NMC');
-    expect(only.sections.find((s) => s.kind === 'registration')).toBeUndefined();
+    expect(only.sections.find((s) => s.kind === 'registration')?.items.map((i) => i.tag)).toEqual(['NMC', 'X1']);
+  });
+});
+
+// Client review D35 (s70/s71): small one-line sections are grouped into one block.
+describe('skills and languages are one block', () => {
+  it('has a row per kind with its values', () => {
+    const skills = buildCv(profile).sections.find((s) => s.kind === 'skills')!;
+    expect(skills.title).toBe('Skills & Languages');
+    expect(skills.items.map((i) => i.heading)).toEqual(['Clinical', 'Technical', 'Languages']);
+    expect(skills.items[2]?.chips).toEqual(['English', 'Bengali']);
+  });
+
+  it('leaves out an empty row and the whole block when all are empty', () => {
+    expect(buildCv({ name: 'A', languages: ['Hindi'] }).sections.find((s) => s.kind === 'skills')?.items).toEqual([
+      { heading: 'Languages', chips: ['Hindi'] },
+    ]);
+    expect(buildCv({ name: 'A' }).sections.find((s) => s.kind === 'skills')).toBeUndefined();
+  });
+});
+
+describe('shared formatting with the Profile tab', () => {
+  it('formatPeriod writes "Jan 2018 – Present"', () => {
+    expect(formatPeriod('2018-01', '', true)).toBe('Jan 2018 – Present');
+    expect(formatPeriod('2018-01', '2020-06', false)).toBe('Jan 2018 – Jun 2020');
+  });
+
+  it('headlineOf is the CV title line, falling back to the saved headline', () => {
+    expect(headlineOf({ grade: 'Consultant', specialty: 'Cardiology' })).toBe('Consultant · Cardiology');
+    expect(headlineOf({ headline: 'General Physician' })).toBe('General Physician');
   });
 });
 
@@ -213,9 +240,13 @@ describe('buildCvHtml: a printed resume, not a web page', () => {
     expect(html).toContain('Key procedures: PTCA');
   });
 
-  it('shows the registration once: masthead line, then only the other details', () => {
+  it('shows the registration once, in its section', () => {
     expect(html.match(/WBMC\/2017\/45821/g)).toHaveLength(1);
-    expect(html).toContain('Licence status');
+    expect(html).toMatch(/<h2>Registration &amp; Licensing<\/h2>[\s\S]*WBMC\/2017\/45821[\s\S]*Licence status/);
+  });
+
+  it('writes each contact item whole (no break inside an item)', () => {
+    expect(html).toContain('<span class="c">West Bengal</span>');
   });
 
   it('lays procedures out as a two-column plain list', () => {

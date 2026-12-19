@@ -9,7 +9,7 @@ import { Icon } from '@/components/ui/Icon';
 import { TextButton } from '@/components/ui/TextButton';
 import { TextInput } from '@/components/ui/TextInput';
 import { AppText } from '@/components/ui/Text';
-import { colors, spacing } from '@/theme/tokens';
+import { colors, radius, spacing } from '@/theme/tokens';
 
 import type { FieldSpec } from '../formSpec';
 import { OptionPicker } from './OptionPicker';
@@ -87,17 +87,18 @@ export function FormField({ testID, spec, value, onChange }: Props) {
         />
       );
     case 'readonly':
+      // Client review D35 (s80): drawn as a disabled field (same box as the inputs, muted fill, lock).
       return (
         <View style={styles.group}>
           <AppText variant="label">{spec.label}</AppText>
-          <View style={styles.readonlyRow}>
-            <AppText testID={testID} style={styles.flex}>
+          <View testID={`${testID}.box`} style={styles.readonlyBox}>
+            <AppText testID={testID} color="mutedForeground" numberOfLines={1} style={styles.flex}>
               {asString(value)}
             </AppText>
             <Icon name={LOCK} size={16} tintColor={colors.mutedForeground} />
           </View>
           {spec.hint ? (
-            <AppText variant="caption" color="mutedForeground">
+            <AppText testID={`${testID}.hint`} variant="caption" color="mutedForeground">
               {spec.hint}
             </AppText>
           ) : null}
@@ -267,5 +268,15 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   // paddingVertical keeps the chips' hitSlop inside the row (Android clips touches outside the parent).
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'], paddingVertical: spacing['2'] },
-  readonlyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },
+  readonlyBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['2'],
+    minHeight: 48,
+    paddingHorizontal: spacing['3'],
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.muted,
+  },
 });

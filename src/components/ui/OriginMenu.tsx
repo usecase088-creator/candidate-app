@@ -57,14 +57,22 @@ export function menuPlacement(
   };
 }
 
-type Props = { testID: string; anchor: MenuAnchor; items: MenuItem[]; onClose: () => void };
+type Props = {
+  testID: string;
+  anchor: MenuAnchor;
+  items: MenuItem[];
+  onClose: () => void;
+  /** A short grey note under the items (e.g. the photo rules). */
+  footnote?: string;
+};
+const FOOTNOTE_HEIGHT = 36;
 
-export function OriginMenu({ testID, anchor, items, onClose }: Props) {
+export function OriginMenu({ testID, anchor, items, onClose, footnote }: Props) {
   const reduceMotion = useReducedMotion();
   const window = useWindowDimensions();
   const shown = useSharedValue(0);
   const [closing, setClosing] = useState(false);
-  const place = menuPlacement(anchor, MENU_WIDTH, items.length * ITEM_HEIGHT + spacing['2'], window);
+  const place = menuPlacement(anchor, MENU_WIDTH, items.length * ITEM_HEIGHT + spacing['2'] + (footnote ? FOOTNOTE_HEIGHT : 0), window);
 
   useEffect(() => {
     shown.set(reduceMotion ? 1 : withTiming(1, { duration: OPEN_MS, easing: SMOOTH_OUT }));
@@ -133,6 +141,11 @@ export function OriginMenu({ testID, anchor, items, onClose }: Props) {
             </PressableScale>
           </View>
         ))}
+        {footnote ? (
+          <AppText testID={`${testID}.footnote`} variant="caption" color="mutedForeground" style={styles.footnote}>
+            {footnote}
+          </AppText>
+        ) : null}
       </Animated.View>
     </Modal>
   );
@@ -148,6 +161,13 @@ const styles = StyleSheet.create({
     boxShadow: shadows.pop,
   },
   item: { minHeight: ITEM_HEIGHT, justifyContent: 'center', paddingHorizontal: spacing['4'] },
+  footnote: {
+    paddingHorizontal: spacing['4'],
+    paddingTop: spacing['2'],
+    paddingBottom: spacing['1'],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.separator,
+  },
   line: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.separator,

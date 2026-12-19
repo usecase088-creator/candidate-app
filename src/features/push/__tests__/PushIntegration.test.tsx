@@ -131,7 +131,12 @@ describe('Settings: notifications', () => {
     await startSignedIn('/settings', 'settings.screen');
     await fireEvent.press(await screen.findByTestId('settings.push'));
     await waitFor(() => expect(calls).toEqual(['POST']));
-    expect(await screen.findByTestId('settings.push.status')).toHaveTextContent('Notifications are on');
+    // Client review D35 (s60): the switch says it; no caption repeats it.
+    expect(await screen.findByTestId('settings.push.on')).toHaveProp(
+      'accessibilityState',
+      expect.objectContaining({ checked: true }),
+    );
+    expect(screen.queryByText('Notifications are on')).toBeNull();
   });
 
   it('shows that notifications are already on', async () => {
@@ -139,7 +144,11 @@ describe('Settings: notifications', () => {
       .mocked(Notifications.getPermissionsAsync)
       .mockResolvedValue({ status: 'granted', granted: true, canAskAgain: true } as never);
     await startSignedIn('/settings', 'settings.screen');
-    expect(await screen.findByTestId('settings.push.status')).toHaveTextContent('Notifications are on');
+    expect(await screen.findByTestId('settings.push.on')).toHaveProp(
+      'accessibilityState',
+      expect.objectContaining({ checked: true }),
+    );
+    expect(screen.queryByTestId('settings.push.status')).toBeNull();
     expect(screen.queryByTestId('settings.push')).toBeNull();
   });
 

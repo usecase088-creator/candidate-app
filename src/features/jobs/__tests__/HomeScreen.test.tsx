@@ -20,6 +20,7 @@ jest.mock('expo-splash-screen', () => ({
 }));
 
 const nurse = makeJob({
+  postedOn: null, // posted today by postedDays 0 (see the note on doctor below)
   id: 'n1',
   role: 'Staff Nurse',
   hospital: 'Seed City Hospital',
@@ -35,6 +36,9 @@ const doctor = makeJob({
   city: 'Bengaluru',
   matchPercent: 64,
   postedDays: 3,
+  // No postedOn: these jobs set their age with postedDays (the fallback). The shared fixture's postedOn would date
+  // them all 25 Oct 2026, and the app now works the age out from postedOn (bug fix 2026-12-19).
+  postedOn: null,
 });
 const dentist = makeJob({
   id: 't1',
@@ -44,6 +48,7 @@ const dentist = makeJob({
   city: 'Pune',
   matchPercent: 55,
   postedDays: 5,
+  postedOn: null,
 });
 
 beforeEach(() => {
@@ -90,7 +95,8 @@ describe('Home: aurora hero and tiles', () => {
     expect(flat(headline.props.style)).toMatchObject({ color: hero.ink, fontSize: 26 });
     expect(flat(screen.getByText('curated').props.style).color).toBe(hero.accent);
     const subtitle = screen.getByText(
-      'Browse verified healthcare openings across India — salary disclosed, credentials checked.',
+      // Review 2026-12-19: a no-break space keeps the dash with "India" (it dangled alone at a line end).
+      'Browse verified healthcare openings across India\u00A0— salary disclosed, credentials checked.',
     );
     expect(flat(subtitle.props.style).color).toBe(hero.inkSoft);
     // No fixed heights on the hero: it grows with the text (font scale 2).
@@ -101,7 +107,7 @@ describe('Home: aurora hero and tiles', () => {
     installJobsBackend({ jobs: [nurse, doctor] });
     await home();
     const chip = await screen.findByTestId('home.hero.ticker.d1');
-    expect(chip).toHaveTextContent('Cardiologist · Valley Care');
+    expect(chip).toHaveTextContent(/^Cardiologist\s*· Valley Care$/);
     await fireEvent.press(chip);
     expect(await screen.findByTestId('job.screen')).toBeOnTheScreen();
   });
@@ -116,9 +122,18 @@ describe('Home: aurora hero and tiles', () => {
     expect(search.props.testID).toBe('home.search');
     expect(within(search).getByText('Search role, specialty or city')).toBeOnTheScreen();
     expect(within(search).queryByText('Search roles')).toBeNull();
-    expect(flat(search.props.style)).toMatchObject({ minHeight: 52, borderRadius: radius.full, boxShadow: shadows.pop });
+    expect(flat(search.props.style)).toMatchObject({
+      minHeight: 52,
+      borderRadius: radius.full,
+      boxShadow: shadows.pop,
+    });
     const cta = flat(screen.getByTestId('home.search.cta').props.style);
-    expect(cta).toMatchObject({ width: 36, height: 36, borderRadius: radius.full, backgroundColor: colors.brand });
+    expect(cta).toMatchObject({
+      width: 36,
+      height: 36,
+      borderRadius: radius.full,
+      backgroundColor: colors.brand,
+    });
   });
 
   it('the footer closes the page (client #5)', async () => {
@@ -147,13 +162,22 @@ describe('Home: aurora hero and tiles', () => {
         boxShadow: shadows.card,
         justifyContent: 'flex-start',
       });
-      // Two 12/16 label lines (D33) + the 22-pt icon + padding.
-      expect(t.minHeight).toBeGreaterThanOrEqual(12 + 22 + 4 + 2 * 16 + 8);
+      // Two label lines (D33) + the 28-pt icon circle + padding.
+      expect(t.minHeight).toBeGreaterThanOrEqual(8 + 28 + 4 + 2 * 16 + 8);
+    }
+    // Review 2026-12-19: each icon sits in a tinted brand circle.
+    for (const id of ['home.link.saved', 'home.link.gov', 'home.link.intl']) {
+      expect(flat(screen.getByTestId(`${id}.icon`).props.style)).toMatchObject({
+        width: 28,
+        height: 28,
+        borderRadius: radius.full,
+        backgroundColor: colors.brandSoft,
+      });
     }
     expect(new Set(tiles.map((t) => t.minHeight)).size).toBe(1);
     // The labels are capped together (found on the phone: one shrank while the others grew).
-    expect(screen.getByText('International Jobs')).toHaveProp('maxFontSizeMultiplier', 1.3);
-    expect(screen.getByText('International Jobs')).toHaveProp('minimumFontScale', 0.85);
+    expect(screen.getByText('International jobs')).toHaveProp('maxFontSizeMultiplier', 1.3);
+    expect(screen.getByText('International jobs')).toHaveProp('minimumFontScale', 0.85);
   });
 
   it('R3 a11y P2-7: above font scale 1.3 the three destinations are list rows (same testIDs), not tiles', async () => {
@@ -162,7 +186,7 @@ describe('Home: aurora hero and tiles', () => {
     await home();
     await screen.findByTestId('job.card.n1');
     expect(screen.getByTestId('home.links')).toBeOnTheScreen();
-    expect(screen.getByTestId('home.link.intl.title')).toHaveTextContent('International Jobs');
+    expect(screen.getByTestId('home.link.intl.title')).toHaveTextContent('International jobs');
     expect(screen.getByTestId('home.link.intl.chevron')).toBeOnTheScreen();
   });
 
@@ -399,8 +423,8 @@ describe('Home: navigation', () => {
 
   it.each([
     ['home.link.saved', 'Saved jobs', '/saved-jobs'],
-    ['home.link.gov', 'Govt Jobs', '/gov-jobs'],
-    ['home.link.intl', 'International Jobs', '/intl-jobs'],
+    ['home.link.gov', 'Govt jobs', '/gov-jobs'],
+    ['home.link.intl', 'International jobs', '/intl-jobs'],
   ])('%s opens %s', async (testID, name, path) => {
     installJobsBackend({ jobs: [nurse] });
     const app = await home();
@@ -462,6 +486,8 @@ describe('Home: states', () => {
     );
     await home();
     expect(screen.getByTestId('home.loading')).toBeOnTheScreen();
+    // Review 2026-12-19: the skeleton no longer touches the tiles (the same 16-pt gap as the loaded chips row).
+    expect(flat(screen.getByTestId('home.loading.wrap').props.style).paddingTop).toBe(16);
     expect(screen.queryByText('No open positions yet')).not.toBeOnTheScreen();
     expect(await screen.findByTestId('job.card.n1')).toBeOnTheScreen();
     expect(screen.queryByTestId('home.loading')).not.toBeOnTheScreen();

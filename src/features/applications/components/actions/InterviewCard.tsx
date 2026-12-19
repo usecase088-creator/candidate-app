@@ -2,27 +2,27 @@
 // Decline is final, so it is held to confirm (client list 2026-12-18); screen readers and Reduce Motion keep the D26
 // dialog. Accept turns into a progress bar while the answer is sent. Everything waits for the server's answer.
 // Round 2: the website's colours too: indigo Accept with a check, indigo outline Reschedule, red outline Decline.
-// Client review 2026-12-12 ("too filled"): the website panel. The facts on one text size with bold labels, Join Meeting
-// as an inline underlined link, and Accept / Request Reschedule / Decline as small buttons in one wrapping row.
+// Client review 2026-12-12 ("too filled"): the website panel. The facts on one text size with bold labels.
+// Review D35: the three answers stack at one width, one height (44 pt) and one radius, Accept first; the website's
+// "Request Reschedule" does not fit half a card at 320 pt, so no side-by-side row. A caption says Decline is held. Join Meeting is a real button with a video icon.
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Application } from '@/api/schemas/applications';
 import { Button } from '@/components/ui/Button';
 import { HoldButton } from '@/components/ui/HoldButton';
-import { Icon } from '@/components/ui/Icon';
 import { AppText } from '@/components/ui/Text';
 import { TextInput } from '@/components/ui/TextInput';
 import { confirmAction } from '@/lib/confirm';
 import { useOpenLink } from '@/features/jobs/components/listings/useOpenLink';
-import { colors, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 
 import { useRespond } from '../../hooks/useRespond';
 import { formatIstDateTime, interviewPlace } from '../../logic/interview';
 import { CardFrame } from './CardFrame';
 
 const CALENDAR = { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' } as const;
-const LINK = { ios: 'link', android: 'link', web: 'link' } as const;
+const VIDEO = { ios: 'video', android: 'videocam', web: 'videocam' } as const;
 const CHECK = { ios: 'checkmark.circle', android: 'check_circle', web: 'check_circle' } as const;
 
 export function InterviewCard({ application: a }: { application: Application }) {
@@ -49,36 +49,21 @@ export function InterviewCard({ application: a }: { application: Application }) 
           {/* A date, not a section: no header role (R3 a11y P3-4). */}
           <Fact label="Date:" value={formatIstDateTime(a.interviewDate)} tabular />
           {a.interviewType ? <Fact label="Type:" value={a.interviewType} /> : null}
-          {place.kind === 'link' ? (
-            <View style={styles.linkRow}>
-              <AppText weight="semibold">Link:</AppText>
-              <Pressable
-                testID="action.interview.join"
-                accessibilityRole="link"
-                accessibilityLabel="Join meeting"
-                hitSlop={{ top: 12, bottom: 12, left: 4, right: 4 }}
-                onPress={() => openLink(place.url)}
-                style={styles.link}
-              >
-                <Icon
-                  testID="action.interview.join.icon"
-                  name={LINK}
-                  size={14}
-                  tintColor={colors.brandText}
-                />
-                {/* A drawn line: text decoration did not show on the phone (round 2 review). */}
-                <View testID="action.interview.join.underline" style={styles.underline}>
-                  <AppText weight="medium" color="brandText">
-                    Join Meeting
-                  </AppText>
-                </View>
-              </Pressable>
-            </View>
-          ) : (
-            <Fact label={place.label.trim()} value={place.text} />
-          )}
+          {place.kind === 'link' ? null : <Fact label={place.label.trim()} value={place.text} />}
           {a.interviewerName ? <Fact label="Interviewer:" value={a.interviewerName} /> : null}
         </View>
+
+        {place.kind === 'link' ? (
+          <Button
+            testID="action.interview.join"
+            label="Join Meeting"
+            accessibilityLabel="Join meeting"
+            variant="indigoOutline"
+            icon={VIDEO}
+            size="md"
+            onPress={() => openLink(place.url)}
+          />
+        ) : null}
 
         {rescheduling ? (
           <View style={styles.actions}>
@@ -116,8 +101,7 @@ export function InterviewCard({ application: a }: { application: Application }) 
               accessibilityLabel="Accept interview"
               variant="indigo"
               icon={CHECK}
-              size="sm"
-              fullWidth={false}
+              size="md"
               haptic="medium"
               disabled={busy}
               progress={accepting && respond.isPending ? 'indeterminate' : undefined}
@@ -129,8 +113,7 @@ export function InterviewCard({ application: a }: { application: Application }) 
               label="Request Reschedule"
               accessibilityLabel="Request reschedule"
               variant="indigoOutline"
-              size="sm"
-              fullWidth={false}
+              size="md"
               disabled={busy}
               onPress={() => setRescheduling(true)}
             />
@@ -139,10 +122,20 @@ export function InterviewCard({ application: a }: { application: Application }) 
               label="Decline"
               hint="Hold to decline"
               accessibilityLabel="Decline interview"
+              size="md"
+              fullWidth
               disabled={busy}
               confirmDialog={askDecline}
               onConfirm={() => send('InterviewDeclined')}
             />
+            <AppText
+              testID="action.interview.decline.caption"
+              variant="caption"
+              color="mutedForeground"
+              align="center"
+            >
+              Press and hold Decline to confirm
+            </AppText>
           </View>
         )}
       </View>
@@ -165,9 +158,6 @@ function Fact({ label, value, tabular }: { label: string; value: string; tabular
 const styles = StyleSheet.create({
   body: { gap: spacing['3'] },
   when: { gap: spacing['1'] },
-  linkRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing['1'] },
-  link: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
-  underline: { borderBottomWidth: 1, borderColor: colors.brandText },
   actions: { gap: spacing['2'] },
-  answers: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'] },
+  answers: { gap: spacing['2'] },
 });

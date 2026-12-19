@@ -113,9 +113,17 @@ export function ApplicationCard({
           </View>
         ) : null}
         {joining ? (
-          <AppText variant="secondary" weight="medium" color="successText" tabular>
-            {`Joining on ${joining}`}
-          </AppText>
+          <View style={styles.update}>
+            <Icon
+              testID={`${testID}.joining.icon`}
+              name={CALENDAR}
+              size={12}
+              tintColor={colors.successText}
+            />
+            <AppText variant="caption" weight="semibold" color="successText" tabular style={styles.shrink}>
+              {`Joining on ${joining}`}
+            </AppText>
+          </View>
         ) : null}
       </View>
 

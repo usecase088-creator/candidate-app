@@ -43,6 +43,9 @@ function sectionBody(s: CvSection): string {
         .map((i) => `<div>${escapeHtml(i.heading)}${i.tag ? ` — ${escapeHtml(i.tag)}` : ''}</div>`)
         .join('')}</div>`;
     case 'skills':
+      return s.items
+        .map((i) => `<div class="kv"><span>${escapeHtml(i.heading)}</span>${plain(i.chips)}</div>`)
+        .join('');
     case 'systems':
     case 'languages':
       return s.items.map((i) => `<p class="text">${plain(i.chips)}</p>`).join('');
@@ -74,7 +77,8 @@ const STYLE = `
   body { margin: 0; font-family: Inter, -apple-system, Roboto, Helvetica, Arial, sans-serif; color: #0A121F; font-size: 10pt; line-height: 1.45; }
   h1 { margin: 0; font-size: 20pt; font-weight: 700; letter-spacing: -0.02em; color: #0D172F; }
   .title { margin-top: 2px; font-size: 10.5pt; font-weight: 500; color: #3B4558; }
-  .contact, .reg, .figs { margin-top: 3px; font-size: 9.5pt; color: #596475; }
+  .c { white-space: nowrap; }
+  .contact, .figs { margin-top: 3px; font-size: 9.5pt; color: #596475; }
   .rule { height: 0; border-top: 1.5px solid #326AD9; margin: 10px 0 2px; }
   section { margin-top: 14px; }
   h2 { margin: 0 0 6px; padding-bottom: 3px; border-bottom: 1px solid #D4DAE1; font-size: 8.5pt; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: #2A5BC4; break-after: avoid; page-break-after: avoid; }
@@ -88,8 +92,8 @@ const STYLE = `
   p.text { margin: 0 0 2px; }
   p.figures { margin: 0 0 6px; font-size: 9pt; color: #596475; }
   .summary { margin: 0; font-size: 10pt; line-height: 1.45; }
-  .kv { font-size: 9.5pt; margin-bottom: 2px; }
-  .kv span { display: inline-block; min-width: 120px; color: #596475; }
+  .kv { display: flex; font-size: 9.5pt; margin-bottom: 2px; }
+  .kv span { flex-shrink: 0; width: 120px; color: #596475; }
   .procs { column-count: 2; column-gap: 24px; font-size: 9.5pt; }
   .procs div { break-inside: avoid; margin-bottom: 2px; }
 `;
@@ -103,8 +107,11 @@ export function buildCvHtml(cv: Cv): string {
   <header>
     <h1>${escapeHtml(cv.name)}</h1>
     ${cv.titleLine ? `<div class="title">${escapeHtml(cv.titleLine)}</div>` : ''}
-    ${cv.contact.length > 0 ? `<div class="contact">${plain(cv.contact, ' · ')}</div>` : ''}
-    ${cv.registrationLine ? `<div class="reg">${escapeHtml(cv.registrationLine)}</div>` : ''}
+    ${
+      cv.contact.length > 0
+        ? `<div class="contact">${cv.contact.map((c) => `<span class="c">${escapeHtml(c)}</span>`).join(' · ')}</div>`
+        : ''
+    }
     ${cv.figures.length > 0 ? `<div class="figs">${plain(cv.figures, ' · ')}</div>` : ''}
   </header>
   <div class="rule"></div>

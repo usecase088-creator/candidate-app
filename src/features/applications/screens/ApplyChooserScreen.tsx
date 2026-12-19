@@ -85,14 +85,9 @@ function Chooser({ job, me, hasFormCv }: ApplyReady) {
       <StickyActionBar testID="apply.quick.card">
         {/* One slot holding text + button: the text column takes the free width (the bar's own leading area is capped
             at half the width, which left "CV" alone on the last line), the button keeps its own width. */}
+        {/* Review D35 (#3): the button carries the name and the bolt (website: "Quick Apply →"), one Apply word. */}
         <View style={styles.quick}>
-          <View style={styles.tile}>
-            <Icon testID="apply.quick.icon" name={ICONS.bolt} size={20} tintColor={colors.brand} />
-          </View>
           <View testID="apply.quick.text" style={styles.quickText}>
-            <AppText variant="label" numberOfLines={1}>
-              Quick Apply
-            </AppText>
             <AppText
               variant="secondary"
               color="mutedForeground"
@@ -105,8 +100,9 @@ function Chooser({ job, me, hasFormCv }: ApplyReady) {
           <View testID="apply.quick.button" style={styles.quickButton}>
             <Button
               testID="apply.quick"
-              label={quick.isPending ? 'Submitting…' : 'Apply'}
+              label={quick.isPending ? 'Submitting…' : 'Quick Apply'}
               accessibilityLabel="Quick Apply"
+              icon={ICONS.bolt}
               size="md"
               loading={quick.isPending}
               onPress={onQuickApply}
@@ -290,7 +286,9 @@ const styles = StyleSheet.create({
   cta: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
+    // Review D35 (#25): both CTAs span the text column, so they line up at one width.
+    alignSelf: 'stretch',
+    justifyContent: 'center',
     gap: spacing['1'] + spacing['0.5'],
     minHeight: 36,
     marginTop: spacing['2'],

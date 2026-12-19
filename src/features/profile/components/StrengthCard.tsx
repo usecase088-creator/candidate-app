@@ -32,9 +32,10 @@ const SEGMENT_MS = 320;
 const SEGMENT_STAGGER = 60;
 
 /**
- * The website strength card, redesigned (2026-12-19): "Profile strength", "x of y complete" and the percentage, a
- * segmented bar (one segment per checklist item; done segments fill in turn), then the checklist (done items pop in
- * with a check; open items open the builder at their step) and "Complete profile" under 100%.
+ * Profile strength (client review D35, s50/s51). Complete (100%): one line, a check, "Profile complete" and 100%.
+ * Otherwise "Profile strength", "x of y complete" and the percent, a segmented bar (one segment per checklist item;
+ * done segments fill in turn), then only the open items (each opens the builder at its step) and "Complete profile".
+ * The percent and the items come from one source (profileStrength), so they always agree.
  */
 export function StrengthCard({
   percent,
@@ -48,6 +49,38 @@ export function StrengthCard({
   onComplete: () => void;
 }) {
   const done = checklist.filter((item) => item.done).length;
+  const open = checklist.filter((item) => !item.done);
+  if (open.length === 0) {
+    return (
+      <View
+        testID="profile.strength"
+        accessible
+        accessibilityLabel={`Profile complete, ${percent}%`}
+        style={[styles.card, styles.doneRow]}
+      >
+        <Animated.View entering={ZoomIn.springify().damping(14)}>
+          <Icon
+            testID="profile.strength.done.icon"
+            name={ICONS.done}
+            size={20}
+            tintColor={colors.successText}
+          />
+        </Animated.View>
+        <AppText testID="profile.strength.done" variant="rowTitle" style={styles.flex}>
+          Profile complete
+        </AppText>
+        <AppText
+          testID="profile.strength.percent"
+          variant="label"
+          weight="semibold"
+          color="successText"
+          tabular
+        >
+          {`${percent}%`}
+        </AppText>
+      </View>
+    );
+  }
   return (
     <View testID="profile.strength" style={styles.card}>
       <View style={styles.headRow}>
@@ -67,50 +100,39 @@ export function StrengthCard({
         ))}
       </View>
       <View testID="profile.checklist" style={styles.checklist}>
-        {checklist.map((item, i) => (
+        {open.map((item) => (
           <PressableScale
             key={item.key}
-            testID={`profile.checklist.${i}`}
-            accessibilityLabel={`${item.label}, ${item.done ? 'complete' : 'not complete'}`}
-            accessibilityRole={item.done ? 'text' : 'button'}
-            accessibilityHint={item.done ? undefined : 'Opens the profile builder'}
-            disabled={item.done}
+            testID={`profile.checklist.${item.key}`}
+            accessibilityLabel={`${item.label}, not complete`}
+            accessibilityRole="button"
+            accessibilityHint="Opens the profile builder"
             pressScale={1}
             hitSlop={CHECK_SLOP}
-            onPress={item.done ? undefined : () => onOpenStep(item.step)}
+            onPress={() => onOpenStep(item.step)}
             style={styles.check}
           >
-            <Animated.View
-              entering={item.done ? ZoomIn.springify().damping(14).delay(i * SEGMENT_STAGGER) : undefined}
-            >
-              <Icon
-                testID={`profile.checklist.${i}.icon`}
-                name={item.done ? ICONS.done : ICONS.todo}
-                size={CHECK_ICON}
-                tintColor={item.done ? colors.brand : colors.mutedForeground}
-              />
-            </Animated.View>
-            <AppText
-              variant="secondary"
-              color={item.done ? 'foreground' : 'mutedForeground'}
-              style={styles.flex}
-            >
+            <Icon
+              testID={`profile.checklist.${item.key}.icon`}
+              name={ICONS.todo}
+              size={CHECK_ICON}
+              tintColor={colors.mutedForeground}
+            />
+            <AppText variant="secondary" style={styles.flex}>
               {item.label}
             </AppText>
-            {item.done ? null : <Icon name={ICONS.next} size={12} tintColor={colors.mutedForeground} />}
+            <Icon name={ICONS.next} size={12} tintColor={colors.mutedForeground} />
           </PressableScale>
         ))}
       </View>
-      {percent < 100 ? (
-        <Button
-          testID="profile.strength.complete"
-          label="Complete profile"
-          variant="secondary"
-          size="md"
-          fullWidth
-          onPress={onComplete}
-        />
-      ) : null}
+      <Button
+        testID="profile.strength.complete"
+        label="Complete profile"
+        variant="secondary"
+        size="md"
+        fullWidth
+        onPress={onComplete}
+      />
     </View>
   );
 }
@@ -152,8 +174,9 @@ const styles = StyleSheet.create({
     borderColor: colors.cardEdge,
     boxShadow: shadows.card,
   },
+  doneRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'], paddingVertical: spacing['3'] },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['3'] },
-  bar: { flexDirection: 'row', gap: 3 },
+  bar: { flexDirection: 'row', gap: 2 },
   segment: {
     flex: 1,
     height: 6,

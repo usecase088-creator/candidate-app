@@ -176,7 +176,9 @@ function UploadForm({ job, me }: ApplyReady) {
             testID="apply.upload.submit"
             label={busy ? 'Submitting…' : 'Submit application'}
             accessibilityLabel="Submit application"
-            progress={busy ? (apply.status.progress >= 1 ? 'indeterminate' : apply.status.progress) : undefined}
+            progress={
+              busy ? (apply.status.progress >= 1 ? 'indeterminate' : apply.status.progress) : undefined
+            }
             success={submitted}
             disabled={submitted}
             onPress={submit}

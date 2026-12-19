@@ -219,7 +219,20 @@ describe('My Applications: empty, loading, error, offline', () => {
     );
     await open();
     expect(await screen.findByTestId('applications.loading')).toBeOnTheScreen();
+    // Review D35 (#17): the count line and the tab rail are held while loading, so the cards do not jump down.
+    expect(screen.getByTestId('applications.count.loading')).toBeOnTheScreen();
+    expect(screen.getByTestId('applications.tabs.loading')).toBeOnTheScreen();
     expect(await screen.findByTestId(`application.row.${applied.id}`)).toBeOnTheScreen();
+    expect(screen.queryByTestId('applications.tabs.loading')).not.toBeOnTheScreen();
+  });
+
+  // Review D35 (#16): the tabs stay under the header while the list scrolls (they sit outside the list).
+  it('the count and tabs stay put above the scrolling list', async () => {
+    installApplicationsBackend({ apps: [applied] as never });
+    await open();
+    await screen.findByTestId(`application.row.${applied.id}`);
+    expect(within(screen.getByTestId('applications.list')).queryByTestId('applications.tabs')).toBeNull();
+    expect(screen.getByTestId('applications.header')).toBeOnTheScreen();
   });
 
   it('a failed load shows Try Again (the website only has this on this screen too), and Try Again loads the list', async () => {

@@ -10,7 +10,7 @@ import { Chip } from '@/components/ui/Chip';
 import { AppText } from '@/components/ui/Text';
 import { TextInput } from '@/components/ui/TextInput';
 import { announce } from '@/lib/announce';
-import { spacing } from '@/theme/tokens';
+import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
 import type { AnswerProblem } from '../logic/customFields';
 
@@ -104,7 +104,7 @@ export function JobQuestionsForm({
               required={f.required}
               helper={f.helpText ?? undefined}
               error={errorFor(f.id)}
-              placeholder={f.placeholder ?? undefined}
+              placeholder={f.placeholder || (number ? 'Enter a number' : 'Type your answer')}
               value={raw === undefined ? '' : String(raw)}
               onChangeText={(text) => set(f.id, text)}
               editable={!disabled}
@@ -180,8 +180,16 @@ function ChoiceQuestion({
 }
 
 const styles = StyleSheet.create({
-  // D32: flat (no box); heading-to-content 8, fields 20 apart.
-  box: { gap: spacing['5'] },
+  // Review D35 (#24): one white card like the method cards above; heading-to-content 8, fields 20 apart.
+  box: {
+    gap: spacing['5'],
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardEdge,
+    backgroundColor: colors.surface,
+    boxShadow: shadows.card,
+    padding: spacing['4'],
+  },
   head: { gap: spacing['2'] },
   // Label-to-field 6, like TextInput.
   question: { gap: spacing['1'] + spacing['0.5'] },

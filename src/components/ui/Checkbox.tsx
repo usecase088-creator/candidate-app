@@ -25,6 +25,8 @@ export type CheckboxProps = {
    * small one (18 pt) next to 12-pt text.
    */
   card?: boolean;
+  /** The small 18-pt box beside 12-pt text, without the card border (client review D35, sign-up consent). */
+  small?: boolean;
 };
 
 const BOX = 22;
@@ -46,7 +48,9 @@ export function Checkbox({
   invalid,
   linkAction,
   card,
+  small,
 }: CheckboxProps) {
+  const compact = card || small;
   const toggle = () => onChange(!checked);
   const a11yActions = linkAction
     ? {
@@ -73,7 +77,7 @@ export function Checkbox({
         testID={`${testID}.box`}
         style={[
           styles.box,
-          card && styles.boxSmall,
+          compact && styles.boxSmall,
           checked && styles.checked,
           invalid && !checked && { borderColor: colors.destructive },
         ]}
@@ -82,7 +86,7 @@ export function Checkbox({
           <Icon
             testID={`${testID}.check`}
             name={CHECK}
-            size={card ? CHECK_SIZE_SMALL : CHECK_SIZE}
+            size={compact ? CHECK_SIZE_SMALL : CHECK_SIZE}
             tintColor={colors.surface}
           />
         ) : null}

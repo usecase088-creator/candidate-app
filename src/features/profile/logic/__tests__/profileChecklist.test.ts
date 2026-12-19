@@ -1,56 +1,71 @@
-import { profileChecklist } from '../profileChecklist';
+import { computeCompleteness } from '../../builder/model';
+import { profileChecklist, profileStrength } from '../profileChecklist';
 
+// Client review D35 (s50/s80): one strength number from one source. The checklist covers every completeness check
+// (website computeCompleteness, 17 checks) in 13 items, so "all items done" and "100%" always agree, and the profile
+// and the builder show the same number.
 const full = {
+  name: 'Dr. A',
   email: 'a@b.test',
   phone: '9876500088',
   city: 'Kolkata',
+  specialty: 'Medicine',
+  grade: 'Consultant',
   registrationNumber: 'WB/1',
+  licenseStatus: 'Active',
   summary: 'Physician.',
   experience: [{ role: 'Consultant' }],
   qualifications: [{ degree: 'MBBS' }],
   clinicalSkills: ['Emergency Care'],
+  procedures: [{ name: 'PCI', count: 2 }],
   certifications: [{ name: 'ACLS' }],
+  publications: ['A note'],
+  documentChecklist: ['Degree'],
+  languages: ['English'],
 };
 
-describe('profileChecklist (website routes/profile.tsx profileChecklist)', () => {
-  it('lists the eight website items in the website order and wording', () => {
-    expect(profileChecklist(full).map((i) => i.label)).toEqual([
-      'Contact details',
-      'Location',
-      'Registration',
-      'Professional summary',
-      'Work experience',
-      'Education',
-      'Clinical skills',
-      'Certifications',
+describe('profileChecklist / profileStrength', () => {
+  it('lists the 13 items in order with their builder steps', () => {
+    expect(profileChecklist(full).map((i) => [i.label, i.step])).toEqual([
+      ['Contact details', 0],
+      ['Location', 0],
+      ['Specialty & grade', 1],
+      ['Registration', 2],
+      ['Education', 3],
+      ['Work experience', 4],
+      ['Clinical skills', 5],
+      ['Procedures', 6],
+      ['Publications', 7],
+      ['Certifications', 9],
+      ['Languages', 12],
+      ['Professional summary', 13],
+      ['Documents', 14],
     ]);
-    expect(profileChecklist(full).every((i) => i.done)).toBe(true);
   });
 
-  it('marks every item not done on an empty profile, and tolerates values of the wrong type', () => {
-    expect(profileChecklist({}).some((i) => i.done)).toBe(false);
+  it('a full profile is 100% with every item done and nothing missing', () => {
+    const s = profileStrength(full);
+    expect(s.percent).toBe(100);
+    expect(s.items.every((i) => i.done)).toBe(true);
+    expect(s.missing).toEqual([]);
+  });
+
+  it('the percent is always computeCompleteness, and below 100 at least one item is open', () => {
+    for (const drop of Object.keys(full)) {
+      const p = { ...full, [drop]: '' };
+      const s = profileStrength(p);
+      expect(s.percent).toBe(computeCompleteness(p));
+      expect(s.percent).toBeLessThan(100);
+      expect(s.missing.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('marks every item open on an empty profile and tolerates wrong types', () => {
+    expect(profileStrength({}).items.some((i) => i.done)).toBe(false);
     expect(profileChecklist({ experience: 'x', clinicalSkills: null }).some((i) => i.done)).toBe(false);
   });
 
-  it('needs both email and phone for Contact details; state or city for Location', () => {
-    const contact = (p: Record<string, unknown>) => profileChecklist(p)[0]?.done;
-    const location = (p: Record<string, unknown>) => profileChecklist(p)[1]?.done;
-    expect(contact({ ...full, phone: '' })).toBe(false);
-    expect(contact({ ...full, email: '' })).toBe(false);
-    expect(location({ ...full, city: '', state: 'West Bengal' })).toBe(true);
-    expect(location({ ...full, city: '', state: '' })).toBe(false);
-  });
-
-  it("each item opens the builder step that edits it", () => {
-    expect(Object.fromEntries(profileChecklist(full).map((i) => [i.label, i.step]))).toEqual({
-      'Contact details': 0,
-      Location: 0,
-      Registration: 2,
-      'Professional summary': 13,
-      'Work experience': 4,
-      Education: 3,
-      'Clinical skills': 5,
-      Certifications: 9,
-    });
+  it('missing items carry a short action', () => {
+    expect(profileStrength({ ...full, languages: [] }).missing.map((i) => i.fix)).toEqual(['Add a language']);
   });
 });

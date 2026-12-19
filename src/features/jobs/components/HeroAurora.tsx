@@ -4,7 +4,7 @@
 //  2. three large soft radial blobs (brand blue, sky, indigo) drifting slowly, each on its own 14-22 s loop, and
 //     nudged by the phone's tilt (useTiltParallax, up to 12 pt);
 //  3. a faint diagonal light sweep every ~9 s ("radiant");
-//  4. a 28-pt fade at the bottom that melts the hero into the page (no hard edge: client point, round 1);
+//  4. a 28-pt rounded bottom edge (phone check 2026-12-19: the old fade left a haze under the search pill);
 //  5. the content (HomeScreen's pill, headline, ticker and white search card), moving 4 pt against the tilt.
 // Everything that moves runs only while Home is on screen and the app is in front. Reduce Motion: still blobs, no
 // sweep, no tilt.
@@ -25,10 +25,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
-import { colors, hero, spacing } from '@/theme/tokens';
+import { hero, spacing } from '@/theme/tokens';
 
 import { useTiltParallax } from './useTiltParallax';
-import { withAlpha } from './withAlpha';
 
 /** Blob layout as fractions of the hero: centre, radius (of the width), loop length and drift direction. */
 const BLOBS = [
@@ -40,7 +39,8 @@ const BLOBS = [
 const SWEEP_MS = 2400;
 const SWEEP_GAP_MS = 6600;
 const CONTENT_TILT = 4;
-const FADE = 28;
+/** The hero ends in a rounded edge (like the profile cover), not a fade into the page. */
+const BOTTOM_RADIUS = 28;
 
 type Props = {
   testID: string;
@@ -104,11 +104,6 @@ export function HeroAurora({ testID, children, paused = false }: Props) {
           />
         ))}
         {reduceMotion ? null : <Sweep testID={`${testID}.sweep`} width={size.width} running={running} />}
-        <LinearGradient
-          testID={`${testID}.fade`}
-          colors={[withAlpha(colors.background, 0), colors.background]}
-          style={styles.fade}
-        />
       </View>
       <Animated.View style={content}>{children}</Animated.View>
     </View>
@@ -232,9 +227,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing['4'],
     paddingTop: spacing['5'],
     paddingBottom: spacing['5'],
+    borderBottomLeftRadius: BOTTOM_RADIUS,
+    borderBottomRightRadius: BOTTOM_RADIUS,
   },
   layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' },
   blob: { position: 'absolute' },
   sweep: { position: 'absolute', top: '-40%', bottom: '-40%', left: 0 },
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },
 });

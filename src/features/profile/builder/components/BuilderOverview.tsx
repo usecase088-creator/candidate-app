@@ -32,7 +32,7 @@ type Props = {
  */
 export function BuilderOverview({ readiness, steps, step, onOpenStep }: Props) {
   const [open, setOpen] = useState(false);
-  const { score, missing } = readiness;
+  const { score, missing, left } = readiness;
   return (
     <View testID="builder.overview" style={styles.card}>
       <PressableScale
@@ -48,11 +48,18 @@ export function BuilderOverview({ readiness, steps, step, onOpenStep }: Props) {
           <CompletenessRing testID="builder.readiness.ring" percent={score} />
         </View>
         <View style={styles.flex}>
-          <AppText variant="caption" color="mutedForeground" numberOfLines={2}>
+          {/* Client review D35 (s80): the number once, in the ring; the line under the title says what is left. */}
+          <AppText variant="rowTitle" numberOfLines={2}>
             Application readiness
           </AppText>
-          <AppText testID="builder.readiness.score" variant="rowTitle" tabular numberOfLines={2}>
-            {`${score}% ready`}
+          <AppText
+            testID="builder.readiness.score"
+            variant="caption"
+            color="mutedForeground"
+            tabular
+            numberOfLines={2}
+          >
+            {left === 0 ? 'Ready to apply' : `${left} ${left === 1 ? 'item' : 'items'} to finish`}
           </AppText>
         </View>
         <View style={styles.more}>
@@ -100,10 +107,18 @@ export function BuilderOverview({ readiness, steps, step, onOpenStep }: Props) {
                     style={[styles.stepRow, current && styles.stepCurrent]}
                   >
                     <View
-                      style={[styles.badge, done ? styles.badgeDone : current ? styles.badgeCurrent : styles.badgeIdle]}
+                      style={[
+                        styles.badge,
+                        done ? styles.badgeDone : current ? styles.badgeCurrent : styles.badgeIdle,
+                      ]}
                     >
                       {done ? (
-                        <Icon testID={`builder.steps.${i}.done`} name={CHECK} size={14} tintColor={colors.brandForeground} />
+                        <Icon
+                          testID={`builder.steps.${i}.done`}
+                          name={CHECK}
+                          size={14}
+                          tintColor={colors.brandForeground}
+                        />
                       ) : (
                         <AppText
                           variant="caption"
@@ -167,7 +182,13 @@ const styles = StyleSheet.create({
   },
   fixRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['2'] },
   // Lines the dot up with the first line of 13/18 text.
-  dot: { width: DOT, height: DOT, marginTop: (18 - DOT) / 2, borderRadius: radius.full, backgroundColor: colors.brand },
+  dot: {
+    width: DOT,
+    height: DOT,
+    marginTop: (18 - DOT) / 2,
+    borderRadius: radius.full,
+    backgroundColor: colors.brand,
+  },
   stepRow: {
     flexDirection: 'row',
     alignItems: 'center',

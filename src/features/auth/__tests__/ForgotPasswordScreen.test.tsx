@@ -75,7 +75,7 @@ describe('phone step', () => {
     expect(screen.getByText('Enter your registered mobile number to receive an OTP.')).toBeOnTheScreen();
     expect(screen.getByText('Mobile Number')).toBeOnTheScreen();
     expect(screen.getByTestId('forgot.mobile').props).toMatchObject({
-      placeholder: 'Enter 10-digit number',
+      placeholder: '10-digit mobile number',
       keyboardType: 'phone-pad',
     });
     expect(screen.getByRole('button', { name: 'Send OTP' })).toBeOnTheScreen();
@@ -215,7 +215,6 @@ describe('reset step', () => {
 
   it('shows the password requirements under New Password, like sign-up (website)', async () => {
     await toResetStep();
-    expect(screen.getByText('Password Requirements:')).toBeOnTheScreen();
     for (const r of [
       'At least 8 characters long',
       'At least one uppercase letter (A-Z)',
@@ -308,20 +307,20 @@ describe('layout (D32, D33 website look)', () => {
     ).toMatchObject({ fontSize: fontSizes['3xl'].fontSize }); // D33 display (was 28)
   });
 
-  it('D33: centred title on every step, brand-blue button, and the way back under the button', async () => {
+  // Client review D35 (g04): left-aligned like sign-in and sign-up, and the same navy primary button.
+  it('left-aligned title on the form steps, the navy primary button, and the way back under the button', async () => {
     await toOtpStep();
-    // Website auth_.forgot-password.tsx: text-center heading, bg-brand button, centred back link below the form.
     expect(
-      StyleSheet.flatten(screen.getByRole('header', { name: 'Verify & Reset' }).props.style),
-    ).toMatchObject({ textAlign: 'center' });
+      StyleSheet.flatten(screen.getByRole('header', { name: 'Verify & Reset' }).props.style).textAlign,
+    ).not.toBe('center');
     expect(within(screen.getByTestId('forgot.form')).getByTestId('forgot.change')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('forgot.change'));
     expect(
-      StyleSheet.flatten(screen.getByRole('header', { name: 'Reset Password' }).props.style),
-    ).toMatchObject({ textAlign: 'center' });
+      StyleSheet.flatten(screen.getByRole('header', { name: 'Reset Password' }).props.style).textAlign,
+    ).not.toBe('center');
     // Enabled on the phone step (the OTP step's button is disabled until 6 digits).
     expect(StyleSheet.flatten(screen.getByTestId('forgot.submit').props.style).backgroundColor).toBe(
-      colors.brand,
+      colors.primary,
     );
   });
 });

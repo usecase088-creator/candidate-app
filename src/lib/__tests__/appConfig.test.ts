@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 import type { ExpoConfig } from 'expo/config';
 
 import makeConfig from '../../../app.config';
@@ -109,6 +112,16 @@ describe('which backend each build talks to (D20)', () => {
     expect(cleartext('preview')).toBe(true);
     expect(cleartext('production')).toBe(false);
     expect(configFor({ APP_VARIANT: 'production' }).extra?.apiUrl).toMatch(LIVE);
+  });
+});
+
+describe('notification sound', () => {
+  it('bundles the app own notification tone for Android (res/raw) and iOS', () => {
+    const plugin = (configFor({ APP_VARIANT: 'production' }).plugins ?? []).find(
+      (p) => Array.isArray(p) && p[0] === 'expo-notifications',
+    ) as [string, { sounds?: string[] }] | undefined;
+    expect(plugin?.[1].sounds).toEqual(['./assets/sounds/notification.wav']);
+    expect(fs.existsSync(path.join(__dirname, '../../../assets/sounds/notification.wav'))).toBe(true);
   });
 });
 

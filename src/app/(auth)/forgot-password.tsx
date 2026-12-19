@@ -158,7 +158,7 @@ export default function ForgotPassword() {
                   testID="forgot.mobile"
                   label="Mobile Number"
                   leadingIcon={PHONE_ICON}
-                  placeholder="Enter 10-digit number"
+                  placeholder="10-digit mobile number"
                   keyboardType="phone-pad"
                   autoComplete="tel"
                   textContentType="telephoneNumber"
@@ -171,7 +171,6 @@ export default function ForgotPassword() {
                 <Button
                   testID="forgot.submit"
                   label={busy ? 'Sending OTP…' : 'Send OTP'}
-                  variant="brand"
                   trailingIcon={busy ? undefined : ARROW_RIGHT}
                   haptic="medium"
                   loading={busy}
@@ -197,7 +196,6 @@ export default function ForgotPassword() {
                 <Button
                   testID="forgot.submit"
                   label={busy ? 'Verifying…' : 'Verify OTP'}
-                  variant="brand"
                   haptic="medium"
                   loading={busy}
                   // Website: disabled until the 6 digits are in.
@@ -231,11 +229,10 @@ export default function ForgotPassword() {
                   onChangeText={setPassword}
                   editable={!busy}
                 />
-                <PasswordRequirements testIDPrefix="forgot" />
+                <PasswordRequirements testIDPrefix="forgot" value={password} />
                 <Button
                   testID="forgot.submit"
                   label={busy ? 'Resetting…' : 'Reset Password'}
-                  variant="brand"
                   haptic="medium"
                   loading={busy}
                   // Website: disabled until the new password has 8 characters.
@@ -249,14 +246,8 @@ export default function ForgotPassword() {
 
           {step === 'success' && (
             <>
-              <Heading title="Success!" subtitle="Your password has been reset successfully." />
-              <Button
-                testID="forgot.signin"
-                label="Sign in"
-                variant="brand"
-                haptic="medium"
-                onPress={signInNow}
-              />
+              <Heading title="Success!" subtitle="Your password has been reset successfully." center />
+              <Button testID="forgot.signin" label="Sign in" haptic="medium" onPress={signInNow} />
             </>
           )}
         </View>
@@ -322,14 +313,15 @@ function HeroIcon({ testID, name }: { testID: string; name: typeof KEY }) {
   );
 }
 
-/** Website: the heading is centred on every step. */
-function Heading({ title, subtitle }: { title: string; subtitle: string }) {
+/** Client review D35 (g04): left-aligned like the sign-in and sign-up headings. */
+function Heading({ title, subtitle, center }: { title: string; subtitle: string; center?: boolean }) {
+  const align = center ? 'center' : undefined;
   return (
     <View style={styles.group}>
-      <AppText variant="display" align="center">
+      <AppText variant="display" align={align}>
         {title}
       </AppText>
-      <AppText color="mutedForeground" align="center">
+      <AppText color="mutedForeground" align={align}>
         {subtitle}
       </AppText>
     </View>

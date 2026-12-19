@@ -1,13 +1,12 @@
 // Sign in — website auth.tsx (mode "signin"), docs/reference/SCREENS.md §1.
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, type FieldErrors, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { LottieAnimation } from '@/components/ui/LottieAnimation';
 import { PasswordInput } from '@/components/ui/PasswordInput';
@@ -24,14 +23,12 @@ import { loginErrorMessage, ROLE_MISMATCH_MESSAGE, signOutNotice } from '@/featu
 import { useSession } from '@/features/auth/sessionStore';
 import { hasSignInTarget, takeSignInTarget } from '@/features/auth/signInGate';
 import { firstError, loginSchema, type LoginValues } from '@/features/auth/validation';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 
 /** Website: success animation, then go in after 1.2 s (D19). */
 const SUCCESS_DELAY_MS = 1200;
 const FIELD_ORDER = ['email', 'password'] as const;
-const SPARKLES = { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' } as const;
 const CHECK = { ios: 'checkmark.circle', android: 'check_circle', web: 'check_circle' } as const;
-const ARROW_RIGHT = { ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' } as const;
 const MAIL = { ios: 'envelope', android: 'mail', web: 'mail' } as const;
 const LOCK = { ios: 'lock', android: 'lock', web: 'lock' } as const;
 /** Website auth.tsx card footer. */
@@ -209,44 +206,27 @@ export default function Login() {
           </View>
         </View>
 
-        {/* D33: the website "New to ApronHanger?" card (auth.tsx): sparkle tile, title, text, gradient button, promises. */}
+        {/* Client review D35 (g02/g03): the tabs already offer "Create Account", so the website card shrinks to one
+            line; the three promises share one row in equal columns (none wraps alone). */}
         <View style={styles.footer}>
-          <Card testID="login.signupCard" style={styles.signupCard}>
-            <View style={styles.sparkle}>
-              <Icon name={SPARKLES} size={22} tintColor={colors.brand} />
-            </View>
-            {/* Website: h3 text-sm semibold, p text-xs. */}
-            <AppText variant="rowTitle" accessibilityRole="header" align="center">
-              New to ApronHanger?
-            </AppText>
-            {/* Website wording kept (login page card). */}
-            <AppText variant="secondary" color="mutedForeground" align="center">
-              Build your verified candidate profile and unlock one-click applications to top hospitals.
-            </AppText>
-            <Button
+          <View testID="login.signupLine" style={styles.signupLine}>
+            <AppText color="mutedForeground">New to ApronHanger?</AppText>
+            <TextButton
               testID="login.signup"
               label="Create an account"
-              variant="gradient"
-              icon={SPARKLES}
-              iconColor="warning"
-              trailingIcon={ARROW_RIGHT}
               onPress={() => router.replace('/signup')}
             />
-            {/* Website: navy ticks, 11-pt medium muted text. No "•" separators: they hung at a line end when the row
-                wrapped at 360 pt (round 4); the ticks already separate the promises. */}
-            <View testID="login.promises" style={styles.promises}>
-              {PROMISES.map((p, i) => (
-                <Fragment key={p}>
-                  <View style={styles.promise}>
-                    <Icon testID={`login.promise.${i}.icon`} name={CHECK} size={14} tintColor={colors.primary} />
-                    <AppText variant="caption" color="mutedForeground">
-                      {p}
-                    </AppText>
-                  </View>
-                </Fragment>
-              ))}
-            </View>
-          </Card>
+          </View>
+          <View testID="login.promises" style={styles.promises}>
+            {PROMISES.map((p, i) => (
+              <View key={p} style={styles.promise}>
+                <Icon testID={`login.promise.${i}.icon`} name={CHECK} size={14} tintColor={colors.primary} />
+                <AppText variant="caption" color="mutedForeground" align="center">
+                  {p}
+                </AppText>
+              </View>
+            ))}
+          </View>
           <TrustLine testID="login.trust" />
         </View>
       </View>
@@ -263,23 +243,13 @@ const styles = StyleSheet.create({
   centre: { alignItems: 'center' },
   // Pushed to the bottom of a tall screen; on a short one it follows the form.
   footer: { marginTop: 'auto', gap: spacing['4'] },
-  signupCard: { alignItems: 'stretch', gap: spacing['3'], padding: spacing['5'] },
-  sparkle: {
-    alignSelf: 'center',
-    width: 48,
-    height: 48,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.brandSoft,
-  },
-  promises: {
+  signupLine: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
     alignItems: 'center',
-    columnGap: spacing['1'] + spacing['0.5'],
-    rowGap: spacing['1'],
+    justifyContent: 'center',
+    columnGap: spacing['1'],
   },
-  promise: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
+  promises: { flexDirection: 'row', gap: spacing['2'] },
+  promise: { flex: 1, alignItems: 'center', gap: spacing['0.5'] },
 });

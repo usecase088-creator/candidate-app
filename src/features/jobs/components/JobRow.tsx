@@ -8,14 +8,14 @@ import { LogoTile } from '@/components/ui/LogoTile';
 import { AppText } from '@/components/ui/Text';
 import { colors, ICON_BUTTON, logoTints, radius, shadows, spacing } from '@/theme/tokens';
 
-import { formatExp, formatLPA, postedLabel } from '../logic/format';
+import { formatExp, formatLPA, jobAgeDays, postedLabel } from '../logic/format';
 import { MatchRing } from './MatchRing';
 import { SaveButton } from './SaveButton';
 import { VerifiedBadge } from './VerifiedBadge';
 import { withAlpha } from './withAlpha';
 
 const LOGO = 40;
-const RING = 36;
+const RING = 40;
 const PIN = { ios: 'mappin', android: 'location_on', web: 'location_on' } as const;
 
 /** Website pill-blue / pill-indigo / pill-violet (styles.css): soft fill, AA text, a 1-pt border in the text hue. */
@@ -99,7 +99,7 @@ function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
 
         <View style={styles.bottom}>
           <AppText variant="caption" weight="regular" color="mutedForeground" style={styles.shrink}>
-            {postedLabel(job.postedDays)}
+            {postedLabel(jobAgeDays(job))}
           </AppText>
           <View style={styles.actions}>
             {job.matchPercent != null ? (

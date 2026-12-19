@@ -26,6 +26,9 @@ const job = makeJob({
   salaryMax: 4.5,
   location: 'Kolkata, West Bengal',
   postedDays: 0,
+  // No postedOn: these jobs set their age with postedDays (the fallback). The shared fixture's postedOn would date
+  // them all 25 Oct 2026, and the app now works the age out from postedOn (bug fix 2026-12-19).
+  postedOn: null,
   matchPercent: 52,
 });
 
@@ -103,7 +106,8 @@ describe('JobRow (website job card)', () => {
     expect(screen.getByText('Today')).toBeOnTheScreen();
     const ring = screen.getByTestId('job.match.n1');
     expect(ring.props.accessibilityLabel).toBe('52% match');
-    expect(flat(ring.props.style).width).toBe(36);
+    // Review 2026-12-19: 36 pt was cramped around "100%"; 40 pt gives the number room.
+    expect(flat(ring.props.style).width).toBe(40);
     const details = screen.getByTestId('job.details.n1');
     expect(details).toHaveTextContent('View Details');
     expect(flat(details.props.style).backgroundColor).toBe(colors.primary);
@@ -117,6 +121,19 @@ describe('JobRow (website job card)', () => {
     );
     expect(screen.queryByTestId('job.match.n1')).toBeNull();
     expect(screen.getByTestId('job.details.n1')).toBeOnTheScreen();
+  });
+
+  // Bug (2026-12-19): the backend never updates postedDays (always 0), so the age comes from postedOn.
+  it('the age comes from postedOn, not the stale postedDays the backend leaves at 0', async () => {
+    await renderWithProviders(
+      <JobRow
+        job={{ ...job, postedDays: 0, postedOn: new Date(Date.now() - 3 * 86_400_000).toISOString() }}
+        saved={false}
+        onOpen={() => {}}
+        onToggleSave={() => {}}
+      />,
+    );
+    expect(screen.getByText('3d ago')).toBeOnTheScreen();
   });
 
   it('older jobs say "3d ago" like the website', async () => {

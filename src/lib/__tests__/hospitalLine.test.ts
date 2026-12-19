@@ -1,22 +1,24 @@
 import { hospitalLine } from '../hospitalLine';
 
-const NBSP = ' ';
+const NBSP = '\u00A0';
 
 describe('hospitalLine', () => {
-  it('keeps the dot on the hospital line so a wrap never starts with "·"', () => {
-    expect(hospitalLine('Seed City Hospital', 'Kolkata')).toBe(`Seed City Hospital${NBSP}· Kolkata`);
+  // Review D35 (#11): "Seed Valley Care Centre ·" then "Radiology" on the next line left the dot dangling. The dot is
+  // glued to the word on each side, so it never ends or starts a line.
+  it('glues the dot to the word on each side, so it never ends or starts a line', () => {
+    expect(hospitalLine('Seed City Hospital', 'Kolkata')).toBe(`Seed City Hospital${NBSP}·${NBSP}Kolkata`);
   });
 
-  it('never glues the place to the hospital, so a long hospital name is not pushed down whole (round 4)', () => {
+  it('only those two words are glued: the hospital and the place still wrap normally (round 4)', () => {
     const line = hospitalLine('Seed Valley Care Centre', 'Radiology');
-    expect(line).toBe(`Seed Valley Care Centre${NBSP}· Radiology`);
-    // The only break the line forbids is before the dot.
-    expect(line.split(NBSP)).toHaveLength(2);
-  });
-
-  it('never makes the place one unbreakable unit, so large text cannot split a word ("Gene / ral", round 4)', () => {
-    expect(hospitalLine('Seed City Hospital', 'General Medicine')).toBe(`Seed City Hospital${NBSP}· General Medicine`);
-    expect(hospitalLine('Seed Hospital', 'Bengaluru, Karnataka')).toBe(`Seed Hospital${NBSP}· Bengaluru, Karnataka`);
+    expect(line).toBe(`Seed Valley Care Centre${NBSP}·${NBSP}Radiology`);
+    expect(line.split(NBSP)).toHaveLength(3);
+    expect(hospitalLine('Seed City Hospital', 'General Medicine')).toBe(
+      `Seed City Hospital${NBSP}·${NBSP}General Medicine`,
+    );
+    expect(hospitalLine('Seed Hospital', 'Bengaluru, Karnataka')).toBe(
+      `Seed Hospital${NBSP}·${NBSP}Bengaluru, Karnataka`,
+    );
   });
 
   it('is only the hospital when there is no place', () => {

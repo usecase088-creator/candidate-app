@@ -36,8 +36,8 @@ const REMOVE_SLOP = touchSlop(REMOVE_ICON_SIZE);
 const XMARK = { ios: 'xmark', android: 'close', web: 'close' } as const;
 
 /**
- * D32 selectable pill (categories, countries, cities, job types, sort). Tonal when idle, brandSoft + brand when
- * selected; press feedback and a selection haptic through PressableScale.
+ * D32 selectable pill (categories, countries, cities, job types, sort). Tonal when idle, filled navy with a light label
+ * when selected (review 2026-12-19: the outlined tint read as a weak selection); press feedback and a selection haptic through PressableScale.
  */
 export function Chip({
   testID,
@@ -50,7 +50,7 @@ export function Chip({
   disabled,
   role,
 }: ChipProps) {
-  const tint = selected ? colors.brand : colors.foreground;
+  const tint = selected ? colors.primaryForeground : colors.foreground;
   return (
     <PressableScale
       testID={testID}
@@ -68,7 +68,7 @@ export function Chip({
         testID={`${testID}.label`}
         variant="secondary"
         weight="medium"
-        color={selected ? 'brandText' : 'foreground'}
+        color={selected ? 'primaryForeground' : 'foreground'}
         numberOfLines={1}
       >
         {label}
@@ -99,7 +99,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing['3'],
   },
   idle: { backgroundColor: colors.fill },
-  // minHeight is the border box in Yoga, so the chip stays 32 tall in both states.
-  selected: { backgroundColor: colors.brandSoft, borderWidth: 1.5, borderColor: colors.brand },
+  selected: { backgroundColor: colors.primary },
   remove: { borderRadius: radius.full },
 });

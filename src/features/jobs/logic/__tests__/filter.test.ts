@@ -22,6 +22,9 @@ const job = (over: Partial<Job>): Job => ({
   requirements: [],
   perks: [],
   postedDays: 0,
+  // No postedOn: these jobs set their age with postedDays (the fallback). The shared fixture's postedOn would date
+  // them all 25 Oct 2026, and the app now works the age out from postedOn (bug fix 2026-12-19).
+  postedOn: null,
   ...over,
 });
 
@@ -32,6 +35,7 @@ const nurse = job({
   category: 'Nurses',
   salaryMax: 4.5,
   postedDays: 2,
+  postedOn: null,
   type: 'Full-time',
   experienceMin: 1,
   experienceMax: 5,
@@ -46,6 +50,7 @@ const doctor = job({
   category: 'Doctors',
   salaryMax: 40,
   postedDays: 0,
+  postedOn: null,
   type: 'Locum',
   experienceMin: 8,
   experienceMax: 15,
@@ -60,6 +65,7 @@ const tech = job({
   category: 'Technicians',
   salaryMax: 3,
   postedDays: 9,
+  postedOn: null,
   type: 'Part-time',
   experienceMin: 0,
   experienceMax: 2,
@@ -100,6 +106,17 @@ describe('applyFilters', () => {
 
   it('default: all jobs, latest first (postedDays ascending)', () => {
     expect(run({})).toEqual(['d', 'n', 't']);
+  });
+  // Bug (2026-12-19): postedDays is always 0 from the backend, so "Latest roles" sorts by postedOn.
+  it('latest first by postedOn when every postedDays is the stale 0', () => {
+    const dated = (id: string, postedOn: string) => ({ ...jobs[0]!, id, postedDays: 0, postedOn });
+    const list = [
+      dated('old', '2026-11-01T10:00:00.000Z'),
+      dated('new', '2026-12-18T10:00:00.000Z'),
+      dated('mid', '2026-12-05T10:00:00.000Z'),
+    ];
+    const ids = applyFilters(list, { query: '', city: '', category: null, ...DEFAULT_FILTERS }).map((j) => j.id);
+    expect(ids).toEqual(['new', 'mid', 'old']);
   });
   it('cities (exact match on job.city)', () => {
     expect(run({ cities: ['Kolkata', 'Pune'] })).toEqual(['n', 't']);

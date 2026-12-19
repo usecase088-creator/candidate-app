@@ -13,21 +13,17 @@ import { useSession } from '@/features/auth/sessionStore';
 import { ABOUT_URL, CODE_OF_CONDUCT_URL, PRIVACY_URL, TERMS_URL } from '@/lib/site';
 import { colors, spacing } from '@/theme/tokens';
 
+// Client review D35 (s60): one outline icon family; the legal rows end in the list chevron.
 const ICONS = {
   about: { ios: 'info.circle', android: 'info', web: 'info' },
-  conduct: { ios: 'checkmark.seal', android: 'verified', web: 'verified' },
+  conduct: { ios: 'hand.raised', android: 'handshake', web: 'handshake' },
   privacy: { ios: 'lock.shield', android: 'shield', web: 'shield' },
-  terms: { ios: 'doc.text', android: 'description', web: 'description' },
-  external: { ios: 'arrow.up.right', android: 'open_in_new', web: 'open_in_new' },
+  terms: { ios: 'doc.text', android: 'article', web: 'article' },
   signOut: { ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' },
   delete: { ios: 'trash', android: 'delete', web: 'delete' },
 } as const;
 const ICON_SIZE = 24;
 const ROW_INSET = spacing['4'] + ICON_SIZE + spacing['3'];
-
-const external = (testID: string) => (
-  <Icon testID={`${testID}.external`} name={ICONS.external} size={18} tintColor={colors.mutedForeground} />
-);
 
 /** D32 R2 (issue 19): every leading icon in brand blue; only the destructive row is red. */
 const lead = (testID: string, name: (typeof ICONS)[keyof typeof ICONS], tint: string = colors.brand) => (
@@ -49,28 +45,24 @@ export function SettingsScreen() {
           testID="settings.aboutPdf"
           title="About"
           leading={lead('settings.aboutPdf', ICONS.about)}
-          trailing={external('settings.aboutPdf')}
           onPress={() => void WebBrowser.openBrowserAsync(ABOUT_URL)}
         />
         <ListRow
           testID="settings.conduct"
           title="Code of Conduct"
           leading={lead('settings.conduct', ICONS.conduct)}
-          trailing={external('settings.conduct')}
           onPress={() => void WebBrowser.openBrowserAsync(CODE_OF_CONDUCT_URL)}
         />
         <ListRow
           testID="settings.privacy"
           title="Privacy Policy"
           leading={lead('settings.privacy', ICONS.privacy)}
-          trailing={external('settings.privacy')}
           onPress={() => void WebBrowser.openBrowserAsync(PRIVACY_URL)}
         />
         <ListRow
           testID="settings.terms"
           title="Terms & Conditions"
           leading={lead('settings.terms', ICONS.terms)}
-          trailing={external('settings.terms')}
           onPress={() => void WebBrowser.openBrowserAsync(TERMS_URL)}
         />
       </ListGroup>

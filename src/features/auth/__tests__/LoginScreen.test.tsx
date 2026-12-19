@@ -11,7 +11,7 @@ import { appRoutes } from '@/test/appRoutes';
 import { loginResponse, recruiterUser } from '@/test/fixtures/auth';
 import { API } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
-import { colors, fontSizes, radius, shadows } from '@/theme/tokens';
+import { colors, fontSizes } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -87,20 +87,20 @@ describe('layout (website wording)', () => {
     expect(screen.queryByTestId('login.submit.gradient')).toBeNull();
   });
 
-  it('D33: "New to ApronHanger?" is the website card with the gradient "Create an account" button and the three promises', async () => {
+  // Client review D35 (g02/g03): the tabs already offer "Create Account"; the card shrinks to one line, and the
+  // three promises sit on one row (equal columns) so none wraps alone.
+  it('"New to ApronHanger? Create an account" is one line; the three promises share one row', async () => {
     await openLogin();
-    const card = screen.getByTestId('login.signupCard');
-    expect(StyleSheet.flatten(card.props.style)).toMatchObject({
-      backgroundColor: colors.surface,
-      borderRadius: radius.card,
-      boxShadow: shadows.card,
-    });
-    const inCard = within(card);
-    expect(inCard.getByText('New to ApronHanger?')).toBeOnTheScreen();
-    expect(inCard.getByTestId('login.signup')).toHaveProp('accessibilityRole', 'button');
-    expect(inCard.getByTestId('login.signup.gradient')).toBeOnTheScreen();
+    const line = screen.getByTestId('login.signupLine');
+    expect(within(line).getByText('New to ApronHanger?')).toBeOnTheScreen();
+    expect(within(line).getByTestId('login.signup')).toHaveProp('accessibilityRole', 'button');
+    expect(screen.queryByTestId('login.signup.gradient')).toBeNull();
+    expect(screen.queryByTestId('login.signupCard')).toBeNull();
+    const row = screen.getByTestId('login.promises');
+    expect(StyleSheet.flatten(row.props.style)).toMatchObject({ flexDirection: 'row' });
+    expect(StyleSheet.flatten(row.props.style).flexWrap).toBeUndefined();
     for (const promise of ['100% Free', 'Verified Hospitals', 'Fast Response'])
-      expect(inCard.getByText(promise)).toBeOnTheScreen();
+      expect(within(row).getByText(promise)).toBeOnTheScreen();
   });
 
   it('has the Sign In / Create Account tabs, Sign In selected', async () => {

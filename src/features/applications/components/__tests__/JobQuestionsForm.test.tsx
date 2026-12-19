@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import type { CustomFieldResponses } from '@/api/schemas/applications';
 import { jobQuestions } from '@/test/fixtures/applications';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { CustomFieldSchema } from '@/api/schemas/applications';
+import { colors, radius, shadows } from '@/theme/tokens';
+
 import { JobQuestionsForm } from '../JobQuestionsForm';
 
 const fields = jobQuestions.map((q) => CustomFieldSchema.parse(q));
@@ -139,6 +141,25 @@ describe('answering', () => {
     );
     await fireEvent.changeText(screen.getByTestId('q.d'), '1 Nov');
     expect(seen.at(-1)).toEqual({ d: '1 Nov' });
+  });
+});
+
+// Review D35 (#24): questions without a hospital placeholder were blank boxes, and the questions sat loose on the grey
+// while the choices above are white cards.
+describe('review D35', () => {
+  it('a box without a placeholder of its own gets a plain one', async () => {
+    await renderWithProviders(<Harness />);
+    expect(screen.getByTestId('q.q_scans').props.placeholder).toBe('Enter a number');
+    expect(screen.getByTestId('q.q_notes').props.placeholder).toBe('Type your answer');
+  });
+
+  it('the questions sit in one white card', async () => {
+    await renderWithProviders(<Harness />);
+    expect(StyleSheet.flatten(screen.getByTestId('q').props.style)).toMatchObject({
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      boxShadow: shadows.card,
+    });
   });
 });
 

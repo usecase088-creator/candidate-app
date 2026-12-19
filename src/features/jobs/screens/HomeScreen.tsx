@@ -58,13 +58,13 @@ const QUICK_LINKS: QuickLink[] = [
   },
   {
     testID: 'home.link.gov',
-    label: 'Govt Jobs',
+    label: 'Govt jobs',
     path: '/gov-jobs',
     icon: { ios: 'building.columns', android: 'account_balance' },
   },
   {
     testID: 'home.link.intl',
-    label: 'International Jobs',
+    label: 'International jobs',
     path: '/intl-jobs',
     icon: { ios: 'globe', android: 'public' },
   },
@@ -159,7 +159,8 @@ export function HomeScreen() {
           maxFontSizeMultiplier={1.3}
           style={styles.subtitle}
         >
-          Browse verified healthcare openings across India — salary disclosed, credentials checked.
+          {/* A no-break space keeps the dash with "India" (review 2026-12-19: it dangled alone at a line end). */}
+          {'Browse verified healthcare openings across India\u00A0— salary disclosed, credentials checked.'}
         </AppText>
         <View style={styles.ticker}>
           <JobTicker
@@ -218,11 +219,14 @@ export function HomeScreen() {
                 onPress={() => (signedIn ? router.push(link.path) : goToSignIn(link.path))}
                 style={styles.tile}
               >
-                <Icon
-                  name={{ ...link.icon, web: link.icon.android }}
-                  tintColor={colors.brand}
-                  size={TILE_ICON}
-                />
+                {/* Review 2026-12-19: the icon in a tinted brand circle (Zomato/District shortcut tiles). */}
+                <View testID={`${link.testID}.icon`} style={styles.tileIcon}>
+                  <Icon
+                    name={{ ...link.icon, web: link.icon.android }}
+                    tintColor={colors.brand}
+                    size={TILE_GLYPH}
+                  />
+                </View>
                 <AppText
                   variant="secondary"
                   weight="medium"
@@ -273,7 +277,12 @@ export function HomeScreen() {
         error={jobsQuery.error}
         onRetry={() => void jobsQuery.refetch()}
         retrying={jobsQuery.isFetching}
-        skeleton={<JobListSkeleton testID="home.loading" />}
+        skeleton={
+          // The same 16-pt gap under the tiles as the loaded chips row (review 2026-12-19: it touched the tiles).
+          <View testID="home.loading.wrap" style={styles.loadingGap}>
+            <JobListSkeleton testID="home.loading" />
+          </View>
+        }
       />
     ) : visible.length === 0 ? (
       <EmptyState
@@ -311,11 +320,14 @@ export function HomeScreen() {
 /** Openings shown in the hero ticker. */
 const TICKER_COUNT = 8;
 const TILE_ICON = 22;
-const TILE_PAD_TOP = spacing['3'];
+/** Tile icon: a 28-pt tinted circle around an 18-pt glyph. */
+const TILE_CIRCLE = 28;
+const TILE_GLYPH = 18;
+const TILE_PAD_TOP = spacing['2'];
 const TILE_PAD_BOTTOM = spacing['2'];
-/** Fits the icon and two label lines, so a wrapped "International Jobs" keeps the three tiles equal. */
+/** Fits the icon circle and two label lines, so a wrapped "International jobs" keeps the three tiles equal. */
 const TILE_MIN_HEIGHT =
-  TILE_PAD_TOP + TILE_ICON + spacing['1'] + 2 * fontSizes.sm.lineHeight + TILE_PAD_BOTTOM;
+  TILE_PAD_TOP + TILE_CIRCLE + spacing['1'] + 2 * fontSizes.sm.lineHeight + TILE_PAD_BOTTOM;
 const SEARCH_ICON = 18;
 /** The Home search pill and its round arrow button. */
 const SEARCH_PILL = 52;
@@ -361,7 +373,12 @@ const styles = StyleSheet.create({
     borderColor: withAlpha(colors.brand, 0.25),
   },
   pulse: { width: PULSE_DOT, height: PULSE_DOT },
-  pulseDot: { width: PULSE_DOT, height: PULSE_DOT, borderRadius: PULSE_DOT / 2, backgroundColor: colors.brand },
+  pulseDot: {
+    width: PULSE_DOT,
+    height: PULSE_DOT,
+    borderRadius: PULSE_DOT / 2,
+    backgroundColor: colors.brand,
+  },
   pulseRing: { position: 'absolute' },
   shrink: { flexShrink: 1 },
   // Light ink on the navy aurora (HeroAurora); the search card stays white for contrast.
@@ -401,7 +418,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: TILE_MIN_HEIGHT,
     alignItems: 'center',
-    // Icons on one line even when a label wraps ("International Jobs" on narrow phones).
+    // Icons on one line even when a label wraps ("International jobs" on narrow phones).
     justifyContent: 'flex-start',
     gap: spacing['1'],
     paddingHorizontal: spacing['1'],
@@ -414,6 +431,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     boxShadow: shadows.card,
   },
+  tileIcon: {
+    width: TILE_CIRCLE,
+    height: TILE_CIRCLE,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+    backgroundColor: colors.brandSoft,
+  },
+  loadingGap: { paddingTop: spacing['4'] },
   // The rail runs to the screen edges; its side margin is inside the scroller (CategoryChips).
   chips: { paddingTop: spacing['4'] },
   // Title, then the count under it: side by side they broke at 320 pt.

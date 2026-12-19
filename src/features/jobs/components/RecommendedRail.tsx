@@ -105,7 +105,7 @@ export function RecommendedRail({ jobs, showPrompt, onOpen }: Props) {
                 uri={j.hospitalLogoUrl}
                 size={40}
               />
-              <MatchRing testID={`recommended.match.${j.id}`} value={j.matchPercent} size={36} />
+              <MatchRing testID={`recommended.match.${j.id}`} value={j.matchPercent} size={40} />
             </View>
             {/* Website: the name wraps (break-words), then the same "Verified" pill as the list cards. */}
             <View style={styles.hospital}>

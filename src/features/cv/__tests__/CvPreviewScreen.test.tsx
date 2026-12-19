@@ -157,10 +157,11 @@ describe('CV preview', () => {
       },
     });
     await open();
-    expect(await screen.findByTestId('cv.registration')).toHaveTextContent(
-      'Reg. no. WBMC/2017/45821 · West Bengal Medical Council',
-    );
+    // Client review D35: council, number and status together in the Registration section only.
+    const reg = await screen.findByTestId('cv.section.registration');
+    expect(reg).toHaveTextContent(/Council.*West Bengal Medical Council.*Reg\. no\..*WBMC\/2017\/45821/);
     expect(screen.getAllByText(/WBMC\/2017\/45821/)).toHaveLength(1);
+    expect(screen.queryByTestId('cv.registration')).toBeNull();
     expect(screen.getByTestId('cv.entry.experience.0.key')).toHaveTextContent(
       'Key procedures: PTCA, Rotablation',
     );
@@ -238,7 +239,8 @@ describe('CV preview', () => {
       expect(screen.queryByTestId('cv.metrics')).toBeNull();
     });
 
-    it('masthead: the name 24/700, title line, contact on one line, registration, then a brand rule', async () => {
+    // Client review D35 (s70): one contact item per line with its icon; an item never breaks across lines.
+    it('masthead: the name 24/700, title line, one contact item per line with an icon, then a brand rule', async () => {
       installJobsBackend({ me: doctor });
       await open();
       const name = await screen.findByTestId('cv.name');
@@ -247,10 +249,11 @@ describe('CV preview', () => {
         fontFamily: 'Inter_700Bold',
       });
       expect(screen.getByTestId('cv.titleLine')).toHaveTextContent('General Medicine');
-      expect(screen.getByTestId('cv.contact')).toHaveTextContent(
-        'ananya@example.test · 9830012345 · West Bengal',
-      );
-      expect(screen.getByTestId('cv.registration')).toHaveTextContent(/WBMC\/2017\/45821/);
+      expect(screen.getByTestId('cv.contact.email')).toHaveTextContent('ananya@example.test');
+      expect(screen.getByTestId('cv.contact.phone')).toHaveTextContent('9830012345');
+      expect(screen.getByTestId('cv.contact.location')).toHaveTextContent('West Bengal');
+      expect(screen.getByTestId('cv.contact.location.icon')).toBeOnTheScreen();
+      expect(screen.getByTestId('cv.contact.location.text').props.numberOfLines).toBe(1);
       expect(StyleSheet.flatten(screen.getByTestId('cv.masthead.rule').props.style)).toMatchObject({
         height: 1.5,
         backgroundColor: colors.brand,
@@ -315,12 +318,18 @@ describe('CV preview', () => {
       expect(StyleSheet.flatten(dates.props.style)).toMatchObject({ textAlign: 'left' });
     });
 
-    it('skills are plain comma-separated text, not chips', async () => {
+    // Client review D35: skills, technical skills and languages are one block with a label per row.
+    it('skills are plain comma-separated text in one labelled block, not chips', async () => {
       installJobsBackend({
-        me: { ...doctor, profile: { ...doctor.profile, clinicalSkills: ['PTCA', 'Echo'] } },
+        me: {
+          ...doctor,
+          profile: { ...doctor.profile, clinicalSkills: ['PTCA', 'Echo'], languages: ['English'] },
+        },
       });
       await open();
-      expect(await screen.findByTestId('cv.text.skills')).toHaveTextContent('PTCA, Echo');
+      expect(await screen.findByTestId('cv.entry.skills.0')).toHaveTextContent(/Clinical.*PTCA, Echo/);
+      expect(screen.getByTestId('cv.section.skills.title')).toHaveTextContent('Skills & Languages');
+      expect(screen.queryByTestId('cv.section.languages')).toBeNull();
       expect(screen.queryByTestId('cv.chip.PTCA')).toBeNull();
     });
 
@@ -359,14 +368,42 @@ describe('CV preview', () => {
       expect(screen.queryByTestId('cv.section.certifications')).toBeNull();
     });
 
-    it('the three actions sit in one wrapping row above the CV', async () => {
+    // Client review D35 (s70): a full-width Download PDF, then the two secondaries in one row at equal width.
+    // Found on the phone (2026-12-19): two half-width slots cut "Attached Document" to "Attached Documen". Each slot
+    // now starts at its label's width and they share what is left, so the long website label fits at 360 pt.
+    it('Download PDF is full width; Attached Document and Edit CV share the next row, each wide enough for its label', async () => {
+      const dims = jest
+        .spyOn(Dimensions, 'get')
+        .mockImplementation(() => ({ width: 360, height: 800, scale: 3, fontScale: 1 }));
       installJobsBackend({ me: doctor });
       await open();
-      const row = await screen.findByTestId('cv.actions');
-      expect(StyleSheet.flatten(row.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
-      expect(within(row).getByTestId('cv.pdf')).toBeOnTheScreen();
-      expect(within(row).getByTestId('cv.document')).toBeOnTheScreen();
-      expect(within(row).getByTestId('cv.edit')).toBeOnTheScreen();
+      const actions = await screen.findByTestId('cv.actions');
+      expect(within(actions).getByTestId('cv.pdf')).toBeOnTheScreen();
+      const row = within(actions).getByTestId('cv.actions.secondary');
+      expect(StyleSheet.flatten(row.props.style)).toMatchObject({ flexDirection: 'row' });
+      for (const id of ['cv.document.slot', 'cv.edit.slot']) {
+        expect(StyleSheet.flatten(within(row).getByTestId(id).props.style)).toMatchObject({ flexGrow: 1, flexShrink: 1, flexBasis: 'auto' });
+      }
+      expect(StyleSheet.flatten(screen.getByTestId('cv.pdf').props.style)).toMatchObject({ alignSelf: 'stretch' });
+      dims.mockRestore();
+    });
+
+    it('on a 320 pt phone the two secondary actions stack, so neither label is cut', async () => {
+      const dims = jest
+        .spyOn(Dimensions, 'get')
+        .mockImplementation(() => ({ width: 320, height: 640, scale: 2, fontScale: 1 }));
+      installJobsBackend({ me: doctor });
+      await open();
+      const row = await screen.findByTestId('cv.actions.secondary');
+      expect(StyleSheet.flatten(row.props.style)).toMatchObject({ flexDirection: 'column' });
+      dims.mockRestore();
+    });
+
+    it('at large text the two secondary actions stack', async () => {
+      installJobsBackend({ me: doctor });
+      await open();
+      const row = await screen.findByTestId('cv.actions.secondary');
+      expect(StyleSheet.flatten(row.props.style)).toMatchObject({ flexDirection: 'column' });
     });
 
     it('shows "Preparing…" on Download PDF while the PDF is made', async () => {

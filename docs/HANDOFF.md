@@ -1,8 +1,20 @@
-# Handoff (updated 2026-12-13: client-review rounds 1-5 pushed + preview build e7bfb610; earlier: D33 2026-12-10)
+# Handoff (updated 2026-12-20: D35 client round built locally, client doc of 28 app-only changes sent; earlier: e7bfb610 2026-12-13)
 
 Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
 
 ## Where we are
+
+- **2026-12-19/20 (D35, client round after e7bfb610):** built locally, tested on Raj's phone (debug APK, staging via the
+  view-only proxy), NOT pushed, NOT on a build. Local commits: `c15a13e` + the D35 fix commit on top. What is in it: see
+  D35 in `docs/DECISIONS.md` (in-app PDF viewer, own calendar, aurora hero + ticker, new Profile, CV, 10 interactions,
+  liquid heart, own StackHeader, one profile-strength %, own notification tone "Pluck" on the `alerts` channel, "posted"
+  age from `postedOn`). Three client-style review rounds were fixed. **Waiting on the client:** doc
+  `C:\dev\ah-builds\client\ApronHanger-app-ideas.pdf` (28 app-only changes vs the website, Yes/No each, plus 5 already
+  made). Build nothing from it until he answers. **Then:** one preview build (Raj OK needed, EAS minutes), and only after the
+  client installs it Raj merges `feat/push-sound` (`../job-hotfix`, local commit `b2ed6ed`) into staging. That branch is
+  not pushed yet: the GCM login on the laptop has no access to `apronhanger/job`; Raj signs in as `rajendra0000`.
+  Reference screenshots of Zomato/District/Blinkit/LinkedIn/Indeed: `C:\dev\ah-builds\refs`. Tone files:
+  `C:\dev\ah-builds\sounds`.
 
 - **2026-12-13 morning (Raj: "push it and start the preview build"):** all D33 + D34 commits pushed to `main`
   (`0fc5b91`; the GCM login now gets 403 on this repo, pushed with the `.env.local` `GITHUB_TOKEN`). Android preview

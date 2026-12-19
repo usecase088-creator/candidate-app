@@ -16,6 +16,7 @@ import { secureStorage } from '@/lib/secureStorage';
 import { initSentry, reportApiError, sendInstallCheckEvent } from '@/lib/sentry';
 import { filterSheetOptions } from '@/features/navigation/filterSheetOptions';
 import { PUSHED_SCREEN_TITLES } from '@/features/navigation/pushedScreens';
+import { StackHeader } from '@/features/navigation/StackHeader';
 import { FontGate } from '@/theme/FontGate';
 import { colors, fonts, fontSizes } from '@/theme/tokens';
 
@@ -63,11 +64,13 @@ export default function RootLayout() {
                 While restoring they render nothing and the splash stays on top. */}
             <UpdateGate>
               <PushListener />
-              {/* D32: pushed screens use the native header (system back chevron + title); the tabs and the auth
-                  screens draw their own chrome. */}
+              {/* D32: pushed screens get a stack header (back chevron + title); the tabs and the auth screens draw
+                  their own chrome. Review 2026-12-19: that header is StackHeader, the tabs' TopBar twin (same 52-pt
+                  row, title ~14 dp after the chevron); the native one was taller with a ~37 dp gap. */}
               <Stack
                 screenOptions={{
                   headerShown: true,
+                  header: (props) => <StackHeader {...props} />,
                   headerBackButtonDisplayMode: 'minimal',
                   headerTintColor: colors.brand,
                   headerShadowVisible: false,

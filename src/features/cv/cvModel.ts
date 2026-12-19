@@ -41,8 +41,6 @@ export type Cv = {
   summary: string;
   contact: string[];
   contactLines: [CvContactKind, string][];
-  /** "Reg. no. X · Council": the only place the number and council appear. */
-  registrationLine: string;
   /** The career in plain words ("7+ years experience"); anything zero is left out. */
   figures: string[];
   sections: CvSection[];
@@ -80,7 +78,8 @@ function formatDate(value: unknown): string {
   return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
 }
 
-const formatPeriod = (start: unknown, end: unknown, current: unknown) =>
+/** "Jan 2018 – Present": the CV and the Profile tab write periods the same way (client review D35, s51/s70). */
+export const formatPeriod = (start: unknown, end: unknown, current: unknown) =>
   [formatDate(start), current ? 'Present' : formatDate(end)].filter(Boolean).join(' – ');
 
 /** Website calculateExperienceYears: overlapping jobs are counted once, rounded to half a year. */
@@ -127,6 +126,11 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** A research figure worth printing: present and not zero. */
 const shown = (v: string) => v !== '' && v !== '0' && v !== '—';
 
+/** The one-line headline under the name, on the CV and the Profile tab: grade · specialty, else the saved headline. */
+export function headlineOf(p: Row): string {
+  return join([p.grade, text(p.specialty) || text(p.role)], ' · ') || text(p.headline);
+}
+
 export function buildCv(profile: Row): Cv {
   const p = profile;
   const experience = rows(p.experience);
@@ -170,12 +174,14 @@ export function buildCv(profile: Row): Cv {
       tag: text(q.year) || undefined,
     })),
   });
-  // The number and council are in the masthead line; the section keeps only the other facts, so nothing repeats.
+  // Client review D35: council, number and status together, here only (not in the masthead).
   add({
     title: 'Registration & Licensing',
     kind: 'registration',
     items: (
       [
+        ['Council', text(p.registrationCouncil)],
+        ['Reg. no.', text(p.registrationNumber)],
         ['Licence status', text(p.licenseStatus)],
         ['Specialist register', text(p.specialistRegisterStatus)],
         ['Renewal', formatDate(p.revalidationDate)],
@@ -238,12 +244,20 @@ export function buildCv(profile: Row): Cv {
       tag: text(c.year) || undefined,
     })),
   });
-  if (clinicalSkills.length > 0)
-    add({ title: 'Clinical Skills', kind: 'skills', items: [{ heading: '', chips: clinicalSkills }] });
-  if (technicalSkills.length > 0)
-    add({ title: 'Technical Skills', kind: 'systems', items: [{ heading: '', chips: technicalSkills }] });
-  if (languages.length > 0)
-    add({ title: 'Languages', kind: 'languages', items: [{ heading: '', chips: languages }] });
+  // Client review D35: one block instead of three one-line sections.
+  add({
+    title: 'Skills & Languages',
+    kind: 'skills',
+    items: (
+      [
+        ['Clinical', clinicalSkills],
+        ['Technical', technicalSkills],
+        ['Languages', languages],
+      ] as const
+    )
+      .filter(([, list]) => list.length > 0)
+      .map(([heading, chips]) => ({ heading, chips: [...chips] })),
+  });
   add({
     title: 'Availability',
     kind: 'availability',
@@ -262,16 +276,14 @@ export function buildCv(profile: Row): Cv {
       ['location', text(p.state) || text(p.city)],
     ] as [CvContactKind, string][]
   ).filter(([, v]) => v);
-  const regNumber = text(p.registrationNumber);
   const procedureFigure = procedureVolume > 0 ? `${procedureVolume}+ procedures` : '';
 
   return {
     name: text(p.name),
-    titleLine: join([p.grade, text(p.specialty) || text(p.role)], ' · ') || text(p.headline),
+    titleLine: headlineOf(p),
     summary: text(p.summary),
     contact: contactLines.map(([, v]) => v),
     contactLines,
-    registrationLine: join([regNumber && `Reg. no. ${regNumber}`, p.registrationCouncil], ' · '),
     figures: [
       years > 0 ? `${years}+ years experience` : '',
       procedureFigure,

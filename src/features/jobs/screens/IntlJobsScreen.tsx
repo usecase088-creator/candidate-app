@@ -33,7 +33,7 @@ const GLOBE_ICON = { ios: 'globe', android: 'public', web: 'public' } as const;
 
 /**
  * Website foreign-jobs.tsx: the 11-column table becomes one 5-line row per listing (D32). The native stack header
- * carries the title "International healthcare jobs"; the content starts with the subtitle, the stats strip, search and country chips.
+ * carries the title "International jobs"; the content starts with the subtitle, the stats strip, search and country chips.
  */
 export function IntlJobsScreen() {
   const query = useIntlJobs();

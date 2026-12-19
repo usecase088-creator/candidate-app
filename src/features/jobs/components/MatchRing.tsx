@@ -17,8 +17,8 @@ import { colors, fontSizes } from '@/theme/tokens';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const FILL_MS = 600;
-/** Below this size the % is set at 10 pt so "100%" stays inside the ring. */
-const SMALL = 40;
+/** Below this size the % is set at 10 pt so "100%" stays inside the ring with room (the 40-pt list rings). */
+const SMALL = 44;
 
 /** The dash offset that leaves `value`% of the circle drawn. */
 export function arcOffset(value: number, circumference: number): number {
@@ -103,6 +103,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Stays inside a 36-pt ring.
+  // Stays inside the 36-40 pt rings.
   small: fontSizes['2xs'],
 });

@@ -19,23 +19,27 @@ beforeEach(() => {
   jest.mocked(useFonts).mockReturnValue([true, null]);
 });
 
-// D32: pushed screens use the native stack header (system back chevron + title). The stretched ghost "← Back" buttons
-// and the duplicated in-content titles are gone; a deep link still has somewhere to go back to (the tabs are anchored).
-describe('pushed screens: native header', () => {
+// D32: pushed screens use the stack header (back chevron + title). The stretched ghost "← Back" buttons and the
+// duplicated in-content titles are gone; a deep link still has somewhere to go back to (the tabs are anchored).
+// Review 2026-12-19: the header is our StackHeader (same 52-pt row as the tabs' TopBar), not the native one.
+describe('pushed screens: stack header', () => {
   it.each([
     ['/settings', 'settings.screen', 'Settings'],
     ['/notifications', 'notifications.screen', 'Notifications'],
     ['/saved-jobs', 'saved.screen', 'Saved jobs'],
     ['/delete-account', 'delete.screen', 'Delete account'],
   ])(
-    '%s leaves its title to the native header and has no in-content Back button',
+    '%s shows its title once, in the stack header, with one Back button (the header chevron)',
     async (url, testID, title) => {
       installJobsBackend({ jobs: [], saved: [] });
       await startSignedIn(url, testID);
-      // Jest does not draw the native header; what matters is that the content no longer repeats the title...
-      expect(screen.queryByRole('header', { name: title })).toBeNull();
-      // ...and no longer draws its own Back button.
+      // The header carries the title; the content does not repeat it...
+      expect(screen.getAllByRole('header', { name: title })).toHaveLength(1);
+      expect(screen.getByTestId('stack.header.title')).toHaveTextContent(title);
+      // ...and the only Back button is the header's chevron.
       expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+      expect(screen.getAllByRole('button', { name: 'Go back' })).toHaveLength(1);
+      expect(screen.getByTestId('stack.header.back')).toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: /back to/i })).toBeNull();
     },
   );
@@ -59,8 +63,9 @@ describe('pushed screens: native header', () => {
       ]),
     );
     // The website h1s in sentence case, without the emoji.
-    expect(PUSHED_SCREEN_TITLES['gov-jobs']).toBe('Government jobs & exams');
-    expect(PUSHED_SCREEN_TITLES['intl-jobs']).toBe('International healthcare jobs');
+    // Review 2026-12-19: the website h1s were truncated in the bar at 360 dp; short forms fit at 320 pt too.
+    expect(PUSHED_SCREEN_TITLES['gov-jobs']).toBe('Government jobs');
+    expect(PUSHED_SCREEN_TITLES['intl-jobs']).toBe('International jobs');
     // Client review 2026-12-12: the role is in the header card, so the bar no longer repeats it.
     expect(PUSHED_SCREEN_TITLES['job/[id]']).toBe('Job details');
     for (const title of Object.values(PUSHED_SCREEN_TITLES)) {
@@ -98,6 +103,7 @@ describe('pushed screens: native header', () => {
     await startSignedIn('/', 'home.screen');
     // D33: the footer repeats the wordmark at the end of the page; the header brand must still be there once.
     expect(screen.getAllByTestId('topbar.brand')).toHaveLength(1);
+    expect(screen.queryByTestId('stack.header')).toBeNull();
   });
 });
 

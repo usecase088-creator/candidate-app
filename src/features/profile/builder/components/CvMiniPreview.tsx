@@ -11,7 +11,8 @@ const MAX_SKILLS = 3;
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
 const rows = (v: unknown): Record<string, unknown>[] =>
   Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null) : [];
-const words = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+const words = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 
 /**
  * Website CvMiniPreview: the CV the form will make, in small (name, headline, the first two positions, three
@@ -27,7 +28,12 @@ export function CvMiniPreview({ testID, profile }: { testID: string; profile: Pr
         {text(profile.name)}
       </AppText>
       {headline ? (
-        <AppText testID={`${testID}.headline`} variant="secondary" color="primaryForegroundMuted" numberOfLines={2}>
+        <AppText
+          testID={`${testID}.headline`}
+          variant="secondary"
+          color="primaryForegroundMuted"
+          numberOfLines={2}
+        >
           {headline}
         </AppText>
       ) : null}
@@ -49,7 +55,12 @@ export function CvMiniPreview({ testID, profile }: { testID: string; profile: Pr
         <View style={styles.skills}>
           {skills.map((s, i) => (
             <View key={s} style={styles.skill}>
-              <AppText testID={`${testID}.skill.${i}`} variant="caption" color="primaryForeground" numberOfLines={1}>
+              <AppText
+                testID={`${testID}.skill.${i}`}
+                variant="caption"
+                color="primaryForeground"
+                numberOfLines={1}
+              >
                 {s}
               </AppText>
             </View>

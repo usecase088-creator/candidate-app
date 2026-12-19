@@ -28,6 +28,9 @@ const nurse = makeJob({
   experienceMin: 1,
   experienceMax: 5,
   postedDays: 2,
+  // No postedOn: these jobs set their age with postedDays (the fallback). The shared fixture's postedOn would date
+  // them all 25 Oct 2026, and the app now works the age out from postedOn (bug fix 2026-12-19).
+  postedOn: null,
   matchPercent: 60,
 });
 const doctor = makeJob({
@@ -42,6 +45,7 @@ const doctor = makeJob({
   experienceMin: 8,
   experienceMax: 15,
   postedDays: 0,
+  postedOn: null,
   matchPercent: 90,
 });
 const tech = makeJob({
@@ -56,6 +60,7 @@ const tech = makeJob({
   experienceMin: 0,
   experienceMax: 2,
   postedDays: 9,
+  postedOn: null,
   matchPercent: 52,
 });
 
@@ -257,13 +262,15 @@ describe('Search: filter sheet', () => {
     }
   });
 
-  it('D32 R2 (issue 17): the salary caption is hidden while the stepper says "Any", shown once a minimum is set', async () => {
+  // D32 R2 (issue 17): no "₹0+ LPA minimum" next to "Any". Review 2026-12-19: Salary was the only group without a
+  // caption, so its row sat differently; at "Any" it now says what the stepper sets.
+  it('the salary caption says "Minimum LPA" while the stepper says "Any", the amount once a minimum is set', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
     await search();
     await screen.findByTestId('job.card.n1');
     await openFilters();
     expect(screen.getByTestId('filters.salary.value')).toHaveTextContent('Any');
-    expect(screen.queryByTestId('filters.group.salary.meta')).toBeNull();
+    expect(screen.getByTestId('filters.group.salary.meta')).toHaveTextContent('Minimum LPA');
     expect(screen.queryByText('₹0+ LPA minimum')).toBeNull();
     await fireEvent.press(screen.getByTestId('filters.salary.plus'));
     expect(screen.getByTestId('filters.group.salary.meta')).toHaveTextContent('₹2+ LPA minimum');
@@ -351,12 +358,41 @@ describe('Search: filter sheet looks like the website panel', () => {
     await screen.findByTestId('job.card.n1');
     await openFilters();
     const header = screen.getByTestId('filters.header');
-    expect(header).toHaveProp('colors', gradients.filters.colors.map((c) => processColor(c)));
+    expect(header).toHaveProp(
+      'colors',
+      gradients.filters.colors.map((c) => processColor(c)),
+    );
     expect(within(header).getByText('Premium filters')).toBeOnTheScreen();
     expect(within(header).getByText('Refine search')).toBeOnTheScreen();
     const tile = within(header).getByTestId('filters.insight.roles');
     expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ backgroundColor: glass.darkFill });
     expect(within(header).getByTestId('filters.close')).toBeOnTheScreen();
+  });
+
+  // Review 2026-12-19 (s22/s23): the header took ~20% of the sheet, "No filters applied" floated alone above ~130 px of
+  // space, and the half-width steppers left the right half of their rows empty.
+  it('compact header: the applied count is a caption under the title, the insight tiles are one slim strip', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await search();
+    await screen.findByTestId('job.card.n1');
+    await openFilters();
+    const header = screen.getByTestId('filters.header');
+    expect(within(header).getByTestId('filters.summary')).toHaveTextContent('No filters applied');
+    const tile = StyleSheet.flatten(within(header).getByTestId('filters.insight.roles').props.style);
+    expect(tile).toMatchObject({ flexDirection: 'row', alignItems: 'center' });
+  });
+
+  it('the Experience and Salary steppers sit on their group title row, on the right', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await search();
+    await screen.findByTestId('job.card.n1');
+    await openFilters();
+    expect(
+      within(screen.getByTestId('filters.group.exp.top')).getByTestId('filters.exp.plus'),
+    ).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('filters.group.salary.top')).getByTestId('filters.salary.plus'),
+    ).toBeOnTheScreen();
   });
 
   // Round 2 review (s22): SALARY (no caption at "Any") floated at the top of its 36-pt tile; the header text is centred
@@ -368,7 +404,10 @@ describe('Search: filter sheet looks like the website panel', () => {
     await openFilters();
     for (const key of ['sort', 'salary']) {
       const row = screen.getByTestId(`filters.group.${key}.top`);
-      expect(StyleSheet.flatten(row.props.style)).toMatchObject({ flexDirection: 'row', alignItems: 'center' });
+      expect(StyleSheet.flatten(row.props.style)).toMatchObject({
+        flexDirection: 'row',
+        alignItems: 'center',
+      });
     }
     expect(StyleSheet.flatten(screen.getByTestId('filters.header').props.style).boxShadow).toBe(shadows.soft);
   });

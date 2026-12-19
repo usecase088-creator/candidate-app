@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { type ReactNode } from 'react';
 import { type SymbolViewProps } from 'expo-symbols';
-import { type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -11,7 +12,6 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { AppFooter } from '@/components/ui/AppFooter';
-import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
@@ -21,6 +21,7 @@ import { Pill } from '@/components/ui/Pill';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AppText } from '@/components/ui/Text';
+import { headlineOf } from '@/features/cv/cvModel';
 import { queryView } from '@/features/jobs/hooks/queryView';
 import { useSession } from '@/features/auth/sessionStore';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
@@ -30,7 +31,7 @@ import { AvatarSection } from '../components/AvatarSection';
 import { ProfileCover } from '../components/ProfileCover';
 import { ProfileSections, ProfileStats } from '../components/ProfileSections';
 import { StrengthCard } from '../components/StrengthCard';
-import { profileChecklist } from '../logic/profileChecklist';
+import { profileStrength } from '../logic/profileChecklist';
 import { profileView, SECTION_STEP, type SectionKey } from '../logic/profileView';
 import { useCandidateMe } from '../hooks/useCandidateMe';
 
@@ -48,21 +49,20 @@ const ICONS = {
 const ICON_SIZE = 24;
 /** Separator inset on rows with a 24-pt leading icon: padding 16 + icon 24 + gap 12. */
 const ROW_INSET = spacing['4'] + ICON_SIZE + spacing['3'];
-/** The compact header fades in over the last 48 pt of the cover. */
-const COMPACT_FADE = 48;
-const COMPACT_HEIGHT = 52;
+/** The scroll edge under the tab header fades in over the first 24 pt of scrolling. */
+const EDGE_FADE = 24;
+const EDGE_HEIGHT = 6;
 
-/** 0 while the cover is in view, 1 once it has scrolled away (`coverHeight` 0 = not measured yet: hidden). */
-export function compactProgress(scrollY: number, coverHeight: number): number {
+/** 0 at the top, 1 once content has scrolled 24 pt under the header. */
+export function edgeProgress(scrollY: number): number {
   'worklet';
-  if (coverHeight <= 0) return 0;
-  return interpolate(scrollY, [coverHeight - COMPACT_FADE * 2, coverHeight - COMPACT_FADE], [0, 1], Extrapolation.CLAMP);
+  return interpolate(scrollY, [0, EDGE_FADE], [0, 1], Extrapolation.CLAMP);
 }
 
 /**
  * Profile tab, redesigned (client 2026-12-19, "old style"): a gradient cover hero (avatar inside the animated
- * completeness ring, name, headline, verified badge, contact chips) with "Edit profile" / "View CV" under it; a compact
- * header (small avatar + name) slides in once the cover scrolls away; the stats strip (numbers count up); the strength
+ * completeness ring, name, headline, verified badge, contact chips) with "Edit profile" / "View CV" under it; one header
+ * only (client review D35: a soft edge under the tab header once content scrolls); the stats strip (numbers count up); the strength
  * card (segmented bar, checklist); the website profile sections (experience and education as a timeline) entering in
  * a short stagger; then Profile and Account lists and the footer. With no profile yet the website empty state replaces
  * the strength card and the sections. The lists stay on screen while the profile loads or fails, so Sign out is always
@@ -78,11 +78,13 @@ export function ProfileScreen() {
   const me = query.data;
   const profile = (me?.profile ?? null) as ProfileJson | null;
   const name = String(profile?.name ?? me?.name ?? '');
-  // A headline saved on the server keeps plain " · "; a no-break space before the dot stops a wrapped line from
+  // Client review D35: the same headline as the CV. A no-break space before the dot stops a wrapped line from
   // starting with "·" at large text (client review round 5).
-  const headline = typeof profile?.headline === 'string' ? profile.headline.replace(/ ·/g, '\u00a0·') : '';
-  const completeness = Math.round(Number(profile?.completeness ?? 0));
-  const checklist = profile ? profileChecklist(profile) : [];
+  const headline = profile ? headlineOf(profile).replace(/ ·/g, '\u00a0·') : '';
+  // Client review D35: one number from one source (profileStrength), shared with the checklist and the builder.
+  const strength = profile ? profileStrength(profile) : null;
+  const completeness = strength?.percent ?? 0;
+  const checklist = strength?.items ?? [];
   const openBuilder = () => router.push('/profile-builder');
   const openCv = () => router.push('/cv-preview');
   const openStep = (step: number) =>
@@ -93,15 +95,10 @@ export function ProfileScreen() {
   const details = me && profile ? profileView(me) : null;
 
   const scrollY = useSharedValue(0);
-  const coverHeight = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.set(e.contentOffset.y);
   });
-  const compactStyle = useAnimatedStyle(() => {
-    const p = compactProgress(scrollY.get(), coverHeight.get());
-    return { opacity: p, transform: [{ translateY: (1 - p) * -8 }] };
-  });
-  const onCoverLayout = (e: LayoutChangeEvent) => coverHeight.set(e.nativeEvent.layout.height);
+  const edgeStyle = useAnimatedStyle(() => ({ opacity: edgeProgress(scrollY.get()) }));
 
   return (
     <Screen testID="profile.screen" edges={[]} padded={false}>
@@ -134,7 +131,7 @@ export function ProfileScreen() {
         {view === 'ready' && me && (
           <>
             <View testID="profile.hero">
-              <View testID="profile.hero.cover" style={styles.cover} onLayout={onCoverLayout}>
+              <View testID="profile.hero.cover" style={styles.cover}>
                 <ProfileCover testID="profile.hero.gradient" />
                 <AvatarSection
                   testID="profile.hero.top"
@@ -153,7 +150,12 @@ export function ProfileScreen() {
                   ) : null}
                   {details?.verified ? (
                     <View style={styles.badge}>
-                      <Pill testID="profile.verified" label={details.verified} tone="brand" icon={ICONS.verified} />
+                      <Pill
+                        testID="profile.verified"
+                        label={details.verified}
+                        tone="brand"
+                        icon={ICONS.verified}
+                      />
                     </View>
                   ) : null}
                 </AvatarSection>
@@ -174,7 +176,10 @@ export function ProfileScreen() {
                 </View>
               </View>
               {!heroCta ? (
-                <View testID="profile.hero.actions" style={[styles.actions, stackActions && styles.actionsStacked]}>
+                <View
+                  testID="profile.hero.actions"
+                  style={[styles.actions, stackActions && styles.actionsStacked]}
+                >
                   <View testID="profile.hero.edit.slot" style={styles.action}>
                     <Button
                       testID="profile.hero.edit"
@@ -212,8 +217,8 @@ export function ProfileScreen() {
                     Your CV hasn&apos;t been built yet
                   </AppText>
                   <AppText variant="secondary" color="mutedForeground" align="center">
-                    ApronHanger builds your professional CV from a single structured form. Once it&apos;s done,
-                    you can Quick Apply to any verified role with one tap.
+                    ApronHanger builds your professional CV from a single structured form. Once it&apos;s
+                    done, you can Quick Apply to any verified role with one tap.
                   </AppText>
                 </View>
                 <Button testID="profile.edit" label="Build my CV" onPress={openBuilder} />
@@ -230,7 +235,7 @@ export function ProfileScreen() {
           </>
         )}
 
-        <ListGroup testID="profile.group.profile" header="Profile" separatorInset={ROW_INSET}>
+        <ListGroup testID="profile.group.profile" header="Profile & CV" separatorInset={ROW_INSET}>
           {!heroCta ? (
             <ListRow
               testID="profile.edit"
@@ -265,21 +270,16 @@ export function ProfileScreen() {
         <AppFooter testID="profile.footer" />
       </Animated.ScrollView>
 
-      {view === 'ready' && me ? (
-        // Decorative: the hero above already carries the name for screen readers, and it never takes touches.
-        <Animated.View
-          testID="profile.compactHeader"
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={[styles.compact, compactStyle]}
-        >
-          <Avatar testID="profile.compactHeader.avatar" name={name} uri={me.avatarUrl} size={40} />
-          <AppText variant="rowTitle" numberOfLines={1} style={styles.flex}>
-            {name}
-          </AppText>
-        </Animated.View>
-      ) : null}
+      {/* Decorative: a soft shadow under the tab header once content scrolls beneath it (client review D35). */}
+      <Animated.View
+        testID="profile.scrollEdge"
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.edge, edgeStyle]}
+      >
+        <LinearGradient colors={[colors.overlay, 'transparent']} style={StyleSheet.absoluteFill} />
+      </Animated.View>
     </Screen>
   );
 }
@@ -319,7 +319,6 @@ function ContactChip({
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   content: { flexGrow: 1 },
   cover: {
     overflow: 'hidden',
@@ -370,18 +369,5 @@ const styles = StyleSheet.create({
     borderColor: colors.cardEdge,
     boxShadow: shadows.card,
   },
-  compact: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: COMPACT_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing['3'],
-    paddingHorizontal: spacing['4'],
-    backgroundColor: colors.surface,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.cardEdge,
-  },
+  edge: { position: 'absolute', top: 0, left: 0, right: 0, height: EDGE_HEIGHT },
 });

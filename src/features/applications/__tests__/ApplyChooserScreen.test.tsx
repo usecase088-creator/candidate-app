@@ -89,7 +89,7 @@ describe('Apply chooser: content (website wording)', () => {
     expect(card.getByText('Verified Hospital')).toBeOnTheScreen();
     // Rounds 2-3: the place wraps with the hospital's last word and stays whole ("Karnataka" was left alone).
     expect(card.getByText(/Seed Valley Care Centre/).props.children).toBe(
-      'Seed Valley Care Centre\u00A0· Bengaluru, Karnataka',
+      'Seed Valley Care Centre\u00A0·\u00A0Bengaluru, Karnataka',
     );
     // Website apply.$jobId.index.tsx:87-90: the Verified badge sits beside the role in one wrapping row.
     const titleRow = screen.getByTestId('apply.job.titleRow');
@@ -188,9 +188,9 @@ describe('Apply chooser: content (website wording)', () => {
     expect(within(screen.getByTestId('apply.choice.upload')).getByText('Upload & apply')).toBeOnTheScreen();
   });
 
-  // Client review 2026-12-12: the website Quick Apply card (icon tile, "Quick Apply", the sub-line, the button); the
-  // button says "Apply" so the bar does not read "Quick Apply ... Quick Apply". Its spoken name stays "Quick Apply".
-  it('the Quick Apply bar: icon tile, "Quick Apply" and the 12-pt sub-line in a text column, an "Apply" button', async () => {
+  // Review D35 (#3): "Apply" four times on one screen hid which one was the real action. The bar's button says
+  // "Quick Apply" with a bolt (website apply.$jobId.index.tsx:160), next to the sub-line; no second "Quick Apply" title.
+  it('the Quick Apply bar: the 12-pt sub-line, then a "Quick Apply" button with a bolt', async () => {
     setup();
     await open();
     const text = await screen.findByTestId('apply.quick.text');
@@ -198,15 +198,11 @@ describe('Apply chooser: content (website wording)', () => {
     const subtitle = within(text).getByText('One tap with your saved form CV');
     expect(subtitle.props.numberOfLines).toBe(2);
     expect(StyleSheet.flatten(subtitle.props.style).fontSize).toBe(12);
-    const lines = within(text)
-      .getAllByText(/./)
-      .map((t) => t.props.children);
-    expect(lines).toEqual(['Quick Apply', 'One tap with your saved form CV']);
-    expect(screen.getByTestId('apply.quick.icon')).toBeOnTheScreen();
     const bar = within(screen.getByTestId('apply.quick.card'));
     expect(bar.getAllByText('Quick Apply')).toHaveLength(1);
-    expect(within(screen.getByTestId('apply.quick')).getByText('Apply')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Quick Apply')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('apply.quick')).getByText('Quick Apply')).toBeOnTheScreen();
+    expect(screen.getByTestId('apply.quick.icon')).toBeOnTheScreen();
+    expect(bar.queryByText('Apply')).not.toBeOnTheScreen();
     // The button keeps its width; the text, not the button, gives way.
     expect(StyleSheet.flatten(screen.getByTestId('apply.quick.button').props.style).flexShrink).toBe(0);
   });
@@ -234,6 +230,9 @@ describe('Apply chooser: content (website wording)', () => {
     expect(screen.getByTestId('apply.choice.form.cta.icon')).toBeOnTheScreen();
     const uploadCta = StyleSheet.flatten(screen.getByTestId('apply.choice.upload.cta').props.style);
     expect(uploadCta).toMatchObject({ backgroundColor: colors.surface, borderColor: colors.border });
+    // Review D35 (#25): the CTAs had different widths; both span the text column, label centred.
+    for (const cta of [startForm, uploadCta])
+      expect(cta).toMatchObject({ alignSelf: 'stretch', justifyContent: 'center' });
   });
 
   it('"Applying for" is a white bordered card with the label in small capitals (website)', async () => {

@@ -52,10 +52,14 @@ describe('HeroAurora', () => {
     expect(screen.getByTestId('home.hero.aurora', hidden).props.importantForAccessibility).toBe('no-hide-descendants');
   });
 
-  it('has no fixed height: the content sets it (font scale 2), and the bottom melts into the page', async () => {
+  // Phone check 2026-12-19: the 28-pt fade left a blue haze under the white search pill. A rounded bottom edge
+  // (like the profile cover) ends the hero cleanly, with no straight line across the page.
+  it('has no fixed height: the content sets it (font scale 2), and ends in a rounded edge, not a haze', async () => {
     await show();
-    expect(flat(screen.getByTestId('home.hero').props.style).height).toBeUndefined();
-    expect(screen.getByTestId('home.hero.fade', { includeHiddenElements: true })).toBeOnTheScreen();
+    const style = flat(screen.getByTestId('home.hero').props.style);
+    expect(style.height).toBeUndefined();
+    expect(style).toMatchObject({ borderBottomLeftRadius: 28, borderBottomRightRadius: 28, overflow: 'hidden' });
+    expect(screen.queryByTestId('home.hero.fade', { includeHiddenElements: true })).toBeNull();
   });
 
   it('follows the phone tilt while on screen and stops listening when unmounted', async () => {

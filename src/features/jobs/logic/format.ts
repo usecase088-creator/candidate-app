@@ -21,6 +21,38 @@ export function postedLabel(days: number, opts?: { sentence?: boolean }): string
   return `${days}d ago`;
 }
 
+type Dated = { postedOn?: string | null; postedDays: number };
+
+const DAY_MS = 86_400_000;
+
+const postedTime = (postedOn: string | null | undefined): number | null => {
+  if (!postedOn) return null;
+  const t = Date.parse(postedOn);
+  return Number.isNaN(t) ? null : t;
+};
+
+/**
+ * Age of a job in the phone's local calendar days (0 = today, 1 = yesterday).
+ * The backend's postedDays is set to 0 when a job is created and never updated, so every job read "Today". The age is
+ * worked out from postedOn; postedDays is only the fallback when postedOn is missing or unreadable. A future date
+ * (phone clock behind the server) counts as today.
+ */
+export function jobAgeDays(job: Dated, now: Date = new Date()): number {
+  const t = postedTime(job.postedOn);
+  if (t === null) return Math.max(0, job.postedDays);
+  const posted = new Date(t);
+  const startOfPosted = new Date(posted.getFullYear(), posted.getMonth(), posted.getDate()).getTime();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  // Math.round absorbs the 23- or 25-hour day of a daylight-saving change.
+  return Math.max(0, Math.round((startOfToday - startOfPosted) / DAY_MS));
+}
+
+/** Comparator for "Latest roles": newest postedOn first; a job without one is placed by its postedDays. */
+export function latestFirst(now: Date = new Date()): (a: Dated, b: Dated) => number {
+  const key = (j: Dated) => postedTime(j.postedOn) ?? now.getTime() - Math.max(0, j.postedDays) * DAY_MS;
+  return (a, b) => key(b) - key(a);
+}
+
 /** Job details "Experience" stat: numbers when either is above 0, else the free text, else a dash. */
 export function experienceStat(job: {
   experienceMin?: Num;

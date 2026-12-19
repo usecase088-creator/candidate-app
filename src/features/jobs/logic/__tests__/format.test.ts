@@ -5,6 +5,8 @@ import {
   formatLPA,
   htmlToText,
   isHtml,
+  jobAgeDays,
+  latestFirst,
   postedLabel,
 } from '../format';
 
@@ -71,5 +73,51 @@ describe('job description text', () => {
 
   it('htmlToText of plain text is the text', () => {
     expect(htmlToText('Just text')).toBe('Just text');
+  });
+});
+
+// Bug (2026-12-19): the backend sets postedDays to 0 when a job is created and never updates it, so every job showed
+// "Today" and the latest-first sort did nothing (the website has the same bug). The age is worked out from postedOn, in
+// the phone's local calendar days; postedDays is only the fallback when postedOn is missing or unreadable.
+describe('jobAgeDays', () => {
+  const now = new Date(2026, 11, 19, 10, 30); // 19 Dec 2026, 10:30 local
+  const at = (y: number, m: number, d: number, h = 12) => new Date(y, m, d, h).toISOString();
+
+  it('today is 0, even when posted early this morning', () => {
+    expect(jobAgeDays({ postedOn: at(2026, 11, 19, 0), postedDays: 7 }, now)).toBe(0);
+  });
+  it('yesterday is 1, even when it was only a few hours ago (calendar days, not 24-hour blocks)', () => {
+    expect(jobAgeDays({ postedOn: at(2026, 11, 18, 23), postedDays: 0 }, now)).toBe(1);
+  });
+  it('counts whole calendar days: 3 and 40 days', () => {
+    expect(jobAgeDays({ postedOn: at(2026, 11, 16), postedDays: 0 }, now)).toBe(3);
+    expect(jobAgeDays({ postedOn: at(2026, 10, 9), postedDays: 0 }, now)).toBe(40);
+  });
+  it('falls back to postedDays when postedOn is missing or unreadable', () => {
+    expect(jobAgeDays({ postedOn: null, postedDays: 5 }, now)).toBe(5);
+    expect(jobAgeDays({ postedDays: 2 }, now)).toBe(2);
+    expect(jobAgeDays({ postedOn: 'not a date', postedDays: 4 }, now)).toBe(4);
+  });
+  it('a date in the future (phone clock behind the server) counts as today, never negative', () => {
+    expect(jobAgeDays({ postedOn: at(2026, 11, 21), postedDays: 0 }, now)).toBe(0);
+  });
+});
+
+describe('latestFirst', () => {
+  const now = new Date(2026, 11, 19, 10, 30);
+  it('sorts by postedOn, newest first, down to the time of day', () => {
+    const jobs = [
+      { id: 'old', postedOn: '2026-12-01T10:00:00.000Z', postedDays: 0 },
+      { id: 'new', postedOn: '2026-12-18T15:00:00.000Z', postedDays: 0 },
+      { id: 'mid', postedOn: '2026-12-18T09:00:00.000Z', postedDays: 0 },
+    ];
+    expect([...jobs].sort(latestFirst(now)).map((j) => j.id)).toEqual(['new', 'mid', 'old']);
+  });
+  it('a job without postedOn is placed by its postedDays', () => {
+    const jobs = [
+      { id: 'dated', postedOn: new Date(2026, 11, 15, 12).toISOString(), postedDays: 0 },
+      { id: 'undated', postedOn: null, postedDays: 1 },
+    ];
+    expect([...jobs].sort(latestFirst(now)).map((j) => j.id)).toEqual(['undated', 'dated']);
   });
 });

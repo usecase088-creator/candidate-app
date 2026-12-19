@@ -227,5 +227,7 @@ export const hero = {
   chipBorder: 'rgba(255,255,255,0.25)',
   chipInkSoft: 'rgba(255,255,255,0.72)',
   chipDot: '#7FD1FF',
+  /** Ticker edge mask (alpha only): chips fade in over the first and last 8% of the row. */
+  tickerMask: { colors: ['rgba(0,0,0,0)', '#000000', '#000000', 'rgba(0,0,0,0)'], locations: [0, 0.08, 0.92, 1] },
   sweep: ['rgba(255,255,255,0)', 'rgba(255,255,255,0.12)', 'rgba(255,255,255,0)'],
 } as const;

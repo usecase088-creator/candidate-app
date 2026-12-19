@@ -31,6 +31,9 @@ const ICONS = {
   pdf: icon('arrow.down.doc', 'download'),
   document: icon('doc.text', 'description'),
   edit: icon('pencil', 'edit'),
+  email: icon('envelope', 'mail'),
+  phone: icon('phone', 'call'),
+  location: icon('mappin', 'location_on'),
 };
 
 /** Below this width the dates of an entry go under its title (320-pt phones). */
@@ -47,6 +50,10 @@ const TYPE = {
 
 export function CvPreviewScreen() {
   const router = useRouter();
+  // Stack the two secondaries at large text, or when the row is too narrow for both labels side by side
+  // ("Attached Document" + "Edit CV" need about 310 pt at font scale 1).
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const stackActions = fontScale > 1.3 || (windowWidth - spacing['4'] * 2) / fontScale < SECONDARY_ROW_MIN;
   const query = useCandidateMe();
   const view = queryView(query);
   const [busy, setBusy] = useState(false);
@@ -126,34 +133,44 @@ export function CvPreviewScreen() {
     const cv = buildCv(profile);
     body = (
       <>
+        {/* Client review D35 (s70): a full-width primary, then the two secondaries at equal width (stacked at large text). */}
         <View testID="cv.actions" style={styles.actions}>
           <Button
             testID="cv.pdf"
             label="Download PDF"
             icon={ICONS.pdf}
-            size="sm"
+            size="md"
             loading={busy}
             accessibilityLabel={busy ? 'Preparing…' : 'Download PDF'}
             onPress={() => void download()}
           />
-          {me?.cvUrl ? (
-            <Button
-              testID="cv.document"
-              label="Attached Document"
-              icon={ICONS.document}
-              variant="outline"
-              size="sm"
-              onPress={openDocument}
-            />
-          ) : null}
-          <Button
-            testID="cv.edit"
-            label="Edit CV"
-            icon={ICONS.edit}
-            variant="outline"
-            size="sm"
-            onPress={build}
-          />
+          <View
+            testID="cv.actions.secondary"
+            style={[styles.secondary, stackActions && styles.secondaryStacked]}
+          >
+            {me?.cvUrl ? (
+              <View testID="cv.document.slot" style={styles.slot}>
+                <Button
+                  testID="cv.document"
+                  label="Attached Document"
+                  icon={ICONS.document}
+                  variant="outline"
+                  size="md"
+                  onPress={openDocument}
+                />
+              </View>
+            ) : null}
+            <View testID="cv.edit.slot" style={styles.slot}>
+              <Button
+                testID="cv.edit"
+                label="Edit CV"
+                icon={ICONS.edit}
+                variant="outline"
+                size="md"
+                onPress={build}
+              />
+            </View>
+          </View>
         </View>
         {error ? (
           <AppText
@@ -192,15 +209,28 @@ function CvSheet({ cv }: { cv: Cv }) {
             {cv.titleLine}
           </AppText>
         ) : null}
-        {cv.contact.length > 0 ? (
-          <AppText testID="cv.contact" color="mutedForeground" style={TYPE.meta}>
-            {cv.contact.join(' · ')}
-          </AppText>
-        ) : null}
-        {cv.registrationLine ? (
-          <AppText testID="cv.registration" color="mutedForeground" style={TYPE.meta}>
-            {cv.registrationLine}
-          </AppText>
+        {cv.contactLines.length > 0 ? (
+          <View testID="cv.contact" style={styles.contact}>
+            {cv.contactLines.map(([kind, value]) => (
+              <View key={kind} testID={`cv.contact.${kind}`} style={styles.contactRow}>
+                <Icon
+                  testID={`cv.contact.${kind}.icon`}
+                  name={ICONS[kind]}
+                  size={13}
+                  tintColor={colors.mutedForeground}
+                />
+                <AppText
+                  testID={`cv.contact.${kind}.text`}
+                  color="mutedForeground"
+                  numberOfLines={1}
+                  tabular={kind === 'phone'}
+                  style={[TYPE.meta, styles.shrink]}
+                >
+                  {value}
+                </AppText>
+              </View>
+            ))}
+          </View>
         ) : null}
         {cv.figures.length > 0 ? (
           <AppText testID="cv.figures" color="mutedForeground" tabular style={TYPE.meta}>
@@ -292,6 +322,18 @@ function SectionBody({ section: s }: { section: CvSection }) {
         </View>
       );
     case 'skills':
+      return (
+        <View style={styles.list}>
+          {s.items.map((item, i) => (
+            <View key={key(i)} testID={key(i)} style={styles.kv}>
+              <AppText color="mutedForeground" style={[TYPE.meta, styles.kvLabel]}>
+                {item.heading}
+              </AppText>
+              <AppText style={[TYPE.body, styles.shrink]}>{(item.chips ?? []).join(', ')}</AppText>
+            </View>
+          ))}
+        </View>
+      );
     case 'systems':
     case 'languages':
       return (
@@ -394,6 +436,9 @@ function Centered({ title, note, children }: { title: string; note: string; chil
   );
 }
 
+/** Width both secondary labels need side by side at font scale 1 (pt). */
+const SECONDARY_ROW_MIN = 310;
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
@@ -413,13 +458,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brandSoft,
   },
   ctas: { alignSelf: 'stretch', gap: spacing['2'], paddingTop: spacing['3'] },
-  actions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing['2'],
-    paddingHorizontal: spacing['4'],
-    paddingTop: spacing['4'],
-  },
+  actions: { gap: spacing['2'], paddingHorizontal: spacing['4'], paddingTop: spacing['4'] },
+  secondary: { flexDirection: 'row', gap: spacing['2'] },
+  secondaryStacked: { flexDirection: 'column' },
+  // Grow from the label's own width (not 50/50): the long website label "Attached Document" fits at 360 pt.
+  slot: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
+  contact: { gap: 2, paddingTop: 2 },
+  contactRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] + spacing['0.5'] },
   error: { paddingHorizontal: spacing['4'], paddingTop: spacing['2'] },
   sheet: {
     marginTop: spacing['4'],
@@ -446,7 +491,7 @@ const styles = StyleSheet.create({
   procedures: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing['1'] },
   procedure: { width: '50%', paddingRight: spacing['2'] },
   kv: { flexDirection: 'row', gap: spacing['3'] },
-  kvLabel: { width: 120 },
+  kvLabel: { width: 96 },
   bottom: { height: spacing['8'] },
 });
 

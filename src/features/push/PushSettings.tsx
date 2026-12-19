@@ -92,11 +92,7 @@ export function PushSettings() {
         ) : null}
       </ListGroup>
       <View style={styles.footer}>
-        {permission === 'granted' ? (
-          <AppText testID="settings.push.status" variant="secondary" color="mutedForeground">
-            Notifications are on
-          </AppText>
-        ) : null}
+        {/* Client review D35 (s60): when on, the switch says it; no caption repeats it. */}
         {permission === 'undetermined' ? (
           <AppText variant="secondary" color="mutedForeground">
             Get told when a recruiter responds to your application.

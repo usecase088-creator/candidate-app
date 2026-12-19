@@ -1,4 +1,6 @@
 import { type Draft, emptyDraft } from '../model';
+import { profileStrength } from '../../logic/profileChecklist';
+import { profileFromDraft } from '../model';
 import { builderReadiness } from '../readiness';
 
 // Website ProfileFormWizard `computeDoctorReadiness`: ten checks on the form state, rounded percent, the first three
@@ -36,47 +38,35 @@ const full = (): Draft => ({
   summary: 'Consultant cardiologist with seven years of tertiary care.',
 });
 
-describe('builderReadiness (website computeDoctorReadiness)', () => {
+// Client review D35 (s50 94% vs s80 90%): the builder shows the Profile tab's number, from the same source
+// (profileStrength on the profile the form would save), and the first three open items as "Next best fixes".
+const withPolish = (): Draft => ({
+  ...full(),
+  city: 'Kolkata',
+  grade: 'Consultant',
+  languages: ['English'],
+  certifications: [{ name: 'ACLS', issuer: 'AHA', year: '2020' }],
+});
+
+describe('builderReadiness (same source as the Profile tab strength)', () => {
   it('a complete form is 100% with nothing missing', () => {
-    expect(builderReadiness(full())).toEqual({ score: 100, missing: [] });
+    expect(builderReadiness(withPolish())).toEqual({ score: 100, missing: [], left: 0 });
   });
 
-  it('an empty form: only the default licence status is set, so 0%; the first three fixes in website order', () => {
-    expect(builderReadiness(emptyDraft())).toEqual({
-      score: 0,
-      missing: ['Add contact details', 'Select specialty', 'Add active registration details'],
+  it('equals profileStrength of the profile the form saves', () => {
+    const d = { ...withPolish(), procedures: [], documentChecklist: [] };
+    const s = profileStrength(profileFromDraft(d, {}));
+    expect(builderReadiness(d)).toEqual({
+      score: s.percent,
+      missing: ['Add a procedure', 'Tick the documents you have ready'],
+      left: 2,
     });
   });
 
-  it('each check is worth 10 points and the fixes keep the website order', () => {
-    expect(builderReadiness({ ...full(), procedures: [], documentChecklist: [] })).toEqual({
-      score: 80,
-      missing: ['Add procedure exposure', 'Mark verification documents ready'],
-    });
-  });
-
-  it('contact needs name, email and phone; registration needs number, council and status', () => {
-    expect(builderReadiness({ ...full(), phone: '' }).missing).toEqual(['Add contact details']);
-    expect(builderReadiness({ ...full(), registrationCouncil: '' }).missing).toEqual([
-      'Add active registration details',
-    ]);
-  });
-
-  it('research counts publication details, citation strings or a citation total', () => {
-    const none = { ...full(), publications: [], publicationDetails: [], totalCitations: '' };
-    expect(builderReadiness(none).missing).toEqual(['Add publications or citation metrics']);
-    expect(builderReadiness({ ...none, totalCitations: '12' }).missing).toEqual([]);
-  });
-
-  it('the summary counts from 40 characters (trimmed), like the website', () => {
-    expect(builderReadiness({ ...full(), summary: `${'x'.repeat(39)}   ` }).missing).toEqual([
-      'Write a professional summary',
-    ]);
-    expect(builderReadiness({ ...full(), summary: 'x'.repeat(40) }).missing).toEqual([]);
-  });
-
-  it('rows count as soon as they are added, even empty (website checks the list length)', () => {
-    const d = { ...full(), qualifications: [{ degree: '', institution: '', year: '' }] };
-    expect(builderReadiness(d).score).toBe(100);
+  it('lists at most three fixes, in checklist order', () => {
+    const r = builderReadiness(emptyDraft());
+    expect(r.missing).toHaveLength(3);
+    expect(r.left).toBeGreaterThan(3);
+    expect(r.missing[0]).toBe('Add your contact details');
   });
 });

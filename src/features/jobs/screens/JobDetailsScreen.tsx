@@ -26,7 +26,7 @@ import { SaveButton } from '../components/SaveButton';
 import { queryView } from '../hooks/queryView';
 import { useJob, useSimilarJobs } from '../hooks/useJobsData';
 import { useSavedIdSet, useToggleSave } from '../hooks/useSavedJobs';
-import { applicantsLine, experienceStat, htmlToText, postedLabel } from '../logic/format';
+import { applicantsLine, experienceStat, htmlToText, jobAgeDays, postedLabel } from '../logic/format';
 import { salaryFitsActionBar } from '../logic/layout';
 import { useOpenJob } from '../useOpenJob';
 
@@ -133,20 +133,20 @@ function Details({ job }: { job: Job }) {
                 <Meta
                   id="posted"
                   icon={ICONS.calendar}
-                  text={`Posted ${postedLabel(job.postedDays, { sentence: true })}`}
+                  text={`Posted ${postedLabel(jobAgeDays(job), { sentence: true })}`}
                 />
               </View>
             </View>
           </View>
+          {/* Review D35 (#13): the tags close the header card (a lone chip floated between the cards). */}
+          {job.tags.length > 0 && (
+            <View testID="job.tags" style={styles.pills}>
+              {job.tags.map((t, i) => (
+                <Chip key={t} testID={`job.tag.${i}`} label={t} />
+              ))}
+            </View>
+          )}
         </Card>
-
-        {job.tags.length > 0 && (
-          <View testID="job.tags" style={styles.pills}>
-            {job.tags.map((t, i) => (
-              <Chip key={t} testID={`job.tag.${i}`} label={t} />
-            ))}
-          </View>
-        )}
 
         {job.description ? (
           <Section id="description" title="About the role">
@@ -196,7 +196,7 @@ function Details({ job }: { job: Job }) {
             <Stat id="experience" label="Experience" value={experienceStat(job)} />
             <Stat id="type" label="Job type" value={job.type || '—'} />
             <Stat id="location" label="Location" value={job.city || '—'} />
-            <Stat id="posted" label="Posted" value={postedLabel(job.postedDays)} />
+            <Stat id="posted" label="Posted" value={postedLabel(jobAgeDays(job))} />
           </View>
           <AppText variant="secondary" color="mutedForeground">
             Salary disclosed by hospital · Verified
@@ -261,26 +261,30 @@ function ActionBar({ job }: { job: Job }) {
         ) : undefined
       }
     >
-      <SaveButton
-        testID="job.savebutton"
-        variant="button"
-        size="md"
-        saved={savedIds.has(job.id)}
-        onPress={() => toggle(job)}
-      />
-      <Button
-        testID="job.apply"
-        label={closed ? 'Position closed' : 'Apply Now'}
-        size="md"
-        disabled={closed}
-        haptic="medium"
-        magnetic
-        onPress={() =>
-          signedIn
-            ? router.push({ pathname: '/apply/[jobId]', params: { jobId: job.id } })
-            : goToSignIn(`/apply/${job.id}`)
-        }
-      />
+      {/* Review D35 (#15): one action group: a square heart, then Apply Now across the rest. */}
+      <View style={styles.barRow}>
+        <SaveButton
+          testID="job.savebutton"
+          variant="square"
+          saved={savedIds.has(job.id)}
+          onPress={() => toggle(job)}
+        />
+        <View testID="job.apply.slot" style={styles.flex}>
+          <Button
+            testID="job.apply"
+            label={closed ? 'Position closed' : 'Apply Now'}
+            size="md"
+            disabled={closed}
+            haptic="medium"
+            magnetic
+            onPress={() =>
+              signedIn
+                ? router.push({ pathname: '/apply/[jobId]', params: { jobId: job.id } })
+                : goToSignIn(`/apply/${job.id}`)
+            }
+          />
+        </View>
+      </View>
     </StickyActionBar>
   );
 }
@@ -426,6 +430,7 @@ const styles = StyleSheet.create({
   },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'], flexShrink: 1 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'] },
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['3'] },
   chip: {
     borderWidth: 1,
     borderColor: colors.border,

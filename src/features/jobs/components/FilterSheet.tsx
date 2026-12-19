@@ -31,13 +31,16 @@ import {
 const SORTS: SortKey[] = ['latest', 'salary', 'relevance'];
 const CLOSE = 36;
 const GROUP_TILE = 36;
+/** Room the title and caption keep before a stepper on their row wraps under them (fits at 360 dp, wraps at 320 pt). */
+const GROUP_HEADER_MIN = 100;
 const TUNE = { ios: 'slider.horizontal.3', android: 'tune', web: 'tune' } as const;
 const SPARKLES = { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' } as const;
 const PIN = { ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' } as const;
 const CLOCK = { ios: 'clock', android: 'schedule', web: 'schedule' } as const;
 const BANKNOTE = { ios: 'banknote', android: 'payments', web: 'payments' } as const;
 const BRIEFCASE = { ios: 'briefcase', android: 'work', web: 'work' } as const;
-type GroupIcon = typeof TUNE | typeof SPARKLES | typeof PIN | typeof CLOCK | typeof BANKNOTE | typeof BRIEFCASE;
+type GroupIcon =
+  typeof TUNE | typeof SPARKLES | typeof PIN | typeof CLOCK | typeof BANKNOTE | typeof BRIEFCASE;
 
 /**
  * Website FilterSidebar as a bottom sheet (D32): the `/filters` route is presented as a sheet over the Search tab
@@ -79,6 +82,10 @@ export function FilterSheet() {
             <AppText variant="heading" color="primaryForeground" style={styles.title}>
               Premium filters
             </AppText>
+            {/* Review 2026-12-19: the count is a caption here, not a lone line above ~130 px of empty sheet. */}
+            <AppText testID="filters.summary" variant="caption" color="primaryForegroundMuted">
+              {active === 0 ? 'No filters applied' : `${active} applied`}
+            </AppText>
           </View>
           <PressableScale
             testID="filters.close"
@@ -106,10 +113,6 @@ export function FilterSheet() {
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"
       >
-        <AppText testID="filters.summary" variant="secondary" color="mutedForeground" style={styles.summary}>
-          {active === 0 ? 'No filters applied' : `${active} applied`}
-        </AppText>
-
         <Group id="sort" title="Sort by" meta="Control ranking" icon={SPARKLES} first>
           <View style={styles.wrap}>
             {SORTS.map((s) => (
@@ -138,33 +141,41 @@ export function FilterSheet() {
           </View>
         </Group>
 
-        <Group id="exp" title="Experience" meta={`${f.minExp}+ years minimum`} icon={CLOCK}>
-          <Stepper
-            testID="filters.exp"
-            label="minimum experience"
-            value={f.minExp}
-            {...EXP_RANGE}
-            display={f.minExp >= EXP_RANGE.max ? '15+ yrs' : `${f.minExp} yrs`}
-            onChange={f.setMinExp}
-          />
-        </Group>
+        {/* Review 2026-12-19: the steppers sit on their title row (they left half the row empty under it). */}
+        <Group
+          id="exp"
+          title="Experience"
+          meta={`${f.minExp}+ years minimum`}
+          icon={CLOCK}
+          trailing={
+            <Stepper
+              testID="filters.exp"
+              label="minimum experience"
+              value={f.minExp}
+              {...EXP_RANGE}
+              display={f.minExp >= EXP_RANGE.max ? '15+ yrs' : `${f.minExp} yrs`}
+              onChange={f.setMinExp}
+            />
+          }
+        />
 
         <Group
           id="salary"
           title="Salary"
           icon={BANKNOTE}
-          // The stepper already says "Any" at 0; a "₹0+ LPA minimum" caption next to it would contradict it.
-          meta={f.minSalary === 0 ? undefined : `₹${f.minSalary}+ LPA minimum`}
-        >
-          <Stepper
-            testID="filters.salary"
-            label="minimum salary"
-            value={f.minSalary}
-            {...SALARY_RANGE}
-            display={f.minSalary === 0 ? 'Any' : `₹${f.minSalary}+ LPA`}
-            onChange={f.setMinSalary}
-          />
-        </Group>
+          // At 0 the stepper says "Any": the caption names what it sets (a "₹0+ LPA minimum" would contradict it).
+          meta={f.minSalary === 0 ? 'Minimum LPA' : `₹${f.minSalary}+ LPA minimum`}
+          trailing={
+            <Stepper
+              testID="filters.salary"
+              label="minimum salary"
+              value={f.minSalary}
+              {...SALARY_RANGE}
+              display={f.minSalary === 0 ? 'Any' : `₹${f.minSalary}+ LPA`}
+              onChange={f.setMinSalary}
+            />
+          }
+        />
 
         <Group id="type" title="Job type" meta="Role structure" icon={BRIEFCASE}>
           <View style={styles.wrap}>
@@ -214,6 +225,7 @@ function Group({
   meta,
   icon,
   first = false,
+  trailing,
   children,
 }: {
   id: string;
@@ -221,7 +233,9 @@ function Group({
   meta?: string;
   icon: GroupIcon;
   first?: boolean;
-  children: React.ReactNode;
+  /** Drawn on the title row, on the right (the steppers); wraps under the title when the row is too narrow. */
+  trailing?: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   return (
     <View testID={`filters.group.${id}`} style={[styles.group, !first && styles.groupRule]}>
@@ -240,11 +254,17 @@ function Group({
             {title}
           </AppText>
           {meta ? (
-            <AppText testID={`filters.group.${id}.meta`} variant="caption" weight="regular" color="mutedForeground">
+            <AppText
+              testID={`filters.group.${id}.meta`}
+              variant="caption"
+              weight="regular"
+              color="mutedForeground"
+            >
               {meta}
             </AppText>
           ) : null}
         </View>
+        {trailing}
       </View>
       {children}
     </View>
@@ -255,10 +275,10 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
   flex: { flex: 1 },
   header: {
-    gap: spacing['4'],
+    gap: spacing['3'],
     paddingHorizontal: spacing['4'],
-    paddingTop: spacing['5'],
-    paddingBottom: spacing['4'],
+    paddingTop: spacing['4'],
+    paddingBottom: spacing['3'],
     // A soft edge under the gradient so the chips do not scroll under a hard square cut.
     boxShadow: shadows.soft,
     zIndex: 1,
@@ -266,7 +286,7 @@ const styles = StyleSheet.create({
   headerTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['3'] },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },
   upper: { textTransform: 'uppercase', letterSpacing: 0.6 },
-  title: { marginTop: spacing['2'] },
+  title: { marginTop: spacing['1'] },
   // Website: h-9 w-9 rounded-lg white/10 with a white/15 ring.
   close: {
     width: CLOSE,
@@ -279,11 +299,11 @@ const styles = StyleSheet.create({
     borderColor: glass.darkBorder,
   },
   body: { paddingHorizontal: spacing['4'], paddingTop: spacing['1'], paddingBottom: spacing['6'] },
-  summary: { paddingTop: spacing['3'] },
   group: { gap: spacing['3'], paddingTop: spacing['5'], marginTop: spacing['4'] },
   groupRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },
   // Centred: a title without a caption (Salary at "Any") no longer floats at the top of the tile.
-  groupTop: { flexDirection: 'row', alignItems: 'center', gap: spacing['3'] },
+  // Wraps: at 320 pt and font scale 2 a stepper drops under the title instead of squeezing it.
+  groupTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing['3'] },
   groupTile: {
     width: GROUP_TILE,
     height: GROUP_TILE,
@@ -292,7 +312,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.brandSoft,
   },
-  groupHeader: { flex: 1, gap: spacing['0.5'] },
+  groupHeader: { flexGrow: 1, flexShrink: 1, flexBasis: GROUP_HEADER_MIN, gap: spacing['0.5'] },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'] },
   footer: {
     flexDirection: 'row',

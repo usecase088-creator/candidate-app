@@ -13,7 +13,8 @@ const TILES = [
 
 /**
  * The website filter panel's three insight tiles (FilterSidebar `Insight`): Roles, Top LPA, Best fit, in one row, as
- * dark glass on the panel's gradient header (white/10 fill, white/15 ring, small uppercase label).
+ * dark glass on the panel's gradient header (white/10 fill, white/15 ring, small uppercase label). Review 2026-12-19:
+ * one slim strip (label and value on one line) so the header no longer takes a fifth of the sheet.
  * Each tile is one accessibility element ("Top LPA, 40"). testIDs: `{testID}` for the row and
  * `{tilePrefix}.roles|topLpa|bestFit` for the tiles.
  */
@@ -36,10 +37,16 @@ export function FilterInsights({
           accessibilityLabel={`${label}, ${insights[key]}`}
           style={styles.tile}
         >
-          <AppText variant="caption" weight="semibold" color="primaryForegroundMuted" numberOfLines={1} style={styles.label}>
+          <AppText
+            variant="caption"
+            weight="semibold"
+            color="primaryForegroundMuted"
+            numberOfLines={1}
+            style={[styles.label, styles.shrink]}
+          >
             {label}
           </AppText>
-          <AppText variant="rowTitle" color="primaryForeground" tabular numberOfLines={1}>
+          <AppText variant="secondary" weight="semibold" color="primaryForeground" tabular numberOfLines={1}>
             {insights[key]}
           </AppText>
         </View>
@@ -54,13 +61,17 @@ const styles = StyleSheet.create({
   tile: {
     flex: 1,
     minWidth: 0,
-    gap: spacing['0.5'],
-    paddingHorizontal: spacing['3'],
-    paddingVertical: spacing['2'],
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing['1'],
+    paddingHorizontal: spacing['2'],
+    paddingVertical: spacing['1'] + spacing['0.5'],
     borderRadius: radius.md,
     backgroundColor: glass.darkFill,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: glass.darkBorder,
   },
   label: { textTransform: 'uppercase', letterSpacing: 0.6 },
+  shrink: { flexShrink: 1 },
 });

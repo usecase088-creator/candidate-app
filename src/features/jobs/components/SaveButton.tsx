@@ -13,7 +13,8 @@ type Props = {
   saved: boolean;
   onPress: () => void;
   /** "icon": the heart on cards. "button": "Save job" / "Saved" on job details. */
-  variant?: 'icon' | 'button';
+  /** `square`: a 44-pt outlined heart for a sticky bar next to a wide primary (review D35). */
+  variant?: 'icon' | 'button' | 'square';
   /** Button variant height: lg 48 (default) or md 44, to sit next to a md Button in a sticky bar (D32). */
   size?: 'lg' | 'md';
 };
@@ -38,6 +39,21 @@ export function SaveButton({ testID, saved, onPress, variant = 'icon', size = 'l
     arm();
     onPress();
   };
+
+  if (variant === 'square') {
+    return (
+      <PressableScale
+        testID={testID}
+        accessibilityLabel={saved ? 'Remove from saved jobs' : 'Save job'}
+        accessibilityState={{ selected: saved }}
+        haptic="light"
+        onPress={press}
+        style={[styles.button, styles.square, saved && styles.buttonSaved]}
+      >
+        <LiquidHeart testID={`${testID}.icon`} saved={saved} celebrate={celebrate} size={22} />
+      </PressableScale>
+    );
+  }
 
   if (variant === 'button') {
     return (
@@ -93,6 +109,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     paddingHorizontal: spacing['4'],
   },
+  square: { width: 44, height: 44, minHeight: 44, paddingHorizontal: 0 },
   buttonMd: { minHeight: 44, paddingHorizontal: spacing['3'] },
   buttonSaved: { borderColor: colors.heart, backgroundColor: colors.heartSoft },
 });

@@ -11,7 +11,7 @@ import { appRoutes } from '@/test/appRoutes';
 import { candidateUser } from '@/test/fixtures/auth';
 import { API } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
-import { colors, fontSizes, radius } from '@/theme/tokens';
+import { colors, fontSizes } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -88,17 +88,17 @@ describe('details step', () => {
       expect(screen.getByText(label)).toBeOnTheScreen();
     }
     expect(screen.getByTestId('signup.mobile').props).toMatchObject({
-      placeholder: '+91 9876543210',
+      placeholder: '10-digit mobile number',
       keyboardType: 'phone-pad',
     });
-    expect(screen.getByText('Password Requirements:')).toBeOnTheScreen();
     expect(screen.getByText('At least one special character (e.g. @, #, $, etc.)')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Send OTP' })).toBeOnTheScreen();
     expect(screen.getAllByRole('checkbox')).toHaveLength(3);
     expect(screen.getByTestId('auth.tab.signup').props.accessibilityState).toMatchObject({ selected: true });
   });
 
-  it('D33 website look: title with the "Candidate" pill beside it, Send OTP is the website gradient button', async () => {
+  // Client review D35 (g02/g04/g06): one primary button style on every auth screen (navy, no gradient or sparkle).
+  it('title with the "Candidate" pill beside it; Send OTP is the one navy primary button', async () => {
     await openSignup();
     expect(
       StyleSheet.flatten(screen.getByRole('header', { name: 'Create your account' }).props.style),
@@ -111,31 +111,39 @@ describe('details step', () => {
     });
     expect(within(titleRow).getByTestId('signup.role')).toHaveTextContent('Candidate');
     expect(within(titleRow).getByRole('header', { name: 'Create your account' })).toBeOnTheScreen();
-    // D33 changes D32 here: the website's sign-up button is the "btn-shiny-premium" gradient (sign-in stays navy).
-    expect(screen.getByTestId('signup.submit.gradient')).toBeOnTheScreen();
+    expect(screen.queryByTestId('signup.submit.gradient')).toBeNull();
+    expect(screen.queryByTestId('signup.submit.icon')).toBeNull();
+    expect(StyleSheet.flatten(screen.getByTestId('signup.submit').props.style).backgroundColor).toBe(colors.primary);
   });
 
-  it('D33 website look: each consent is its own bordered box, tinted once ticked', async () => {
+  // Client review D35 (g06): plain checkbox rows, no bordered card each; brand casing "ApronHanger".
+  it('each consent is a plain checkbox row, and the brand reads "ApronHanger"', async () => {
     await openSignup();
     for (const id of ['signup.terms', 'signup.privacy', 'signup.alerts']) {
-      expect(StyleSheet.flatten(screen.getByTestId(id).props.style)).toMatchObject({
-        borderWidth: 1,
-        borderColor: colors.border,
-        borderRadius: radius.sm,
-      });
+      expect(StyleSheet.flatten(screen.getByTestId(id).props.style).borderWidth).toBeUndefined();
     }
-    await fireEvent.press(screen.getByTestId('signup.terms'));
-    expect(StyleSheet.flatten(screen.getByTestId('signup.terms').props.style)).toMatchObject({
-      borderColor: colors.brand,
-      backgroundColor: colors.brandSoft,
-    });
+    expect(screen.getByText(/updates from ApronHanger\. \(Optional\)/)).toBeOnTheScreen();
+    expect(screen.queryByText(/APRONHANGER/)).toBeNull();
   });
 
-  it('D33 website look: "Already have an account?" sits in a white card', async () => {
+  it('"Already have an account? Sign in here" is a plain line, not a card', async () => {
     await openSignup();
-    const card = screen.getByTestId('signup.signinCard');
-    expect(within(card).getByText('Already have an account?')).toBeOnTheScreen();
-    expect(within(card).getByTestId('signup.signin')).toBeOnTheScreen();
+    const line = screen.getByTestId('signup.signinLine');
+    expect(within(line).getByText('Already have an account?')).toBeOnTheScreen();
+    expect(within(line).getByTestId('signup.signin')).toBeOnTheScreen();
+    expect(StyleSheet.flatten(line.props.style).boxShadow).toBeUndefined();
+    expect(screen.queryByTestId('signup.signinCard')).toBeNull();
+  });
+
+  // Client review D35 (g05): the rules are live check rows that turn green as each is met.
+  it('the password rules tick green as they are met', async () => {
+    await openSignup();
+    expect(screen.getByTestId('signup.requirement.0.icon')).toHaveProp('tintColor', colors.mutedForeground);
+    await fireEvent.changeText(screen.getByTestId('signup.password'), 'abcdefgh');
+    expect(screen.getByTestId('signup.requirement.0.icon')).toHaveProp('tintColor', colors.successText);
+    expect(screen.getByTestId('signup.requirement.0')).toHaveProp('accessibilityLabel', 'At least 8 characters long, met');
+    expect(screen.getByTestId('signup.requirement.1.icon')).toHaveProp('tintColor', colors.mutedForeground);
+    expect(screen.getByTestId('signup.requirement.2.icon')).toHaveProp('tintColor', colors.successText);
   });
 
   it('validates with the website rules; the red box shows the first error in website order (email first)', async () => {

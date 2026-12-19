@@ -209,7 +209,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       // faceIDPermission false: the app uses no biometrics, so the iPhone gets no Face ID usage text.
       ['expo-secure-store', { faceIDPermission: false }],
       // Push (Phase 4): the plugin adds the Android 13+ notification permission and the iOS push entitlement.
-      ['expo-notifications', { color: '#326AD9' }], // tokens.brand (D32)
+      // sounds: the app's own tone (D35), copied to Android res/raw and the iOS bundle; the 'alerts' channel plays it.
+      ['expo-notifications', { color: '#326AD9', sounds: ['./assets/sounds/notification.wav'] }], // tokens.brand (D32)
       // Release builds block plain http. Development and preview talk to the http test backend (D20);
       // the store build stays https-only.
       ['expo-build-properties', { android: { usesCleartextTraffic: variant !== 'production' } }],

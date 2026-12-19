@@ -35,6 +35,9 @@ const full = makeJob({
   experienceMin: 1,
   experienceMax: 5,
   postedDays: 3,
+  // No postedOn: these jobs set their age with postedDays (the fallback). The shared fixture's postedOn would date
+  // them all 25 Oct 2026, and the app now works the age out from postedOn (bug fix 2026-12-19).
+  postedOn: null,
   tags: ['GNM', 'B.Sc Nursing'],
   description: '<p>Ward <strong>duty</strong> &amp; rounds</p><ul><li>ICU</li><li>OT</li></ul>',
   responsibilities: ['Patient care', 'Medication rounds'],
@@ -73,6 +76,14 @@ describe('Job details: content (website wording)', () => {
     expect(header.getByText('Kolkata, West Bengal')).toBeOnTheScreen();
     expect(header.getByText('Full-time')).toBeOnTheScreen();
     expect(header.getByText('Posted 3d ago')).toBeOnTheScreen();
+  });
+
+  // Bug (2026-12-19): postedDays is always 0 from the backend; the header and the Posted stat use postedOn.
+  it('the posted age comes from postedOn when postedDays is the stale 0', async () => {
+    installJobsBackend({ jobs: [{ ...full, postedDays: 0, postedOn: new Date(Date.now() - 3 * 86_400_000).toISOString() }] });
+    await open();
+    expect(await screen.findByText('Posted 3d ago')).toBeOnTheScreen();
+    expect(screen.getAllByText('3d ago').length).toBeGreaterThan(0);
   });
 
   it('posted today', async () => {
@@ -222,10 +233,21 @@ describe('Job details: D33 layout (website job page)', () => {
     const bar = within(screen.getByTestId('job.bar'));
     expect(bar.getByTestId('job.apply')).toBeOnTheScreen();
     expect(bar.getByTestId('job.savebutton')).toBeOnTheScreen();
-    expect(bar.getByText('Save job')).toBeOnTheScreen();
     expect(bar.getByText('Apply Now')).toBeOnTheScreen();
     expect(screen.getByTestId('job.bar').props.accessibilityRole).toBe('toolbar');
     expect(within(screen.getByTestId('job.screen.scroll')).queryByTestId('job.apply')).toBeNull();
+  });
+
+  // Review D35 (#15): the heart is a square icon-only button and Apply Now takes the rest of the bar.
+  it('the bar is a square heart button and a wide Apply Now', async () => {
+    installJobsBackend({ jobs: [full] });
+    await open();
+    await screen.findByRole('header', { name: 'Staff Nurse' });
+    const save = screen.getByTestId('job.savebutton');
+    expect(save.props.accessibilityLabel).toBe('Save job');
+    expect(within(save).queryByText('Save job')).toBeNull();
+    expect(flat(save.props.style)).toMatchObject({ width: 44, height: 44 });
+    expect(flat(screen.getByTestId('job.apply.slot').props.style).flex).toBe(1);
   });
 
   // D33 (client issue #6 "too filled"): the website's job page. Header card, tag chips under it, one white card per
@@ -263,9 +285,9 @@ describe('Job details: D33 layout (website job page)', () => {
     installJobsBackend({ jobs: [full] });
     await open();
     const header = await screen.findByTestId('job.header');
-    // Round 4: only the space before the dot is no-break; the rest wraps like the website (no split words).
+    // Review D35: both spaces around the dot are no-break (no dangling dot); the rest wraps like the website.
     const line = within(header).getByText('Seed City Hospital · Nursing');
-    expect(line.props.children).toBe('Seed City Hospital\u00a0· Nursing');
+    expect(line.props.children).toBe('Seed City Hospital\u00a0·\u00a0Nursing');
     // Website jobs.$jobId.tsx:104: text-foreground/80.
     expect(flat(line.props.style)).toMatchObject({ color: colors.prose });
     const titleRow = within(header).getByTestId('job.titleRow');
@@ -293,11 +315,14 @@ describe('Job details: D33 layout (website job page)', () => {
     expect(flat(screen.getByText('Patient care').props.style).color).toBe(colors.prose);
   });
 
-  it('the tags are outlined pills in their own row under the header card', async () => {
+  // Review D35 (#13): a lone chip floated on the grey between the cards; the tags now close the header card, full width
+  // under the logo row (the website keeps them outside, where they read as stray).
+  it('the tags are outlined pills at the bottom of the header card', async () => {
     installJobsBackend({ jobs: [full] });
     await open();
     const tags = await screen.findByTestId('job.tags');
-    expect(within(screen.getByTestId('job.header')).queryByTestId('job.tag.0')).toBeNull();
+    expect(within(screen.getByTestId('job.header')).getByTestId('job.tags')).toBe(tags);
+    expect(within(screen.getByTestId('job.header.text')).queryByTestId('job.tags')).toBeNull();
     const tag = within(tags).getByTestId('job.tag.0');
     expect(tag).toHaveTextContent('GNM');
     expect(flat(tag.props.style)).toMatchObject({
@@ -413,18 +438,18 @@ describe('Job details: Apply Now and Save', () => {
     expect(screen.queryByText('Apply Now')).not.toBeOnTheScreen();
   });
 
-  it('Save job: the button turns to Saved at once and the job is saved', async () => {
+  it('Save job: the heart turns to saved at once and the job is saved', async () => {
     const backend = installJobsBackend({ jobs: [full] });
     await open();
     await screen.findByText('Compensation');
     await waitFor(() => expect(backend.calls).toContain('GET /api/saved-jobs'));
     await fireEvent.press(screen.getByTestId('job.savebutton'));
-    expect(await screen.findByText('Saved')).toBeOnTheScreen();
+    await waitFor(() => expect(screen.getByTestId('job.savebutton').props.accessibilityState.selected).toBe(true));
     expect(await screen.findByText('Job saved')).toBeOnTheScreen();
     expect(backend.saved.map((s) => s.job.id)).toEqual(['j1']);
 
     await fireEvent.press(screen.getByTestId('job.savebutton'));
-    expect(await screen.findByText('Save job')).toBeOnTheScreen();
+    await waitFor(() => expect(screen.getByLabelText('Save job')).toBeOnTheScreen());
     expect(await screen.findByText('Removed from saved jobs')).toBeOnTheScreen();
   });
 
@@ -435,7 +460,7 @@ describe('Job details: Apply Now and Save', () => {
     await screen.findByText('Compensation');
     await fireEvent.press(screen.getByTestId('job.savebutton'));
     expect(await screen.findByText('Failed to save job')).toBeOnTheScreen();
-    expect(screen.getByText('Save job')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Save job')).toBeOnTheScreen();
   });
 });
 

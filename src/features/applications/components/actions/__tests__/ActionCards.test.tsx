@@ -21,7 +21,7 @@ import { API } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { act, fireEvent, renderWithProviders, screen, waitFor, within } from '@/test/render';
 import { installXhrOverFetch } from '@/test/xhrOverFetch';
-import { colors } from '@/theme/tokens';
+import { colors, radius } from '@/theme/tokens';
 
 import { HOLD_MS } from '@/components/ui/HoldButton';
 
@@ -113,7 +113,7 @@ describe('no card', () => {
 });
 
 describe('interview', () => {
-  it('shows date and time in India time, type, a Join Meeting link and the interviewer', async () => {
+  it('shows date and time in India time, type, a Join Meeting button and the interviewer', async () => {
     await show(interviewVirtual);
     expect(screen.getByText('Interview Scheduled')).toBeOnTheScreen();
     expect(screen.getByText('30 Oct 2026, 7:30 pm')).toBeOnTheScreen();
@@ -124,10 +124,9 @@ describe('interview', () => {
     expect(screen.getByText('Date:')).toBeOnTheScreen();
     expect(screen.getByText('Type:')).toBeOnTheScreen();
     expect(screen.getByText('Dr. Seed Interviewer')).toBeOnTheScreen();
-    // Client review 2026-12-12: the website's "Link: Join Meeting" inline underlined link, not a full-width button.
-    expect(screen.getByText('Link:')).toBeOnTheScreen();
+    // Review D35 (#9): a button with a video icon (was the website's inline underlined link).
+    expect(screen.queryByText('Link:')).not.toBeOnTheScreen();
     const join = screen.getByTestId('action.interview.join');
-    expect(join.props.accessibilityRole).toBe('link');
     expect(within(join).getByText('Join Meeting')).toBeOnTheScreen();
     expect(screen.getByTestId('action.interview.join.icon')).toBeOnTheScreen();
     await fireEvent.press(join);
@@ -146,20 +145,28 @@ describe('interview', () => {
     expect(screen.getByText('TBA')).toBeOnTheScreen();
   });
 
-  // Client review 2026-12-12 ("too filled"): website CandidateActionCard: the facts on one text size with bold labels,
-  // and Accept / Request Reschedule / Decline as small buttons in one wrapping row.
-  it('is compact: facts on one size, the three answers as small buttons in a wrapping row', async () => {
+  // Review D35 (#1): three widths and styles read as a mess. The answers stack at one width, height and radius (the
+  // website's "Request Reschedule" does not fit half a card at 320 pt). The facts stay on one size.
+  it('the three answers stack full width at one height and radius', async () => {
     await show(interviewVirtual);
     const size = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style).fontSize;
     expect(size('30 Oct 2026, 7:30 pm')).toBe(size('Virtual'));
     expect(size('Date:')).toBe(size('Virtual'));
-    const row = StyleSheet.flatten(screen.getByTestId('action.interview.answers').props.style);
-    expect(row).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+    expect(flat('action.interview.answers').flexDirection).not.toBe('row');
     for (const id of ['accept', 'reschedule', 'decline']) {
-      const button = StyleSheet.flatten(screen.getByTestId(`action.interview.${id}`).props.style);
-      expect(button.minHeight).toBe(36);
-      expect(button.alignSelf).not.toBe('stretch');
+      expect(flat(`action.interview.${id}`).alignSelf).toBe('stretch');
+      expect(flat(`action.interview.${id}`).minHeight).toBe(44);
+      expect(flat(`action.interview.${id}`).borderRadius).toBe(radius.md);
     }
+  });
+
+  // Review D35 (#2): nothing said Decline must be held; a caption under the row says it.
+  it('says under the answers that Decline is held to confirm', async () => {
+    await show(interviewVirtual);
+    expect(screen.getByTestId('action.interview.decline.caption')).toHaveTextContent(
+      'Press and hold Decline to confirm',
+    );
   });
 
   // Round 2 review (s33): Accept was brand blue on the indigo panel, Decline bare red text on its own line with an empty
@@ -191,10 +198,12 @@ describe('interview', () => {
   });
 
   // Round 2 review (s33): no underline showed on the phone. A drawn 1-pt line under the words, not text decoration.
-  it('Join Meeting has a drawn underline', async () => {
+  // Review D35 (#9): an underlined link looked like a web form; Join Meeting is a real button with a video icon.
+  it('Join Meeting is a button with a video icon', async () => {
     await show(interviewVirtual);
-    const line = StyleSheet.flatten(screen.getByTestId('action.interview.join.underline').props.style);
-    expect(line).toMatchObject({ borderBottomWidth: 1, borderColor: colors.brandText });
+    const join = screen.getByTestId('action.interview.join');
+    expect(join.props.accessibilityRole).toBe('button');
+    expect(StyleSheet.flatten(join.props.style).minHeight).toBe(44);
   });
 
   it('every button has a spoken label', async () => {
@@ -595,7 +604,10 @@ describe('offer', () => {
     let finish: () => void = () => {};
     jest.mocked(Sharing.isAvailableAsync).mockResolvedValue(true);
     File.downloadFileAsync.mockImplementationOnce(
-      () => new Promise((resolve) => (finish = () => resolve({ uri: 'file:///cache/offer.pdf', delete: jest.fn() }))),
+      () =>
+        new Promise(
+          (resolve) => (finish = () => resolve({ uri: 'file:///cache/offer.pdf', delete: jest.fn() })),
+        ),
     );
     await show(offerSent);
     const shareButton = screen.getByTestId('action.offer.share');

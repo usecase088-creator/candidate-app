@@ -14,7 +14,7 @@ const verticalSlop = (slop: unknown) =>
 
 afterEach(() => jest.clearAllMocks());
 
-// D32: 32-pt tonal pill, 13/500, brandSoft + brand when selected, hit area padded to 44, selection haptic.
+// D32: 32-pt tonal pill, 13/500, filled navy when selected (review 2026-12-19), hit area padded to 44, selection haptic.
 describe('Chip (D32)', () => {
   it('is a 32-pt full-radius pill with 12-pt side padding and no border when idle', async () => {
     await renderWithProviders(<Chip testID="c" label="Nursing" selected={false} onPress={() => {}} />);
@@ -38,15 +38,14 @@ describe('Chip (D32)', () => {
     });
   });
 
-  it('selected: brandSoft fill, 1.5-px brand border, brandText label (AA on the tint), and says so', async () => {
+  // Review 2026-12-19: the outlined tint read as a weak selection; selected is now filled navy with white text (the
+  // same as the active Applications tab pill).
+  it('selected: filled navy with a light label, and says so', async () => {
     await renderWithProviders(<Chip testID="c" label="Nursing" selected onPress={() => {}} />);
     const chip = screen.getByTestId('c');
-    expect(flat(chip.props.style)).toMatchObject({
-      backgroundColor: colors.brandSoft,
-      borderWidth: 1.5,
-      borderColor: colors.brand,
-    });
-    expect(flat(screen.getByTestId('c.label').props.style).color).toBe(colors.brandText);
+    expect(flat(chip.props.style)).toMatchObject({ backgroundColor: colors.primary });
+    expect(flat(chip.props.style).borderWidth ?? 0).toBe(0);
+    expect(flat(screen.getByTestId('c.label').props.style).color).toBe(colors.primaryForeground);
     expect(chip).toBeSelected();
     expect(screen.getByRole('button', { name: 'Nursing', selected: true })).toBeOnTheScreen();
   });
@@ -101,7 +100,7 @@ describe('Chip (D32)', () => {
       />,
     );
     const icon = screen.getByTestId('c.icon');
-    expect(icon).toHaveProp('tintColor', colors.brand);
+    expect(icon).toHaveProp('tintColor', colors.primaryForeground);
     expect(flat(icon.props.style)).toMatchObject({ width: 14, height: 14 });
   });
 

@@ -2,8 +2,10 @@
 // left at ~40 pt/s in a seamless loop (the row is drawn twice; the offset wraps at one row's width), pause under the
 // finger and open the job when tapped. Loading: three placeholder chips. No jobs: nothing. Reduce Motion: one still
 // row the user can scroll.
-import { useEffect, useState } from 'react';
-import { type LayoutChangeEvent, ScrollView, StyleSheet, Text, View } from 'react-native';
+import MaskedView from '@react-native-masked-view/masked-view';
+import { LinearGradient } from 'expo-linear-gradient';
+import { type ComponentType, type ReactElement, type ReactNode, useEffect, useState } from 'react';
+import { type LayoutChangeEvent, ScrollView, StyleSheet, View, type ViewProps } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -125,20 +127,45 @@ function Marquee({
       onTouchEnd={() => setTouching(false)}
       onTouchCancel={() => setTouching(false)}
     >
-      <Animated.View style={[styles.track, slide]}>
-        <View style={styles.row} onLayout={onRowLayout}>
-          <Chips testID={testID} items={items} onOpen={onOpen} />
-        </View>
-        <View
-          testID={`${testID}.loop`}
-          style={styles.row}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <Chips items={items} onOpen={onOpen} />
-        </View>
-      </Animated.View>
+      <EdgeFade testID={testID}>
+        <Animated.View style={[styles.track, slide]}>
+          <View style={styles.row} onLayout={onRowLayout}>
+            <Chips testID={testID} items={items} onOpen={onOpen} />
+          </View>
+          <View
+            testID={`${testID}.loop`}
+            style={styles.row}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Chips items={items} onOpen={onOpen} />
+          </View>
+        </Animated.View>
+      </EdgeFade>
     </View>
+  );
+}
+
+/** The library types its class against older React types; this is the same component, typed for JSX. */
+const Masked = MaskedView as unknown as ComponentType<ViewProps & { maskElement: ReactElement }>;
+
+/** Chips melt into the hero at both edges instead of being cut off by a hard line. */
+function EdgeFade({ testID, children }: { testID: string; children: ReactNode }) {
+  return (
+    <Masked
+      maskElement={
+        <LinearGradient
+          testID={`${testID}.fade`}
+          colors={hero.tickerMask.colors}
+          locations={hero.tickerMask.locations}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={StyleSheet.absoluteFill}
+        />
+      }
+    >
+      {children}
+    </Masked>
   );
 }
 
@@ -164,9 +191,13 @@ function Chips({
       style={styles.chip}
     >
       <View style={styles.dot} />
-      <AppText variant="caption" numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.chipText}>
-        <Text style={styles.chipTitle}>{item.title}</Text>
-        {` · ${item.hospital}`}
+      {/* Sibling texts, not a nested span: Android measures a nested semibold span with the regular font, so the
+          chip came out narrower than its title and the next chip covered it (found on the phone, 2026-12-19). */}
+      <AppText variant="caption" maxFontSizeMultiplier={1.3} style={styles.chipTitle}>
+        {item.title}
+      </AppText>
+      <AppText variant="caption" maxFontSizeMultiplier={1.3} style={styles.chipText}>
+        {`· ${item.hospital}`}
       </AppText>
     </PressableScale>
   ));
@@ -179,9 +210,8 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing['1'] + spacing['0.5'],
+    gap: spacing['1'],
     minHeight: CHIP_HEIGHT,
-    maxWidth: 260,
     paddingHorizontal: spacing['3'],
     borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
@@ -190,6 +220,6 @@ const styles = StyleSheet.create({
   },
   skeletonChip: { height: CHIP_HEIGHT },
   dot: { width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: hero.chipDot },
-  chipText: { color: hero.chipInkSoft, flexShrink: 1 },
+  chipText: { color: hero.chipInkSoft },
   chipTitle: { color: hero.ink, fontFamily: fonts.semibold },
 });

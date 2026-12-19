@@ -115,6 +115,23 @@ describe('Profile builder: first step', () => {
     expect(screen.queryByTestId('builder.back')).toBeNull();
   });
 
+  // Client review D35 (s80): the locked email and phone look like disabled fields, with one shared helper line.
+  it('the sign-in email and phone are disabled-looking fields with one helper line', async () => {
+    setup();
+    await open();
+    for (const key of ['email', 'phone']) {
+      expect(StyleSheet.flatten(screen.getByTestId(`builder.field.${key}.box`).props.style)).toMatchObject({
+        minHeight: 48,
+        borderRadius: radius.md,
+        backgroundColor: colors.muted,
+      });
+    }
+    expect(screen.getByTestId('builder.field.phone.hint')).toHaveTextContent(
+      'These are your sign-in details. They cannot be changed here.',
+    );
+    expect(screen.queryByText(/This is your sign-in/)).toBeNull();
+  });
+
   it('shows the website message and saves nothing when the step is not valid', async () => {
     setup();
     await open();
@@ -719,13 +736,17 @@ describe('Profile builder: website details', () => {
 describe('Profile builder: readiness, steps and CV preview', () => {
   const openSteps = async () => fireEvent.press(await screen.findByTestId('builder.overview.toggle'));
 
-  it('shows the readiness of what is typed and follows the typing', async () => {
+  // Client review D35 (s80): the same number as the Profile tab (profileStrength), shown once, in the ring.
+  // fullProfile: 12 of the 17 completeness checks (no grade, procedures, certifications, research, documents) = 71%,
+  // 5 of the 13 checklist items open.
+  it('shows the readiness of what is typed, once (in the ring), with what is left', async () => {
     setup();
     await open();
-    // fullProfile: no procedures, research or documents yet → 7 of 10 checks.
-    expect(await screen.findByTestId('builder.readiness.score')).toHaveTextContent('70% ready');
-    await fireEvent.changeText(screen.getByTestId('builder.field.fullName'), '');
-    expect(screen.getByTestId('builder.readiness.score')).toHaveTextContent('60% ready');
+    expect(
+      await screen.findByTestId('builder.readiness.ring', { includeHiddenElements: true }),
+    ).toHaveTextContent('71%');
+    expect(screen.getByTestId('builder.readiness.score')).toHaveTextContent('5 items to finish');
+    expect(screen.queryByText(/% ready/)).toBeNull();
   });
 
   it('the card opens on the website "Next best fixes" and the 16 steps, and closes again', async () => {
@@ -738,9 +759,9 @@ describe('Profile builder: readiness, steps and CV preview', () => {
       expect.objectContaining({ expanded: true }),
     );
     expect(screen.getByText('Next best fixes')).toBeOnTheScreen();
-    expect(screen.getByTestId('builder.readiness.fix.0')).toHaveTextContent('Add procedure exposure');
-    expect(screen.getByTestId('builder.readiness.fix.1')).toHaveTextContent('Add publications or citation metrics');
-    expect(screen.getByTestId('builder.readiness.fix.2')).toHaveTextContent('Mark verification documents ready');
+    expect(screen.getByTestId('builder.readiness.fix.0')).toHaveTextContent('Add your specialty and grade');
+    expect(screen.getByTestId('builder.readiness.fix.1')).toHaveTextContent('Add a procedure');
+    expect(screen.getByTestId('builder.readiness.fix.2')).toHaveTextContent('Add a publication');
     expect(screen.getByTestId('builder.steps.15')).toHaveTextContent(/Review & Submit/);
     await openSteps();
     expect(screen.queryByTestId('builder.steps.0')).toBeNull();

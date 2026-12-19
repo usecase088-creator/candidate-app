@@ -57,7 +57,6 @@ export function useCountUp(value: string): string {
     (now, before) => {
       if (animate && now !== before) runOnJS(setShown)(now);
     },
-    [animate],
   );
 
   return !animate || shown === null ? value : countUpText(value, shown);

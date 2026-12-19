@@ -3,13 +3,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState } from 'react';
-import { Controller, type FieldErrors, useForm } from 'react-hook-form';
+import { Controller, type FieldErrors, useForm, useWatch } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
 import { isApiError } from '@/api/errors';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { LottieAnimation } from '@/components/ui/LottieAnimation';
 import { OtpInput } from '@/components/ui/OtpInput';
@@ -71,6 +70,7 @@ export default function Signup() {
     resolver: zodResolver(signupSchema),
     defaultValues: { name: '', mobile: '', email: '', password: '' },
   });
+  const password = useWatch({ control, name: 'password' });
 
   const fail = (message: string) => {
     setFormError(message);
@@ -198,7 +198,7 @@ export default function Signup() {
                     leadingIcon={PHONE}
                     required
                     accessibilityLabel="Mobile number"
-                    placeholder="+91 9876543210"
+                    placeholder="10-digit mobile number"
                     keyboardType="phone-pad"
                     autoComplete="tel"
                     textContentType="telephoneNumber"
@@ -265,13 +265,13 @@ export default function Signup() {
                   />
                 )}
               />
-              <PasswordRequirements testIDPrefix="signup" />
+              <PasswordRequirements testIDPrefix="signup" value={password} />
             </View>
 
             <View testID="signup.consent" style={styles.consent}>
               <Checkbox
                 testID="signup.terms"
-                card
+                small
                 checked={terms}
                 onChange={setTerms}
                 invalid={formError === CONSENT_ERROR}
@@ -299,7 +299,7 @@ export default function Signup() {
               </Checkbox>
               <Checkbox
                 testID="signup.privacy"
-                card
+                small
                 checked={privacy}
                 onChange={setPrivacy}
                 invalid={formError === CONSENT_ERROR}
@@ -327,14 +327,14 @@ export default function Signup() {
               </Checkbox>
               <Checkbox
                 testID="signup.alerts"
-                card
+                small
                 checked={alerts}
                 onChange={setAlerts}
-                accessibilityLabel="I would like to receive relevant job alerts, career opportunities and updates from APRONHANGER. (Optional)"
+                accessibilityLabel="I would like to receive relevant job alerts, career opportunities and updates from ApronHanger. (Optional)"
               >
                 <AppText variant="secondary" color="mutedForeground">
                   I would like to receive relevant job alerts, career opportunities and updates from
-                  APRONHANGER. (Optional)
+                  ApronHanger. (Optional)
                 </AppText>
               </Checkbox>
             </View>
@@ -342,9 +342,6 @@ export default function Signup() {
             <Button
               testID="signup.submit"
               label={busy ? 'Please wait…' : 'Send OTP'}
-              variant="gradient"
-              icon={busy ? undefined : SPARKLES}
-              iconColor="warning"
               haptic="medium"
               loading={busy}
               disabled={working}
@@ -379,7 +376,6 @@ export default function Signup() {
               <Button
                 testID="signup.submit"
                 label={working ? 'Please wait…' : 'Verify & create account'}
-                variant="gradient"
                 haptic="medium"
                 loading={busy}
                 disabled={working}
@@ -391,8 +387,8 @@ export default function Signup() {
         )}
 
         <View style={styles.footer}>
-          {/* Website: "Already have an account?" in a white card (rounded-xl border bg-surface shadow-soft). */}
-          <Card testID="signup.signinCard" style={styles.footerLine}>
+          {/* Client review D35 (g06): a plain line, not a card. */}
+          <View testID="signup.signinLine" style={styles.footerLine}>
             <AppText color="mutedForeground" align="center">
               Already have an account?
             </AppText>
@@ -402,7 +398,7 @@ export default function Signup() {
               disabled={working}
               onPress={() => router.replace('/login')}
             />
-          </Card>
+          </View>
           <TrustLine testID="signup.trust" />
         </View>
       </View>
@@ -427,7 +423,6 @@ const styles = StyleSheet.create({
   },
   consent: { gap: spacing['3'] },
   footerLine: {
-    paddingVertical: spacing['3'],
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',

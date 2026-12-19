@@ -105,11 +105,11 @@ describe('RecommendedRail', () => {
     expect(flat(tag.props.style).backgroundColor).toBe(colors.brandSoft);
   });
 
-  it('the match is a 36-pt ring that says "82% match"', async () => {
+  it('the match is a 40-pt ring that says "82% match"', async () => {
     await show([matched('a')]);
     const ring = screen.getByTestId('recommended.match.a');
     expect(ring.props.accessibilityLabel).toBe('82% match');
-    expect(flat(ring.props.style).width).toBe(36);
+    expect(flat(ring.props.style).width).toBe(40);
     expect(within(ring).getByText('82%')).toBeOnTheScreen();
   });
 });

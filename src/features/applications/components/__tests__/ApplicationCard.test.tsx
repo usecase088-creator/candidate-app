@@ -89,6 +89,15 @@ describe('ProgressSegments', () => {
     expect(flat(screen.getByTestId('t.segment.4').props.style).backgroundColor).toBe(colors.emeraldSolid);
   });
 
+  // Review D35 (s31): the numbers alone meant nothing. Each dot has a tiny stage name under it (the website shows the
+  // names beside the dots on wide screens), short enough for five columns at 320 pt.
+  it('names each stage under its dot', async () => {
+    await renderWithProviders(<ProgressSegments testID="t" status="Applied" />);
+    ['Applied', 'Reviewed', 'Interview', 'Docs', 'Offer'].forEach((name, i) => {
+      expect(within(screen.getByTestId(`t.step.${i}`)).getByText(name)).toBeOnTheScreen();
+    });
+  });
+
   it('a rejection is a tinted red box with the website sentence (website applications.tsx:314-319)', async () => {
     await renderWithProviders(<ProgressSegments testID="t" status="Rejected" />);
     expect(screen.getByText('Application closed by recruiter')).toBeOnTheScreen();
@@ -177,6 +186,13 @@ describe('VerticalTimeline', () => {
     expect(node.borderColor).toBe(colors.brandSoft);
   });
 
+  // Review D35 (#7): the list dots and the detail timeline speak one language: done Documents amber, done Offer emerald.
+  it('done nodes use the same colours as the list dots', async () => {
+    await show(joiningConfirmed);
+    expect(flat(screen.getByTestId('vt.node.2').props.style).backgroundColor).toBe(colors.brand);
+    expect(flat(screen.getByTestId('vt.node.3').props.style).backgroundColor).toBe(colors.amberSolid);
+  });
+
   it('shows the dates the data has: applied on, interview, joining', async () => {
     await show(interviewVirtual);
     expect(screen.getByText('21 Oct 2026')).toBeOnTheScreen();
@@ -201,7 +217,7 @@ describe('ApplicationCard', () => {
   it('shows role, hospital · city, applied date in India format, status, steps and the last update', async () => {
     await render(applied);
     expect(screen.getByText('ICU Nurse')).toBeOnTheScreen();
-    expect(screen.getByText('Seed City Multispeciality Hospital\u00A0· Kolkata')).toBeOnTheScreen();
+    expect(screen.getByText('Seed City Multispeciality Hospital\u00A0·\u00A0Kolkata')).toBeOnTheScreen();
     expect(screen.getByText('Applied 25 Oct 2026')).toBeOnTheScreen();
     // R3 a11y P2-8: the applied line may wrap (it was cut through the date at large text).
     expect(screen.getByText('Applied 25 Oct 2026').props.numberOfLines).toBeUndefined();
@@ -272,6 +288,8 @@ describe('ApplicationCard', () => {
   it('a joining date is shown', async () => {
     await render(joiningConfirmed);
     expect(screen.getByText('Joining on 26 Nov 2026')).toBeOnTheScreen();
+    // Review D35 (#22): an icon in front, so it lines up with the update line above it.
+    expect(screen.getByTestId(`application.row.${joiningConfirmed.id}.joining.icon`)).toBeOnTheScreen();
   });
 
   // Round 2 review (s30-s32): the pill shared a wrapping row with "Applied <date>", so cards differed and an Applied
@@ -294,7 +312,7 @@ describe('ApplicationCard', () => {
     await render(applied);
     const line = screen.getByText(/Seed City Multispeciality Hospital/);
     // The raw string (the text matcher folds a no-break space into a space).
-    expect(line.props.children).toBe('Seed City Multispeciality Hospital\u00A0· Kolkata');
+    expect(line.props.children).toBe('Seed City Multispeciality Hospital\u00A0·\u00A0Kolkata');
     // Round 3 (x06): at large text 2 lines cut the city off; 3 keep it.
     expect(line.props.numberOfLines).toBe(3);
   });
@@ -304,8 +322,6 @@ describe('ApplicationCard', () => {
       ...applied,
       job: { ...(applied.job as object), city: null, location: 'Pune, Maharashtra' },
     });
-    expect(
-      screen.getByText('Seed City Multispeciality Hospital\u00A0· Pune, Maharashtra'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('Seed City Multispeciality Hospital\u00A0· Pune, Maharashtra')).toBeOnTheScreen();
   });
 });

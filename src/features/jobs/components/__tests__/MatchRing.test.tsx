@@ -23,6 +23,9 @@ describe('MatchRing', () => {
     expect(flat(screen.getByTestId('s').props.style).height).toBe(36);
     // R3 #13: the small ring's text is the theme's 2xs size; 10 pt like website MatchRing.tsx:43 (client review round 4).
     expect(flat(screen.getByText('60%', { exact: true }).props.style)).toMatchObject({ fontSize: 10 });
+    // Review 2026-12-19: the list rings are 40 pt; they keep the 10-pt number so "100%" has room inside.
+    await renderWithProviders(<MatchRing testID="l" value={100} size={40} />);
+    expect(flat(screen.getByText('100%', { exact: true }).props.style)).toMatchObject({ fontSize: 10 });
   });
 
   it('keeps the value in 0..100 and rounds it', async () => {

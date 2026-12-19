@@ -46,7 +46,10 @@ describe('openOfferLetter', () => {
   it('opens the letter in the in-app PDF viewer (client review 2026-12-18: not Chrome)', async () => {
     const push = jest.fn();
     await expect(openOfferLetter(URL, push)).resolves.toEqual({ ok: true });
-    expect(push).toHaveBeenCalledWith({ pathname: '/pdf-viewer', params: { url: URL, title: 'Offer letter' } });
+    expect(push).toHaveBeenCalledWith({
+      pathname: '/pdf-viewer',
+      params: { url: URL, title: 'Offer letter' },
+    });
     expect(browser).not.toHaveBeenCalled();
   });
 

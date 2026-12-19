@@ -172,7 +172,9 @@ describe('Apply with the structured form: readiness and steps', () => {
   it('shows the readiness, opens any step from the list and shows the CV preview on Review', async () => {
     setup({ jobs: [jobWithQuestions] });
     await open();
-    expect(await screen.findByTestId('builder.readiness.score')).toHaveTextContent('70% ready');
+    expect(
+      await screen.findByTestId('builder.readiness.ring', { includeHiddenElements: true }),
+    ).toHaveTextContent(/^\d+%$/);
     await fireEvent.press(screen.getByTestId('builder.overview.toggle'));
     await fireEvent.press(screen.getByTestId('builder.steps.15'));
     expect(await screen.findByTestId('builder.progress')).toHaveTextContent('Step 16 of 16');

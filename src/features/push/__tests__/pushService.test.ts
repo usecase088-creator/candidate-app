@@ -128,6 +128,19 @@ describe('setupPushChannel (Android)', () => {
     expect(options).not.toHaveProperty('sound');
   });
 
+  // Client (2026-12-19): an app-own tone, like Uber / inDrive. Android never changes the sound of an existing channel,
+  // so the tone gets a new channel, 'alerts'; the backend sends channelId 'alerts' and sound 'notification.wav'.
+  // 'default' stays for pushes from a backend that still names it.
+  it('creates the "alerts" channel with the app own tone (res/raw notification.wav)', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await setupPushChannel();
+    expect(N.setNotificationChannelAsync).toHaveBeenCalledWith('alerts', {
+      ...CHANNEL,
+      name: 'ApronHanger alerts',
+      sound: 'notification.wav',
+    });
+  });
+
   it('does nothing on iOS and never throws', async () => {
     jest.replaceProperty(Platform, 'OS', 'ios');
     await setupPushChannel();

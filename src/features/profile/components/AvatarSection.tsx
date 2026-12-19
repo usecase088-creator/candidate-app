@@ -28,10 +28,10 @@ const CAMERA = { ios: 'camera', android: 'photo_camera', web: 'photo_camera' } a
 
 /**
  * Profile picture (UI round 3: the website header row): 72-pt avatar with a brand ring and a camera badge on the left;
- * `children` (name, headline) and the photo hint sit beside it, left-aligned. D32 R2 (issue 12): one control;
+ * `children` (name, headline) and sit beside it, left-aligned. D32 R2 (issue 12): one control;
  * the avatar and the badge both open the photo options. Client UI round (Dec 2026, "origin-aware menu"): they are a
  * small menu that grows out of the spot that was tapped (Take photo / Choose from gallery / Remove photo).
- * Same type and size rules as the website (5 MB), its hint under the avatar and its success toasts.
+ * Same type and size rules as the website (5 MB), its hint in the photo menu (D35) and its success toasts.
  */
 export function AvatarSection({
   testID,
@@ -46,7 +46,7 @@ export function AvatarSection({
   name: string;
   /** Profile redesign: draws the completeness ring around the avatar (testID `profile.completeness`). */
   ringPercent?: number;
-  /** On the gradient cover: light hint text, errors on a white chip. */
+  /** On the gradient cover: errors on a white chip. */
   onDark?: boolean;
   children?: ReactNode;
 }) {
@@ -151,18 +151,14 @@ export function AvatarSection({
           {children}
         </View>
       </View>
-      {/* Website .ph-avatar-hint: the photo rules belong to the avatar, not to the name and headline. */}
-      {/* No fixed line height: at font scale 2 the capped text kept a tall line box (round 2 review, x07). */}
-      <AppText
-        testID="profile.photo.hint"
-        variant="caption"
-        color={onDark ? 'primaryForegroundMuted' : 'mutedForeground'}
-        style={styles.hint}
-      >
-        Max file size: 5MB • JPG, PNG, or WEBP
-      </AppText>
       {menu ? (
-        <OriginMenu testID="profile.photo.menu" anchor={menu} items={items} onClose={() => setMenu(null)} />
+        <OriginMenu
+          testID="profile.photo.menu"
+          anchor={menu}
+          items={items}
+          footnote="Max file size: 5MB • JPG, PNG, or WEBP"
+          onClose={() => setMenu(null)}
+        />
       ) : null}
       {message ? (
         <AppText
@@ -190,7 +186,6 @@ export function AvatarSection({
 }
 
 const styles = StyleSheet.create({
-  hint: { lineHeight: undefined },
   wrap: { gap: spacing['2'], alignItems: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing['4'], alignSelf: 'stretch' },
   side: { flex: 1, minWidth: 0, gap: spacing['1'] },

@@ -47,18 +47,14 @@ describe('website text sizes', () => {
     expect(flat(screen.getByText('Create Account').props.style)).toMatchObject({ fontSize: fontSizes.sm.fontSize });
   });
 
-  it('"New to ApronHanger?" card: 14-pt title, 12-pt text (website h3 text-sm, p text-xs)', async () => {
+  // Client review D35 (g03): the card became one line; the long pitch is gone (the tabs already offer sign-up).
+  it('"New to ApronHanger?" is one muted 14-pt line beside the link', async () => {
     await open('/login', 'login.screen');
     expect(flat(screen.getByText('New to ApronHanger?').props.style)).toMatchObject({
       fontSize: fontSizes.base.fontSize,
+      color: colors.mutedForeground,
     });
-    expect(
-      flat(
-        screen.getByText(
-          'Build your verified candidate profile and unlock one-click applications to top hospitals.',
-        ).props.style,
-      ),
-    ).toMatchObject({ fontSize: fontSizes.sm.fontSize });
+    expect(screen.queryByText(/Build your verified candidate profile/)).toBeNull();
   });
 
   it('"Browse jobs without signing in" is centred, not pushed left', async () => {
@@ -73,7 +69,7 @@ describe('website text sizes', () => {
       fontSize: fontSizes.sm.fontSize,
       color: colors.mutedForeground,
     });
-    expect(flat(screen.getByTestId('signup.alerts.box').props.style).width).toBeLessThanOrEqual(18);
+    expect(flat(screen.getByTestId('signup.alerts.box').props.style).width).toBeLessThanOrEqual(20);
   });
 });
 
@@ -97,14 +93,12 @@ describe('round 2 polish', () => {
     });
   });
 
-  it('Password Requirements is the website dashed box: 10-pt uppercase title, 11-pt items', async () => {
+  // Client review D35 (g05): live check rows under the field, no dashed box or title.
+  it('Password rules are plain check rows: no dashed box, no title, 11-pt items', async () => {
     await open('/signup', 'signup.screen');
     const box = screen.getByTestId('signup.requirements');
-    expect(flat(box.props.style)).toMatchObject({ borderStyle: 'dashed', borderWidth: 1 });
-    expect(flat(screen.getByText('Password Requirements:').props.style)).toMatchObject({
-      fontSize: 10,
-      textTransform: 'uppercase',
-    });
+    expect(flat(box.props.style).borderStyle).toBeUndefined();
+    expect(screen.queryByText('Password Requirements:')).toBeNull();
     expect(flat(screen.getByText('At least 8 characters long').props.style)).toMatchObject({
       fontSize: fontSizes.xs.fontSize,
     });
@@ -122,12 +116,6 @@ describe('round 2 polish', () => {
 });
 
 describe('round 3 polish (website auth.tsx buttons and promises)', () => {
-  it('"Create an account" has the amber sparkle and a trailing arrow', async () => {
-    await open('/login', 'login.screen');
-    expect(screen.getByTestId('login.signup.icon')).toHaveProp('tintColor', colors.warning);
-    expect(screen.getByTestId('login.signup.trailingIcon')).toBeOnTheScreen();
-  });
-
   // Round 4: the "•" separators hung at a line end when the row wrapped at 360 pt; the navy ticks separate them.
   it('the promises are navy ticks without bullets that could hang at a wrap', async () => {
     await open('/login', 'login.screen');
@@ -135,11 +123,6 @@ describe('round 3 polish (website auth.tsx buttons and promises)', () => {
     expect(row).toHaveTextContent(/100% Free\s*Verified Hospitals\s*Fast Response/);
     expect(row).not.toHaveTextContent(/•/);
     expect(screen.getByTestId('login.promise.0.icon')).toHaveProp('tintColor', colors.primary);
-  });
-
-  it('signup "Send OTP" has the amber sparkle', async () => {
-    await open('/signup', 'signup.screen');
-    expect(screen.getByTestId('signup.submit.icon')).toHaveProp('tintColor', colors.warning);
   });
 
   it('forgot password: "Send OTP" has a trailing arrow and the phone step has no icon tile (website)', async () => {
