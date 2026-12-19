@@ -4,33 +4,9 @@
 appId: work.apronhanger.candidate.dev
 ---
 - runFlow: _common/loginApplicant.yaml
-- scrollUntilVisible:
-    element:
-      id: job.open.5eed0000-0000-4000-8000-00000000b002
-    timeout: 30000
-- tapOn:
-    id: job.open.5eed0000-0000-4000-8000-00000000b002
-- extendedWaitUntil:
-    visible:
-      id: job.screen
-    timeout: 15000
-- scrollUntilVisible:
-    element:
-      id: job.apply
-    timeout: 15000
-- tapOn:
-    id: job.apply
-- extendedWaitUntil:
-    visible:
-      id: apply.screen
-    timeout: 20000
-- scrollUntilVisible:
-    element:
-      id: apply.choice.form
-    visibilityPercentage: 50
-    timeout: 15000
-- tapOn:
-    id: apply.choice.form
+# D36 item 13: with a filled profile the Apply screen no longer offers the form (only "Start form" without a
+# profile), so open the form route of the job directly.
+- openLink: apronhanger-dev://apply/5eed0000-0000-4000-8000-00000000b002/form
 - extendedWaitUntil:
     visible:
       id: builder.applyingTo
@@ -92,9 +68,16 @@ appId: work.apronhanger.candidate.dev
 - extendedWaitUntil:
     visible: Application submitted!
     timeout: 30000
+# D36 item 7: Search after applying; the toast's "View" opens the application.
 - extendedWaitUntil:
     visible:
-      id: applications.screen
+      id: search.screen
+    timeout: 20000
+- tapOn:
+    id: toast.action
+- extendedWaitUntil:
+    visible:
+      id: application.screen
     timeout: 20000
 - extendedWaitUntil:
     visible: 'Consultant Cardiologist.*'

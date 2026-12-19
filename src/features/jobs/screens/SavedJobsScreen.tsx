@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppFooter } from '@/components/ui/AppFooter';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Screen } from '@/components/ui/Screen';
 import { AppText } from '@/components/ui/Text';
@@ -20,7 +19,7 @@ import { useOpenJob } from '../useOpenJob';
  * Website saved-jobs.tsx. The list is the saved-jobs cache, so unsaving a card removes it at once. D32 round 2: the
  * count and the browse link only above a list; with nothing saved the empty state says it (and has its own button).
  */
-export function SavedJobsScreen() {
+export function SavedJobsScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const router = useRouter();
   const openJob = useOpenJob();
   const query = useSavedJobs();
@@ -64,7 +63,8 @@ export function SavedJobsScreen() {
     ) : null;
 
   return (
-    <Screen testID="saved.screen" padded={false}>
+    // Embedded in My jobs (D36 item 2): under the tab's top bar, so no top safe area of its own.
+    <Screen testID="saved.screen" padded={false} edges={embedded ? [] : undefined}>
       <JobList
         testID="saved.list"
         jobs={view === 'ready' ? jobs : []}
@@ -73,7 +73,6 @@ export function SavedJobsScreen() {
         onOpen={openJob}
         header={header}
         footer={footer}
-        trailer={<AppFooter testID="saved.appFooter" />}
         loading={view === 'loading'}
         refreshing={query.isRefetching}
         onRefresh={() => void query.refetch()}

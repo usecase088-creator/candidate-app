@@ -9,3 +9,5 @@ export const PRIVACY_URL = `${SITE}/privacy-policy.html`;
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=work.apronhanger.candidate';
 /** The App Store id does not exist until the app is created in App Store Connect: until then the website. */
 export const IOS_STORE_URL = SITE;
+/** The website footer's support address (mailto); Profile → More → Support (D36 item 1). */
+export const SUPPORT_EMAIL = 'support@apronhanger.work';

@@ -8,7 +8,8 @@ test('Home lists the jobs, then a job opens with its details', async ({ page }) 
   await mockBackend(page, [nurse, doctor]);
   await signIn(page);
 
-  await expect(page.getByTestId('home.count')).toHaveText('Showing 2 of 2 verified roles');
+  // D36 item 28: no "Showing n of m" counter; both cards are listed.
+  await expect(page.getByTestId('home.list').getByTestId('job.card.d1')).toBeVisible();
   await expect(page.getByTestId('recommended.rail')).toBeVisible();
   await page.getByTestId('job.open.n1').click();
 
@@ -24,12 +25,14 @@ test('Search: text and a filter narrow the list', async ({ page }) => {
   await mockBackend(page, [nurse, doctor]);
   await signIn(page);
   await page.getByTestId('tabs.search').click();
-  await expect(page.getByTestId('search.count')).toHaveText('Showing 2 of 2 verified roles');
-
-  await page.getByTestId('search.query').fill('cardio');
-  await expect(page.getByTestId('search.count')).toHaveText('Showing 1 of 2 verified roles');
+  // D36 item 4: Search opens ready to type; "See all jobs" lists everything.
+  await expect(page.getByTestId('search.ready')).toBeVisible();
+  await page.getByTestId('search.browseAll').click();
   // Home stays mounted underneath, so look inside the Search list.
   const results = page.getByTestId('search.list');
+  await expect(results.getByTestId('job.card.n1')).toBeVisible();
+
+  await page.getByTestId('search.query').fill('cardio');
   await expect(results.getByTestId('job.card.d1')).toBeVisible();
   await expect(results.getByTestId('job.card.n1')).toBeHidden();
 
@@ -38,7 +41,8 @@ test('Search: text and a filter narrow the list', async ({ page }) => {
   await page.getByTestId('filters.type.Locum').click();
   await expect(page.getByTestId('filters.summary')).toHaveText('1 applied');
   await page.getByTestId('filters.done').click();
-  await expect(page.getByTestId('search.count')).toHaveText('Showing 1 of 2 verified roles');
+  await expect(results.getByTestId('job.card.d1')).toBeVisible();
+  await expect(results.getByTestId('job.card.n1')).toBeHidden();
   await expect(page.getByTestId('search.filters')).toHaveAccessibleName('Filters, 1 active');
 });
 

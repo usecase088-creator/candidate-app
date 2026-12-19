@@ -91,20 +91,13 @@ export function activeFilterCount(f: Filters): number {
   );
 }
 
-export type JobInsights = { roles: string; topLpa: string; bestFit: string };
-
 /**
- * The website filter panel's three tiles (FilterSidebar `Insight`): over every loaded job, not the filtered list.
- * Top LPA is the highest `salaryMax` ("0" when none), Best fit the highest `matchPercent` ("—" when none).
+ * D36 item 4: Search opens ready to type (recent searches, popular roles) until there is something to search for.
+ * Anything typed, a category, or a filter / sort that is not the default counts: after applying, the app returns to
+ * Search with these kept (item 7), so the user lands on their results, not on an empty page.
  */
-export function jobInsights(jobs: readonly Job[]): JobInsights {
-  const topSalary = jobs.reduce((max, j) => Math.max(max, Number(j.salaryMax || 0)), 0);
-  const strongestMatch = jobs.reduce((max, j) => Math.max(max, Number(j.matchPercent || 0)), 0);
-  return {
-    roles: `${jobs.length}`,
-    topLpa: topSalary ? `${topSalary}` : '0',
-    bestFit: strongestMatch ? `${strongestMatch}%` : '—',
-  };
+export function hasActiveSearch(f: FilterState): boolean {
+  return !!f.query.trim() || !!f.city.trim() || f.category != null || activeFilterCount(f) > 0;
 }
 
 export type ActiveFilterChip =

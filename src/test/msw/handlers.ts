@@ -12,4 +12,8 @@ export const handlers = [
   ),
   // The bell in the top bar of every tab asks for the unread count. By default there is nothing.
   http.get(`${API}/api/notifications`, () => HttpResponse.json({ data: [], unreadCount: 0 })),
+  // D36 item 17: a signed-in Home asks for the applications (interview / offer card). By default there are none;
+  // installApplicationsBackend replaces this. Without it, a screen pushed over Home (the profile builder) saw the
+  // request fail and its data reload under the test.
+  http.get(`${API}/api/applications`, () => HttpResponse.json([])),
 ];

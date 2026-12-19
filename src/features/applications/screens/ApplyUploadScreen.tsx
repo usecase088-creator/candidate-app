@@ -19,6 +19,7 @@ import { pickCv } from '@/features/uploads/pickers';
 import type { PickedAsset } from '@/features/uploads/uploadsApi';
 import { spacing } from '@/theme/tokens';
 
+import { leaveToSearch } from '../afterApply';
 import { ApplyBody, ApplyFrame, type ApplyReady } from '../components/ApplyFrame';
 import { ApplyingForCard } from '../components/ApplyingForCard';
 import { JobQuestionsForm } from '../components/JobQuestionsForm';
@@ -81,7 +82,6 @@ function FormRequired({ jobId, onBack }: { jobId: string; onBack: () => void }) 
 }
 
 function UploadForm({ job, me, onSubmitted }: ApplyReady) {
-  const router = useRouter();
   const apply = useApplyWithCv();
   const [name, setName] = useState(me?.name ?? '');
   const [email, setEmail] = useState(me?.email ?? '');
@@ -112,7 +112,7 @@ function UploadForm({ job, me, onSubmitted }: ApplyReady) {
   };
 
   // Button to progress (client list 2026-12-18): after a good submit the bar turns back into a check for a moment,
-  // then My Applications opens.
+  // then Search opens with the user's search (D36 item 7).
   const [submitted, setSubmitted] = useState(false);
 
   const finish = async (run: Promise<{ ok: boolean }>) => {
@@ -120,7 +120,7 @@ function UploadForm({ job, me, onSubmitted }: ApplyReady) {
     onSubmitted();
     setSubmitted(true);
     await new Promise((resolve) => setTimeout(resolve, PROGRESS.successMs));
-    router.replace('/applications');
+    leaveToSearch();
   };
 
   /**

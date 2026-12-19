@@ -152,7 +152,8 @@ describe('VerticalTimeline', () => {
     const row = (i: number) => screen.getByTestId(`vt.row.${i}`);
     expect(row(0).props.accessible).toBe(true);
     expect(row(0).props.accessibilityLabel).toBe('Applied, done, 21 Oct 2026');
-    expect(row(1).props.accessibilityLabel).toBe('Reviewed, done');
+    // D36 item 19: the Reviewed step now carries its reviewedAt date (the fixture has one); it was undated before.
+    expect(row(1).props.accessibilityLabel).toBe('Reviewed, done, 23 Oct 2026');
     expect(row(2).props.accessibilityLabel).toBe(
       'Interview, current stage, Scheduled for 30 Oct 2026, 7:30 pm. Status updated to Interview Scheduled',
     );

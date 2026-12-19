@@ -33,12 +33,14 @@ const TABS: Tab[] = [
     android: 'search',
   },
   {
+    // D36 item 2 (client approved 2026-12-20): "My jobs" (Saved · Applied · Interviews). The route and testID stay
+    // `applications`, so links and flows keep working.
     name: 'applications',
-    title: 'Applications',
-    headerTitle: 'My Applications',
+    title: 'My jobs',
+    headerTitle: 'My jobs',
     testID: 'tabs.applications',
-    ios: 'doc.text',
-    android: 'description',
+    ios: 'briefcase',
+    android: 'work',
   },
   {
     name: 'profile',

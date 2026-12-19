@@ -57,9 +57,12 @@ describe('website text sizes', () => {
     expect(screen.queryByText(/Build your verified candidate profile/)).toBeNull();
   });
 
-  it('"Browse jobs without signing in" is centred, not pushed left', async () => {
+  // D36 item 6: the ✕ replaces "Browse jobs without signing in"; it sits at the top right, a 48-pt round target.
+  it('the ✕ sits at the top right of the sign-in screen, above the brand', async () => {
     await open('/login', 'login.screen');
-    expect(flat(screen.getByTestId('login.browse').props.style).alignSelf).toBe('center');
+    const close = screen.getByTestId('login.close');
+    expect(flat(close.props.style)).toMatchObject({ width: 48, height: 48 });
+    expect(screen.queryByTestId('login.browse')).toBeNull();
   });
 
   it('consent text is 12-pt muted (website text-xs text-muted-foreground) with a smaller box', async () => {
@@ -116,15 +119,6 @@ describe('round 2 polish', () => {
 });
 
 describe('round 3 polish (website auth.tsx buttons and promises)', () => {
-  // Round 4: the "•" separators hung at a line end when the row wrapped at 360 pt; the navy ticks separate them.
-  it('the promises are navy ticks without bullets that could hang at a wrap', async () => {
-    await open('/login', 'login.screen');
-    const row = screen.getByTestId('login.promises');
-    expect(row).toHaveTextContent(/100% Free\s*Verified Hospitals\s*Fast Response/);
-    expect(row).not.toHaveTextContent(/•/);
-    expect(screen.getByTestId('login.promise.0.icon')).toHaveProp('tintColor', colors.primary);
-  });
-
   it('forgot password: "Send OTP" has a trailing arrow and the phone step has no icon tile (website)', async () => {
     await open('/forgot-password', 'forgot.screen');
     expect(screen.getByTestId('forgot.submit.trailingIcon')).toBeOnTheScreen();

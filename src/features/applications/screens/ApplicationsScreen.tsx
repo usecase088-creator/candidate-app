@@ -21,8 +21,7 @@ import { colors, radius, shadows, spacing } from '@/theme/tokens';
 import { ApplicationCard } from '../components/ApplicationCard';
 import { StatusTabs } from '../components/StatusTabs';
 import { useApplications } from '../hooks/useApplications';
-import { formatFetchedTime } from '../logic/interview';
-import { countByTab, inTab, type Tab } from '../logic/status';
+import { countByTab, inTab, isInterviewStage, type Tab } from '../logic/status';
 
 /**
  * A new application is added at the top. FlashList would keep the old rows where they were and push the new one out of
@@ -30,54 +29,50 @@ import { countByTab, inTab, type Tab } from '../logic/status';
  */
 export const APPLICATIONS_LIST_PROPS = { maintainVisibleContentPosition: { disabled: true } } as const;
 
-export function ApplicationsScreen() {
+/**
+ * `only="interviews"`: My jobs → Interviews (D36 item 2): the applications at the interview stage, without the status
+ * tabs; testIDs start with `interviews.` instead of `applications.`.
+ */
+export function ApplicationsScreen({ only }: { only?: 'interviews' } = {}) {
   const router = useRouter();
   const query = useApplications();
+  const id = only ?? 'applications';
   const view = queryView(query);
   const [tab, setTab] = useState<Tab>('All');
   const { refreshControl, pulled } = useBrandRefresh(query.isRefetching, () => void query.refetch());
   const { revealing, revealKey } = useSkeletonHandoff(view === 'loading');
 
-  const all = useMemo(() => query.data ?? [], [query.data]);
+  const all = useMemo(
+    () => (query.data ?? []).filter((a) => !only || isInterviewStage(a.status)),
+    [query.data, only],
+  );
   const counts = useMemo(() => countByTab(all), [all]);
   const list = useMemo(() => all.filter((a) => inTab(a.status, tab)), [all, tab]);
-  const fetched = query.dataUpdatedAt
-    ? ` · fetched at ${formatFetchedTime(new Date(query.dataUpdatedAt))}`
-    : '';
 
   // Review D35 (#16, #17): the count and tabs sit above the list, so they stay put while it scrolls; while loading,
   // placeholders hold their place so the cards do not jump when the data lands.
   const header = (
     <View
-      testID="applications.header"
+      testID={`${id}.header`}
       style={view === 'ready' || view === 'loading' ? styles.header : undefined}
     >
-      {view === 'loading' && <HeaderSkeleton />}
+      {view === 'loading' && <HeaderSkeleton id={id} tabs={!only} />}
       {view === 'ready' && (
         <>
           <AppText
-            testID="applications.count"
+            testID={`${id}.count`}
             variant="secondary"
             color="mutedForeground"
             tabular
             style={styles.count}
           >
-            {`${all.length} application${all.length !== 1 ? 's' : ''}`}
-            {/* Website wording, kept; D32 round 2 sets it as a 12-pt muted timestamp, not a second sentence. */}
-            {fetched ? (
-              <AppText
-                testID="applications.fetched"
-                // D33: the website meta size (12); the caption ramp dropped to 11.
-                variant="secondary"
-                weight="regular"
-                color="mutedForeground"
-              >
-                {fetched}
-              </AppText>
-            ) : null}
+            {only
+              ? `${all.length} interview${all.length !== 1 ? 's' : ''}`
+              : `${all.length} application${all.length !== 1 ? 's' : ''}`}
+            {/* D36 item 28: no website "fetched at" time; pull down to refresh. */}
           </AppText>
           {/* UI round 3: the website underline tabs; the rail bleeds edge to edge. */}
-          <StatusTabs value={tab} counts={counts} onChange={setTab} />
+          {only ? null : <StatusTabs value={tab} counts={counts} onChange={setTab} />}
         </>
       )}
     </View>
@@ -88,34 +83,42 @@ export function ApplicationsScreen() {
       <View style={view === 'loading' ? undefined : styles.inset}>
         <QueryStatus
           view={view}
-          testID="applications"
+          testID={id}
           error={query.error}
           onRetry={() => void query.refetch()}
           retrying={query.isFetching}
-          skeleton={<ApplicationListSkeleton testID="applications.loading" />}
+          skeleton={<ApplicationListSkeleton testID={`${id}.loading`} />}
         />
       </View>
     ) : list.length === 0 ? (
       <View style={styles.inset}>
-        <EmptyState
-          testID="applications.empty"
-          title="No applications yet"
-          message="Start applying to opportunities and track your progress here."
-          action={{ label: 'Browse opportunities', onPress: () => router.navigate('/') }}
-        />
+        {only ? (
+          <EmptyState
+            testID="interviews.empty"
+            title="No interviews yet"
+            message="When a hospital invites you to an interview, it shows here."
+          />
+        ) : (
+          <EmptyState
+            testID="applications.empty"
+            title="No applications yet"
+            message="Start applying to opportunities and track your progress here."
+            action={{ label: 'Browse opportunities', onPress: () => router.navigate('/') }}
+          />
+        )}
       </View>
     ) : null;
 
   return (
-    <Screen testID="applications.screen" edges={[]} padded={false}>
+    <Screen testID={`${id}.screen`} edges={[]} padded={false}>
       {header}
       <FlashList
-        testID="applications.list"
+        testID={`${id}.list`}
         data={view === 'ready' ? list : []}
         keyExtractor={(a) => a.id}
         renderItem={({ item, index }) => (
           <SkeletonHandoff
-            testID={`applications.row.${index}`}
+            testID={`${id}.row.${index}`}
             index={index}
             revealing={revealing}
             revealKey={revealKey}
@@ -135,23 +138,25 @@ export function ApplicationsScreen() {
         {...APPLICATIONS_LIST_PROPS}
         contentContainerStyle={styles.content}
       />
-      <RefreshStrip testID="applications.refreshStrip" visible={query.isRefetching && !pulled} />
+      <RefreshStrip testID={`${id}.refreshStrip`} visible={query.isRefetching && !pulled} />
     </Screen>
   );
 }
 
 /** The count line and the tab rail while loading: same heights as the real ones. */
-function HeaderSkeleton() {
+function HeaderSkeleton({ id, tabs }: { id: string; tabs: boolean }) {
   return (
     <>
-      <View testID="applications.count.loading" style={styles.count}>
+      <View testID={`${id}.count.loading`} style={styles.count}>
         <Skeleton width={150} height={16} />
       </View>
-      <View testID="applications.tabs.loading" style={styles.tabsSkeleton}>
-        {[56, 84, 96, 104].map((w) => (
-          <Skeleton key={w} width={w} height={32} radius={radius.full} />
-        ))}
-      </View>
+      {tabs ? (
+        <View testID={`${id}.tabs.loading`} style={styles.tabsSkeleton}>
+          {[56, 84, 96, 104].map((w) => (
+            <Skeleton key={w} width={w} height={32} radius={radius.full} />
+          ))}
+        </View>
+      ) : null}
     </>
   );
 }

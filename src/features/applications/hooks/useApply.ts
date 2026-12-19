@@ -11,6 +11,7 @@ import { askPushAfterApply } from '@/features/push/pushService';
 import { useUploadTask } from '@/features/uploads/hooks/useUploadTask';
 import { uploadCv, type PickedAsset } from '@/features/uploads/uploadsApi';
 
+import { viewApplicationAction } from '../afterApply';
 import { applicationsApi, type ApplyContact } from '../applicationsApi';
 import { applyRefusalText, failureText, isConflict } from '../messages';
 import { APPLICATIONS_KEY } from './queryKeys';
@@ -27,8 +28,8 @@ export function useQuickApply() {
   const mutation = useMutation({
     mutationKey: QUICK_KEY,
     mutationFn: ({ jobId, me, answers }: QuickVars) => applicationsApi.quickApply(jobId, me, answers),
-    onSuccess: () => {
-      toast.show('Application submitted!', { variant: 'success' });
+    onSuccess: (application) => {
+      toast.show('Application submitted!', { variant: 'success', action: viewApplicationAction(application.id) });
       void refresh();
       void askPushAfterApply();
     },
@@ -63,7 +64,7 @@ export type CvApplyInput = {
   answers?: CustomFieldResponses;
 };
 
-export type CvApplyOutcome = { ok: true } | { ok: false; cancelled: boolean };
+export type CvApplyOutcome = { ok: true; applicationId: string } | { ok: false; cancelled: boolean };
 
 /**
  * Upload the CV, then apply with it. Progress, cancel and retry come from useUploadTask. If the CV went up but the
@@ -103,10 +104,13 @@ export function useApplyWithCv() {
         }
       });
       if (run.ok) {
-        toast.show('Application submitted with your CV!', { variant: 'success' });
+        toast.show('Application submitted with your CV!', {
+          variant: 'success',
+          action: viewApplicationAction(run.value.id),
+        });
         void client.invalidateQueries({ queryKey: APPLICATIONS_KEY });
         void askPushAfterApply();
-        return { ok: true };
+        return { ok: true, applicationId: run.value.id };
       }
       if (!run.cancelled && isConflict(run.error))
         void client.invalidateQueries({ queryKey: APPLICATIONS_KEY });

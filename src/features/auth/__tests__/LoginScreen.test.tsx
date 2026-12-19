@@ -87,20 +87,20 @@ describe('layout (website wording)', () => {
     expect(screen.queryByTestId('login.submit.gradient')).toBeNull();
   });
 
-  // Client review D35 (g02/g03): the tabs already offer "Create Account"; the card shrinks to one line, and the
-  // three promises sit on one row (equal columns) so none wraps alone.
-  it('"New to ApronHanger? Create an account" is one line; the three promises share one row', async () => {
+  // D36 item 27 (client approved 2026-12-20): no trust strip, and "Create an account" is an app button (outline, full
+  // width, 44 pt or more) under "New to ApronHanger?", not a blue web link.
+  it('"New to ApronHanger?" sits over an outline "Create an account" button; no trust strip', async () => {
     await openLogin();
     const line = screen.getByTestId('login.signupLine');
     expect(within(line).getByText('New to ApronHanger?')).toBeOnTheScreen();
-    expect(within(line).getByTestId('login.signup')).toHaveProp('accessibilityRole', 'button');
+    const signup = within(line).getByTestId('login.signup');
+    expect(signup).toHaveProp('accessibilityRole', 'button');
+    expect(StyleSheet.flatten(signup.props.style).minHeight).toBeGreaterThanOrEqual(44);
     expect(screen.queryByTestId('login.signup.gradient')).toBeNull();
-    expect(screen.queryByTestId('login.signupCard')).toBeNull();
-    const row = screen.getByTestId('login.promises');
-    expect(StyleSheet.flatten(row.props.style)).toMatchObject({ flexDirection: 'row' });
-    expect(StyleSheet.flatten(row.props.style).flexWrap).toBeUndefined();
+    expect(screen.queryByTestId('login.promises')).toBeNull();
     for (const promise of ['100% Free', 'Verified Hospitals', 'Fast Response'])
-      expect(within(row).getByText(promise)).toBeOnTheScreen();
+      expect(screen.queryByText(promise)).toBeNull();
+    expect(screen.queryByTestId('login.browse')).toBeNull();
   });
 
   it('has the Sign In / Create Account tabs, Sign In selected', async () => {
@@ -255,9 +255,11 @@ describe('sent here by a gated action (website auth.tsx redirect)', () => {
 });
 
 describe('footer', () => {
-  it('shows the website trust line "Verified credentials"', async () => {
+  // D36 item 27: the trust line went with the trust strip.
+  it('has no trust line', async () => {
     await openLogin();
-    expect(screen.getByText('Verified credentials')).toBeOnTheScreen();
+    expect(screen.queryByText('Verified credentials')).toBeNull();
+    expect(screen.queryByTestId('login.trust')).toBeNull();
   });
 });
 

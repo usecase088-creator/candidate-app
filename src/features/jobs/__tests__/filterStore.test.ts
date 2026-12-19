@@ -1,4 +1,4 @@
-import { DEFAULT_FILTERS } from '../logic/filter';
+import { DEFAULT_FILTERS, hasActiveSearch } from '../logic/filter';
 import { resetFilterStoreForTests, selectFilterState, useFilterStore } from '../filterStore';
 
 beforeEach(() => resetFilterStoreForTests());
@@ -77,5 +77,33 @@ describe('filter store (kept across tabs, reset on sign-out)', () => {
       category: null,
       ...DEFAULT_FILTERS,
     });
+  });
+});
+
+describe('Search tab and active search (D36 items 4 and 5)', () => {
+  it('the Search tab starts on All, remembers Govt / International, and sign-out puts it back', () => {
+    expect(useFilterStore.getState().listing).toBe('all');
+    useFilterStore.getState().setListing('gov');
+    expect(useFilterStore.getState().listing).toBe('gov');
+    useFilterStore.getState().resetAll();
+    expect(useFilterStore.getState().listing).toBe('all');
+  });
+
+  it('hasActiveSearch: anything typed, a category, or a filter or sort that is not the default', () => {
+    const s = () => selectFilterState(useFilterStore.getState());
+    expect(hasActiveSearch(s())).toBe(false);
+    useFilterStore.getState().setQuery('  ');
+    expect(hasActiveSearch(s())).toBe(false);
+    useFilterStore.getState().setCity('Pune');
+    expect(hasActiveSearch(s())).toBe(true);
+    useFilterStore.getState().resetAll();
+    useFilterStore.getState().setCategory('Nurses');
+    expect(hasActiveSearch(s())).toBe(true);
+    useFilterStore.getState().resetAll();
+    useFilterStore.getState().toggleType('Part-time');
+    expect(hasActiveSearch(s())).toBe(true);
+    useFilterStore.getState().resetAll();
+    useFilterStore.getState().setSort('salary');
+    expect(hasActiveSearch(s())).toBe(true);
   });
 });

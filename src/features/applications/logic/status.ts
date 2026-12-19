@@ -107,6 +107,15 @@ export function isTerminalStatus(status: string): boolean {
 }
 
 /**
+ * My jobs → Interviews (D36 item 2): an application waiting on, or in, an interview. Declined and no-show interviews
+ * are over, so they are left out.
+ */
+export function isInterviewStage(status: string): boolean {
+  if (isTerminalStatus(status) || status === 'NoShow') return false;
+  return status.includes('Interview') || status.includes('Reschedule') || status === 'NextRound';
+}
+
+/**
  * The website's status colours (lib/applicationStatus.ts statusPillClass; Raj 2026-12-12, replaces D32's colour by
  * need): indigo = interview, warning (amber) = documents, success (emerald) = offer / joining / shortlisted,
  * info (sky) = reviewed, applied = muted with dark text, neutral = anything else, error = closed.

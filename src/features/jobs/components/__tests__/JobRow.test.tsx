@@ -34,7 +34,7 @@ const job = makeJob({
 
 // D33 (UI-ROUND3.md, client #3 and #4): the website job card (candidates/src/components/jobs/JobCard.tsx). One white
 // card per job with depth and a 12-pt gap, 16-pt side margins: logo, hospital + Verified, location, role, specialty,
-// tinted type / experience / salary pills, then "Today" left and the match ring + navy "View Details" right.
+// tinted type / experience / salary pills, then "Today" left and the match ring right (D36: no "View Details").
 // Was the D32 compact row (role first, one meta line, match pill, hairline between rows).
 describe('JobRow (website job card)', () => {
   afterEach(() => jest.restoreAllMocks());
@@ -42,18 +42,31 @@ describe('JobRow (website job card)', () => {
   // Found on the phone (2026-12-20, 320 pt, font scale 2): beside the logo the hospital name had too little room and
   // Android split a word ("Seed City M / ultispeciality"). At large text the name goes under the logo, full width.
   it('at large text the hospital block sits under the logo (full width); at normal text beside it', async () => {
-    jest.spyOn(Dimensions, 'get').mockImplementation(() => ({ width: 320, height: 640, scale: 2, fontScale: 2 }));
+    jest
+      .spyOn(Dimensions, 'get')
+      .mockImplementation(() => ({ width: 320, height: 640, scale: 2, fontScale: 2 }));
     await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
-    expect(StyleSheet.flatten(screen.getByTestId(`job.top.${job.id}`).props.style).flexDirection).toBe('column');
+    expect(StyleSheet.flatten(screen.getByTestId(`job.top.${job.id}`).props.style).flexDirection).toBe(
+      'column',
+    );
     jest.restoreAllMocks();
-    jest.spyOn(Dimensions, 'get').mockImplementation(() => ({ width: 360, height: 640, scale: 2, fontScale: 1 }));
+    jest
+      .spyOn(Dimensions, 'get')
+      .mockImplementation(() => ({ width: 360, height: 640, scale: 2, fontScale: 1 }));
     await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
     expect(StyleSheet.flatten(screen.getByTestId(`job.top.${job.id}`).props.style).flexDirection).toBe('row');
   });
 
   it('keeps the card, open, title, save, logo and verified testIDs the screens and flows rely on', async () => {
     await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
-    for (const id of ['job.card.n1', 'job.open.n1', 'job.title.n1', 'job.save.n1', 'job.logo.n1', 'job.verified.n1']) {
+    for (const id of [
+      'job.card.n1',
+      'job.open.n1',
+      'job.title.n1',
+      'job.save.n1',
+      'job.logo.n1',
+      'job.verified.n1',
+    ]) {
       expect(screen.getByTestId(id)).toBeOnTheScreen();
     }
   });
@@ -63,7 +76,8 @@ describe('JobRow (website job card)', () => {
     await renderWithProviders(<JobRow job={job} saved={false} onOpen={onOpen} onToggleSave={() => {}} />);
     const card = screen.getByRole('button', {
       // R3 a11y P2-8: the experience and the place are spoken too.
-      name: 'Staff Nurse at Seed City Multispeciality Hospital, verified hospital, 1–5 yrs, Kolkata, West Bengal, ₹3–4.5 LPA, 52% match',
+      // D36: the job has no applicants yet (the fixture's 0), so it carries the early-applicant tag.
+      name: 'Staff Nurse at Seed City Multispeciality Hospital, verified hospital, 1–5 yrs, Kolkata, West Bengal, ₹3–4.5 LPA, 52% match, Be an early applicant',
     });
     await fireEvent.press(card);
     expect(onOpen).toHaveBeenCalledWith(job);
@@ -115,18 +129,79 @@ describe('JobRow (website job card)', () => {
     expect(flat(screen.getByText('₹3–4.5 LPA').props.style)).toMatchObject({ fontVariant: ['tabular-nums'] });
   });
 
-  it('bottom row: "Today" left; the match ring and a navy "View Details" right (not a second button)', async () => {
+  // D36 item 12 (client 2026-12-20): no "View Details" button; the whole card opens the job, and the card is shorter
+  // (no rule above the bottom row, tighter gaps) so three or more fit on a phone screen.
+  it('bottom row: "Today" left and the match ring right; no "View Details" button and no rule above it', async () => {
     await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
     expect(screen.getByText('Today')).toBeOnTheScreen();
     const ring = screen.getByTestId('job.match.n1');
     expect(ring.props.accessibilityLabel).toBe('52% match');
     // Review 2026-12-19: 36 pt was cramped around "100%"; 40 pt gives the number room.
     expect(flat(ring.props.style).width).toBe(40);
-    const details = screen.getByTestId('job.details.n1');
-    expect(details).toHaveTextContent('View Details');
-    expect(flat(details.props.style).backgroundColor).toBe(colors.primary);
-    // Inside the card button: no nested button for TalkBack / VoiceOver.
-    expect(screen.queryByRole('button', { name: 'View Details' })).toBeNull();
+    expect(screen.queryByTestId('job.details.n1')).toBeNull();
+    expect(screen.queryByText('View Details')).toBeNull();
+    const bottom = flat(screen.getByTestId('job.bottom.n1').props.style);
+    expect(bottom.borderTopWidth).toBeUndefined();
+    expect(bottom.marginTop).toBeLessThanOrEqual(spacing['3']);
+  });
+
+  // D36 item 14: the job page's applicant count on the card, and a green "Be an early applicant" tag on quiet jobs.
+  it('shows how many people applied; fewer than 10 applicants earns the green "Be an early applicant" tag', async () => {
+    await renderWithProviders(
+      <JobRow job={{ ...job, applicants: 3 }} saved={false} onOpen={() => {}} onToggleSave={() => {}} />,
+    );
+    expect(screen.getByTestId('job.applicants.n1')).toHaveTextContent('3 people have already applied');
+    const early = screen.getByTestId('job.early.n1');
+    expect(early).toHaveTextContent('Be an early applicant');
+    expect(flat(early.props.style).backgroundColor).toBe(colors.successSoft);
+    expect(screen.getByRole('button', { name: /Be an early applicant/ })).toBeOnTheScreen();
+  });
+
+  it('a busy job (10+ applicants) has the count but no early tag; an unknown count shows neither', async () => {
+    await renderWithProviders(
+      <JobRow job={{ ...job, applicants: 12 }} saved={false} onOpen={() => {}} onToggleSave={() => {}} />,
+    );
+    expect(screen.getByTestId('job.applicants.n1')).toHaveTextContent('12 people have already applied');
+    expect(screen.queryByTestId('job.early.n1')).toBeNull();
+    await renderWithProviders(
+      <JobRow job={{ ...job, applicants: null }} saved={false} onOpen={() => {}} onToggleSave={() => {}} />,
+    );
+    expect(screen.queryByTestId('job.applicants.n1')).toBeNull();
+    expect(screen.queryByTestId('job.early.n1')).toBeNull();
+  });
+
+  it('one applicant: "1 person has already applied"', async () => {
+    await renderWithProviders(
+      <JobRow job={{ ...job, applicants: 1 }} saved={false} onOpen={() => {}} onToggleSave={() => {}} />,
+    );
+    expect(screen.getByTestId('job.applicants.n1')).toHaveTextContent('1 person has already applied');
+  });
+
+  // D36 item 20: the hospital's shift and sub-speciality, when filled in.
+  it('shows the shift as a pill and the sub-speciality after the specialty, when the hospital filled them in', async () => {
+    await renderWithProviders(
+      <JobRow
+        job={{ ...job, shift: 'Night shift', subSpecialty: 'Neonatal ICU' }}
+        saved={false}
+        onOpen={() => {}}
+        onToggleSave={() => {}}
+      />,
+    );
+    expect(screen.getByTestId('job.shift.n1')).toHaveTextContent('Night shift');
+    expect(screen.getByTestId('job.specialty.n1')).toHaveTextContent('Nursing · Neonatal ICU');
+  });
+
+  it('no shift pill and only the specialty when they are empty', async () => {
+    await renderWithProviders(
+      <JobRow
+        job={{ ...job, shift: null, subSpecialty: null }}
+        saved={false}
+        onOpen={() => {}}
+        onToggleSave={() => {}}
+      />,
+    );
+    expect(screen.queryByTestId('job.shift.n1')).toBeNull();
+    expect(screen.getByTestId('job.specialty.n1')).toHaveTextContent(/^Nursing$/);
   });
 
   it('no ring when there is no score (guest)', async () => {
@@ -134,7 +209,7 @@ describe('JobRow (website job card)', () => {
       <JobRow job={{ ...job, matchPercent: null }} saved={false} onOpen={() => {}} onToggleSave={() => {}} />,
     );
     expect(screen.queryByTestId('job.match.n1')).toBeNull();
-    expect(screen.getByTestId('job.details.n1')).toBeOnTheScreen();
+    expect(screen.getByText('Today')).toBeOnTheScreen();
   });
 
   // Bug (2026-12-19): the backend never updates postedDays (always 0), so the age comes from postedOn.

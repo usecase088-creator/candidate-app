@@ -2,7 +2,14 @@ import type { MatchProfile } from '@/api/schemas/candidate';
 import type { Job } from '@/api/schemas/jobs';
 import { formProfile, publicJob } from '@/test/fixtures/jobs';
 
-import { computeJobMatches, isLocationMatch, rolesMatch, scoreJobMatch, toMatchProfile } from '../match';
+import {
+  computeJobMatches,
+  isLocationMatch,
+  matchBreakdown,
+  rolesMatch,
+  scoreJobMatch,
+  toMatchProfile,
+} from '../match';
 
 const base = publicJob as unknown as Job;
 const job = (over: Partial<Job>): Job => ({ ...base, tags: [], ...over });
@@ -168,5 +175,58 @@ describe('toMatchProfile (website lib/hydrate.ts)', () => {
   it('no profile and no upload: null', () => {
     expect(toMatchProfile({ id: 'c', cvSource: null, profile: null })).toBeNull();
     expect(toMatchProfile(undefined)).toBeNull();
+  });
+});
+
+// D36 item 15: why the score is high or low, from the same rules as the score (website/backend computeJobMatch).
+describe('matchBreakdown', () => {
+  const nurseJob = job({
+    role: 'Staff Nurse',
+    specialty: 'Nursing',
+    experienceMin: 1,
+    experienceMax: 5,
+    city: 'Kolkata',
+    location: 'Kolkata, West Bengal',
+    tags: ['ICU'],
+  });
+
+  it('no profile: nothing to show', () => {
+    expect(matchBreakdown(nurseJob, null)).toBeNull();
+  });
+
+  it('all four parts match', () => {
+    const p = profile({
+      role: 'Nursing Professionals & Paramedics',
+      yearsExperience: 3,
+      city: 'Kolkata',
+      clinicalSkills: ['ICU care'],
+    });
+    expect(matchBreakdown(nurseJob, p)).toEqual({ role: true, experience: true, city: true, skills: true });
+  });
+
+  it('none match', () => {
+    const p = profile({
+      role: 'Pharmacy & Pharmaceutical Professionals',
+      yearsExperience: 0,
+      city: 'Pune',
+      state: 'Maharashtra',
+      preferredLocations: [],
+      clinicalSkills: [],
+      technicalSkills: [],
+    });
+    expect(matchBreakdown(nurseJob, p)).toEqual({
+      role: false,
+      experience: false,
+      city: false,
+      skills: false,
+    });
+  });
+
+  it('experience counts only when the years fit the range (up to 2 over), like the full points of the score', () => {
+    const fits = (years: number) => matchBreakdown(nurseJob, profile({ yearsExperience: years }))?.experience;
+    expect(fits(1)).toBe(true);
+    expect(fits(7)).toBe(true);
+    expect(fits(8)).toBe(false);
+    expect(fits(0)).toBe(false);
   });
 });

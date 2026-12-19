@@ -120,10 +120,21 @@ describe('interview', () => {
     // R3 a11y P3-4: the date is big, but it is a value, not a section header.
     expect(screen.getByText('30 Oct 2026, 7:30 pm').props.accessibilityRole).toBe('text');
     expect(screen.getByText('Virtual')).toBeOnTheScreen();
-    // Website labels (CandidateActionCard.tsx), styled like "Interviewer:".
-    expect(screen.getByText('Date:')).toBeOnTheScreen();
-    expect(screen.getByText('Type:')).toBeOnTheScreen();
     expect(screen.getByText('Dr. Seed Interviewer')).toBeOnTheScreen();
+    // D36 item 18: icon rows (calendar, video, person) instead of the website's "Date: / Type: / Interviewer:" labels;
+    // the label is still spoken.
+    expect(screen.queryByText('Date:')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Type:')).not.toBeOnTheScreen();
+    for (const id of ['date', 'type', 'interviewer']) {
+      expect(screen.getByTestId(`action.interview.fact.${id}.icon`)).toBeOnTheScreen();
+    }
+    expect(screen.getByTestId('action.interview.fact.date').props.accessibilityLabel).toBe(
+      'Date: 30 Oct 2026, 7:30 pm',
+    );
+    expect(screen.getByTestId('action.interview.fact.type').props.accessibilityLabel).toBe('Type: Virtual');
+    expect(screen.getByTestId('action.interview.fact.interviewer').props.accessibilityLabel).toBe(
+      'Interviewer: Dr. Seed Interviewer',
+    );
     // Review D35 (#9): a button with a video icon (was the website's inline underlined link).
     expect(screen.queryByText('Link:')).not.toBeOnTheScreen();
     const join = screen.getByTestId('action.interview.join');
@@ -135,8 +146,11 @@ describe('interview', () => {
 
   it('in person: the venue, and no link', async () => {
     await show(interviewInPerson);
-    expect(screen.getByText('Venue:')).toBeOnTheScreen();
     expect(screen.getByText('Seed Valley Care Centre, 2nd floor, Bengaluru')).toBeOnTheScreen();
+    expect(screen.getByTestId('action.interview.fact.place').props.accessibilityLabel).toBe(
+      'Venue: Seed Valley Care Centre, 2nd floor, Bengaluru',
+    );
+    expect(screen.getByTestId('action.interview.fact.place.icon')).toBeOnTheScreen();
     expect(screen.queryByTestId('action.interview.join')).not.toBeOnTheScreen();
   });
 
@@ -151,7 +165,6 @@ describe('interview', () => {
     await show(interviewVirtual);
     const size = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style).fontSize;
     expect(size('30 Oct 2026, 7:30 pm')).toBe(size('Virtual'));
-    expect(size('Date:')).toBe(size('Virtual'));
     const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
     expect(flat('action.interview.answers').flexDirection).not.toBe('row');
     for (const id of ['accept', 'reschedule', 'decline']) {

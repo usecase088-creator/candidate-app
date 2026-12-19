@@ -126,7 +126,9 @@ describe('CV preview', () => {
     installJobsBackend({ me: { ...full, cvUrl: 'https://res.example/my-cv.pdf' } });
     await open();
     expect(await screen.findByTestId('cv.actions')).toBeOnTheScreen();
-    expect(screen.getByTestId('cv.pdf')).toHaveTextContent('Download PDF');
+    // D36 item 25: the button opens the share sheet, so it says so (the website says "Download PDF").
+    expect(screen.getByTestId('cv.pdf')).toHaveTextContent('Share / save CV');
+    expect(screen.getByTestId('cv.pdf').props.accessibilityLabel).toBe('Share / save CV');
     expect(screen.getByTestId('cv.document')).toHaveTextContent('Attached Document');
     expect(screen.getByTestId('cv.edit')).toHaveTextContent('Edit CV');
     await fireEvent.press(screen.getByTestId('cv.document'));

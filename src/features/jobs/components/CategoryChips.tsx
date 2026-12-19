@@ -8,20 +8,22 @@ type Props = {
   categories: string[];
   active: string | null;
   onChange: (category: string | null) => void;
+  /** testID prefix (`{prefix}.rail`, `{prefix}.chip.{category}`); Home's pinned bar draws a second rail (D36 item 9). */
+  testIDPrefix?: string;
 };
 
 /** Website CategoryRail wording: "All Roles" first. Built from real categories (PHASE-2.md finding 1). */
-export function CategoryChips({ categories, active, onChange }: Props) {
+export function CategoryChips({ categories, active, onChange, testIDPrefix = 'categories' }: Props) {
   return (
     <ScrollView
-      testID="categories.rail"
+      testID={`${testIDPrefix}.rail`}
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.row}
       keyboardShouldPersistTaps="handled"
     >
       <Chip
-        testID="categories.chip.all"
+        testID={`${testIDPrefix}.chip.all`}
         label="All Roles"
         selected={!active}
         onPress={() => onChange(null)}
@@ -29,7 +31,7 @@ export function CategoryChips({ categories, active, onChange }: Props) {
       {categories.map((c) => (
         <Chip
           key={c}
-          testID={`categories.chip.${c}`}
+          testID={`${testIDPrefix}.chip.${c}`}
           label={c}
           selected={active === c}
           onPress={() => onChange(c)}

@@ -1,8 +1,18 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, {
   Easing,
+  FadeIn,
+  FadeOut,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -10,7 +20,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { AppFooter } from '@/components/ui/AppFooter';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { GlassView } from '@/components/ui/GlassView';
 import { Icon } from '@/components/ui/Icon';
@@ -18,7 +27,7 @@ import { ListGroup } from '@/components/ui/ListGroup';
 import { ListRow } from '@/components/ui/ListRow';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Screen } from '@/components/ui/Screen';
-import { useIsSignedIn } from '@/features/auth/sessionStore';
+import { useIsSignedIn, useSession } from '@/features/auth/sessionStore';
 import { goToSignIn, goToSignUp } from '@/features/auth/signInGate';
 import { AppText } from '@/components/ui/Text';
 import { colors, fontSizes, glass, hero, radius, shadows, spacing } from '@/theme/tokens';
@@ -26,6 +35,8 @@ import { colors, fontSizes, glass, hero, radius, shadows, spacing } from '@/them
 import { BuildProfileBanner } from '../components/BuildProfileBanner';
 import { CategoryChips } from '../components/CategoryChips';
 import { HeroAurora } from '../components/HeroAurora';
+import { NextUpCard } from '../components/home/NextUpCard';
+import { RecentRail } from '../components/home/RecentRail';
 import { JobList } from '../components/JobList';
 import { JobListSkeleton } from '../components/JobCardSkeleton';
 import { JobTicker, type TickerItem } from '../components/JobTicker';
@@ -33,8 +44,10 @@ import { QueryStatus } from '../components/QueryStatus';
 import { RecommendedRail } from '../components/RecommendedRail';
 import { withAlpha } from '../components/withAlpha';
 import { useFilterStore } from '../filterStore';
+import { useHistoryStore } from '../historyStore';
 import { useJobs, useMatchProfile, useRecommended } from '../hooks/useJobsData';
 import { queryView } from '../hooks/queryView';
+import { useNextUp } from '../hooks/useNextUp';
 import { useSavedIdSet, useToggleSave } from '../hooks/useSavedJobs';
 import { applyFilters, categoriesOf, DEFAULT_FILTERS } from '../logic/filter';
 import { useOpenJob } from '../useOpenJob';
@@ -43,6 +56,8 @@ type QuickLink = {
   testID: string;
   label: string;
   path: '/saved-jobs' | '/gov-jobs' | '/intl-jobs';
+  /** D36 item 5: the Search tab this tile opens (the route stays for deep links and sign-in returns). */
+  tab?: 'gov' | 'intl';
   icon:
     | { ios: 'heart'; android: 'favorite' }
     | { ios: 'building.columns'; android: 'account_balance' }
@@ -60,12 +75,14 @@ const QUICK_LINKS: QuickLink[] = [
     testID: 'home.link.gov',
     label: 'Govt jobs',
     path: '/gov-jobs',
+    tab: 'gov',
     icon: { ios: 'building.columns', android: 'account_balance' },
   },
   {
     testID: 'home.link.intl',
     label: 'International jobs',
     path: '/intl-jobs',
+    tab: 'intl',
     icon: { ios: 'globe', android: 'public' },
   },
 ];
@@ -100,6 +117,20 @@ export function HomeScreen() {
   const { toggle } = useToggleSave();
   const category = useFilterStore((s) => s.category);
   const setCategory = useFilterStore((s) => s.setCategory);
+  const setListing = useFilterStore((s) => s.setListing);
+  const userName = useSession((s) => s.user?.name);
+  const next = useNextUp(signedIn);
+  const viewedIds = useHistoryStore((s) => s.viewed);
+  const hydrateHistory = useHistoryStore((s) => s.hydrate);
+  useEffect(() => void hydrateHistory(), [hydrateHistory]);
+
+  // D36 item 9: past the role chips, a pinned bar keeps the search and the chips on top while the jobs scroll.
+  const [pinned, setPinned] = useState(false);
+  const [chipsY, setChipsY] = useState<number | null>(null);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const past = e.nativeEvent.contentOffset.y > (chipsY ?? PIN_AFTER_FALLBACK);
+    if (past !== pinned) setPinned(past);
+  };
 
   const jobs = jobsQuery.data;
   const view = queryView(jobsQuery);
@@ -119,6 +150,20 @@ export function HomeScreen() {
     () => applyFilters(jobs ?? [], { ...DEFAULT_FILTERS, query: '', city: '', category }),
     [jobs, category],
   );
+  // D36 item 16: the jobs opened last that are still listed, newest first.
+  const recent = useMemo(() => {
+    const byId = new Map((jobs ?? []).map((j) => [j.id, j]));
+    return viewedIds.flatMap((id) => byId.get(id) ?? []);
+  }, [jobs, viewedIds]);
+  // D36 item 5: Govt and International are tabs of Search now; their tiles open Search on that tab.
+  const openLink = (link: QuickLink) => {
+    if (!signedIn) return goToSignIn(link.path);
+    if (link.tab) {
+      setListing(link.tab);
+      router.navigate('/search');
+    } else router.push(link.path);
+  };
+  const onCategory = (c: string | null) => (signedIn || c === null ? setCategory(c) : goToSignIn('/'));
 
   const profile = profileQuery.data;
   const showPrompt = !profileQuery.isPending && !(profile && profile.completeness >= 20);
@@ -147,48 +192,48 @@ export function HomeScreen() {
             onDismiss={() => setBannerDismissed(true)}
           />
         ))}
-      <HeroAurora testID="home.hero" paused={!focused}>
-        <LivePill />
-        <AppText variant="display" accessibilityRole="header" style={styles.headline}>
-          Your next clinical role, <Text style={styles.curated}>curated</Text> for you.
-        </AppText>
-        {/* Found on the phone at 2.0: the subtitle doubled and the hero ate the screen. Capped at 1.3. */}
-        <AppText
-          testID="home.hero.subtitle"
-          variant="body"
-          maxFontSizeMultiplier={1.3}
-          style={styles.subtitle}
-        >
-          {/* A no-break space keeps the dash with "India" (review 2026-12-19: it dangled alone at a line end). */}
-          {'Browse verified healthcare openings across India\u00A0— salary disclosed, credentials checked.'}
-        </AppText>
-        <View style={styles.ticker}>
-          <JobTicker
-            testID="home.hero.ticker"
-            items={tickerItems}
-            loading={view === 'loading'}
-            paused={!focused}
-            onOpen={(id) => openJob({ id })}
-          />
-        </View>
-        {/* One pill (Raj 2026-12-19, app-friendly): magnifier, one prompt, a round brand arrow. Opens Search. */}
-        <PressableScale
-          testID="home.search"
-          accessibilityRole="search"
-          accessibilityLabel="Search jobs by role, specialty or city"
-          pressScale={0.98}
-          onPress={() => router.navigate('/search')}
-          style={styles.searchPill}
-        >
-          <Icon name={MAGNIFIER} tintColor={colors.mutedForeground} size={SEARCH_ICON} />
-          <AppText color="placeholder" numberOfLines={1} maxFontSizeMultiplier={1.5} style={styles.flex}>
-            Search role, specialty or city
+      {/* D36 item 10 (client 2026-12-20): guests keep the full hero; signed in, a short greeting with the search, so
+          their jobs start on the first screen. */}
+      {signedIn ? (
+        <View testID="home.greeting" style={styles.greeting}>
+          <AppText variant="title" accessibilityRole="header">
+            {greetingOf(userName)}
           </AppText>
-          <View testID="home.search.cta" style={styles.searchCta}>
-            <Icon name={ARROW} tintColor={colors.brandForeground} size={SEARCH_ICON} />
+          <AppText variant="secondary" color="mutedForeground">
+            Find your next clinical role.
+          </AppText>
+          <SearchPill testID="home.search" onPress={() => router.navigate('/search')} />
+        </View>
+      ) : (
+        <HeroAurora testID="home.hero" paused={!focused}>
+          <LivePill />
+          <AppText variant="display" accessibilityRole="header" style={styles.headline}>
+            Your next clinical role, <Text style={styles.curated}>curated</Text> for you.
+          </AppText>
+          {/* Found on the phone at 2.0: the subtitle doubled and the hero ate the screen. Capped at 1.3. */}
+          <AppText
+            testID="home.hero.subtitle"
+            variant="body"
+            maxFontSizeMultiplier={1.3}
+            style={styles.subtitle}
+          >
+            {/* A no-break space keeps the dash with "India" (review 2026-12-19: it dangled alone at a line end). */}
+            {'Browse verified healthcare openings across India\u00A0— salary disclosed, credentials checked.'}
+          </AppText>
+          <View style={styles.ticker}>
+            <JobTicker
+              testID="home.hero.ticker"
+              items={tickerItems}
+              loading={view === 'loading'}
+              paused={!focused}
+              onOpen={(id) => openJob({ id })}
+            />
           </View>
-        </PressableScale>
-      </HeroAurora>
+          {/* One pill (Raj 2026-12-19, app-friendly): magnifier, one prompt, a round brand arrow. Opens Search. */}
+          <SearchPill testID="home.search" onPress={() => router.navigate('/search')} />
+        </HeroAurora>
+      )}
+      {next ? <NextUpCard next={next} /> : null}
       {/* ListGroup brings its own 16-pt margin: the rows are not inset twice at large text. */}
       <View testID="home.links.wrap" style={linksAsRows ? styles.heroRows : styles.hero}>
         {linksAsRows ? (
@@ -205,7 +250,7 @@ export function HomeScreen() {
                     size={TILE_ICON}
                   />
                 }
-                onPress={() => (signedIn ? router.push(link.path) : goToSignIn(link.path))}
+                onPress={() => openLink(link)}
               />
             ))}
           </ListGroup>
@@ -216,7 +261,7 @@ export function HomeScreen() {
                 key={link.testID}
                 testID={link.testID}
                 accessibilityLabel={link.label}
-                onPress={() => (signedIn ? router.push(link.path) : goToSignIn(link.path))}
+                onPress={() => openLink(link)}
                 style={styles.tile}
               >
                 {/* Review 2026-12-19: the icon in a tinted brand circle (Zomato/District shortcut tiles). */}
@@ -247,22 +292,19 @@ export function HomeScreen() {
 
       {view === 'ready' && (
         <>
+          <RecentRail jobs={recent} onOpen={openJob} />
           {signedIn && <RecommendedRail jobs={recommended} showPrompt={showPrompt} onOpen={openJob} />}
-          <View testID="home.chips" style={styles.chips}>
-            <CategoryChips
-              categories={categories}
-              active={category}
-              // Website: picking a category needs an account ("All Roles" has nothing to filter, so it stays open).
-              onChange={(c) => (signedIn || c === null ? setCategory(c) : goToSignIn('/'))}
-            />
+          <View
+            testID="home.chips"
+            style={styles.chips}
+            onLayout={(e: LayoutChangeEvent) => setChipsY(e.nativeEvent.layout.y)}
+          >
+            {/* Website: picking a category needs an account ("All Roles" has nothing to filter, so it stays open). */}
+            <CategoryChips categories={categories} active={category} onChange={onCategory} />
           </View>
+          {/* D36 item 28: no "Showing n of m verified roles" counter. */}
           <View style={styles.listHeading}>
-            <AppText variant="heading" style={styles.flex}>
-              All Opportunities
-            </AppText>
-            <AppText testID="home.count" variant="secondary" color="mutedForeground">
-              {`Showing ${visible.length} of ${jobs?.length ?? 0} verified roles`}
-            </AppText>
+            <AppText variant="heading">All Opportunities</AppText>
           </View>
         </>
       )}
@@ -299,6 +341,7 @@ export function HomeScreen() {
   return (
     <Screen testID="home.screen" edges={[]} padded={false}>
       <JobList
+        onScroll={onScroll}
         testID="home.list"
         jobs={view === 'ready' ? visible : []}
         savedIds={savedIds}
@@ -306,14 +349,70 @@ export function HomeScreen() {
         onOpen={openJob}
         header={header}
         footer={footer}
-        trailer={<AppFooter testID="home.footer" />}
         loading={view === 'loading'}
         refreshing={jobsQuery.isRefetching}
         onRefresh={() =>
           void Promise.all([jobsQuery.refetch(), signedIn ? profileQuery.refetch() : undefined])
         }
       />
+      {pinned && view === 'ready' ? (
+        <Animated.View
+          testID="home.sticky"
+          entering={FadeIn.duration(160)}
+          exiting={FadeOut.duration(120)}
+          style={styles.sticky}
+        >
+          <View style={styles.stickySearch}>
+            <SearchPill testID="home.sticky.search" compact onPress={() => router.navigate('/search')} />
+          </View>
+          <CategoryChips
+            testIDPrefix="home.sticky.categories"
+            categories={categories}
+            active={category}
+            onChange={onCategory}
+          />
+        </Animated.View>
+      ) : null}
     </Screen>
+  );
+}
+
+/** D36 item 9: where the pinned bar appears before the chips row has been measured. */
+const PIN_AFTER_FALLBACK = 600;
+
+/** "Hi, Aarav": the first word of the account name (the website greets no one by title, so no "Dr."). */
+function greetingOf(name: string | null | undefined): string {
+  const first = name?.trim().split(/\s+/)[0];
+  return first ? `Hi, ${first}` : 'Hi there';
+}
+
+/** The search pill (hero, greeting and the pinned bar): one button that opens Search. */
+function SearchPill({
+  testID,
+  onPress,
+  compact = false,
+}: {
+  testID: string;
+  onPress: () => void;
+  compact?: boolean;
+}) {
+  return (
+    <PressableScale
+      testID={testID}
+      accessibilityRole="search"
+      accessibilityLabel="Search jobs by role, specialty or city"
+      pressScale={0.98}
+      onPress={onPress}
+      style={[styles.searchPill, compact && styles.searchPillCompact]}
+    >
+      <Icon name={MAGNIFIER} tintColor={colors.mutedForeground} size={SEARCH_ICON} />
+      <AppText color="placeholder" numberOfLines={1} maxFontSizeMultiplier={1.5} style={styles.flex}>
+        Search role, specialty or city
+      </AppText>
+      <View testID={`${testID}.cta`} style={[styles.searchCta, compact && styles.searchCtaCompact]}>
+        <Icon name={ARROW} tintColor={colors.brandForeground} size={SEARCH_ICON} />
+      </View>
+    </PressableScale>
   );
 }
 
@@ -332,6 +431,8 @@ const SEARCH_ICON = 18;
 /** The Home search pill and its round arrow button. */
 const SEARCH_PILL = 52;
 const SEARCH_CTA = 36;
+const SEARCH_PILL_COMPACT = 44;
+const SEARCH_CTA_COMPACT = 30;
 const PULSE_DOT = 8;
 const ARROW = { ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' } as const;
 const MAGNIFIER = { ios: 'magnifyingglass', android: 'search', web: 'search' } as const;
@@ -402,6 +503,25 @@ const styles = StyleSheet.create({
     backgroundColor: glass.fillSolid,
     boxShadow: shadows.pop,
   },
+  searchPillCompact: { marginTop: 0, minHeight: SEARCH_PILL_COMPACT, boxShadow: shadows.soft },
+  searchCtaCompact: { width: SEARCH_CTA_COMPACT, height: SEARCH_CTA_COMPACT },
+  greeting: {
+    gap: spacing['1'],
+    paddingHorizontal: spacing['4'],
+    paddingTop: spacing['4'],
+  },
+  // D36 item 9: the pinned bar over the top of the list (white, soft shadow under it).
+  sticky: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    gap: spacing['1'],
+    paddingTop: spacing['2'],
+    backgroundColor: colors.background,
+    boxShadow: shadows.soft,
+  },
+  stickySearch: { paddingHorizontal: spacing['4'] },
   searchCta: {
     width: SEARCH_CTA,
     height: SEARCH_CTA,

@@ -1,13 +1,15 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
-import { StyleSheet, View } from 'react-native';
 
-import { AppFooter } from '@/components/ui/AppFooter';
+import type { Job } from '@/api/schemas/jobs';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Icon } from '@/components/ui/Icon';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { Screen } from '@/components/ui/Screen';
 import { SearchField } from '@/components/ui/SearchField';
 import { AppText } from '@/components/ui/Text';
@@ -21,20 +23,72 @@ import { JobListSkeleton } from '../components/JobCardSkeleton';
 import { JobList } from '../components/JobList';
 import { QueryStatus } from '../components/QueryStatus';
 import { SearchExpand } from '../components/SearchExpand';
-import { selectFilterState, useFilterStore } from '../filterStore';
+import { SearchTabs } from '../components/SearchTabs';
+import { type Listing, selectFilterState, useFilterStore } from '../filterStore';
+import { useHistoryStore } from '../historyStore';
 import { queryView } from '../hooks/queryView';
 import { useJobs } from '../hooks/useJobsData';
 import { useSavedIdSet, useToggleSave } from '../hooks/useSavedJobs';
-import { activeFilterChips, activeFilterCount, applyFilters } from '../logic/filter';
+import { activeFilterChips, activeFilterCount, applyFilters, hasActiveSearch } from '../logic/filter';
 import { useOpenJob } from '../useOpenJob';
+import { GovJobsList } from './GovJobsScreen';
+import { IntlJobsList } from './IntlJobsScreen';
+
+/** D36 item 4: how many popular roles to offer. */
+const POPULAR_COUNT = 6;
+/** D36 item 21: the one-tap chips above the results. */
+const QUICK_TYPES = ['Full-time', 'Part-time'] as const;
+const QUICK_CITY_COUNT = 3;
+/** "10+ LPA": the salary chip sets the filter sheet's minimum salary. */
+const QUICK_SALARY = 10;
+const CLOCK = { ios: 'clock.arrow.circlepath', android: 'history', web: 'history' } as const;
+
+/** Most frequent first, ties in alphabetical order. */
+function mostCommon(values: (string | null | undefined)[], count: number): string[] {
+  const tally = new Map<string, number>();
+  for (const v of values) if (v) tally.set(v, (tally.get(v) ?? 0) + 1);
+  return [...tally.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, count)
+    .map(([v]) => v);
+}
 
 /**
  * Search tab: the website's search fields, filter panel and sort for the job list. Everything is filtered on the
- * device, live; the server sends up to 50 jobs and the app shows what the website shows. State lives in the filter
- * store, so it stays when the user changes tab.
+ * device, live; the server sends up to 50 jobs. State lives in the filter store, so it stays when the user changes tab.
+ * D36 (client 2026-12-20): All · Govt · International tabs on top (item 5); with nothing searched it opens ready to
+ * type, with recent searches and popular roles (item 4); one-tap filter chips above the results (item 21); no
+ * "Showing n of m" counter (item 28) and no website footer (item 1).
  */
 export function SearchScreen() {
   const signedIn = useIsSignedIn();
+  const listingPref = useFilterStore((s) => s.listing);
+  const setListing = useFilterStore((s) => s.setListing);
+  // Govt and International need an account (website); a guest stays on All.
+  const listing: Listing = signedIn ? listingPref : 'all';
+
+  const onTab = (tab: Listing) => {
+    setListing(tab);
+    if (tab !== 'all' && !signedIn) goToSignIn('/search');
+  };
+
+  return (
+    <Screen testID="search.screen" edges={[]} padded={false}>
+      <View style={styles.tabs}>
+        <SearchTabs value={listing} onChange={onTab} />
+      </View>
+      {listing === 'gov' ? (
+        <GovJobsList embedded />
+      ) : listing === 'intl' ? (
+        <IntlJobsList embedded />
+      ) : (
+        <JobSearch signedIn={signedIn} />
+      )}
+    </Screen>
+  );
+}
+
+function JobSearch({ signedIn }: { signedIn: boolean }) {
   const openJob = useOpenJob();
   const jobsQuery = useJobs();
   const savedIds = useSavedIdSet();
@@ -47,6 +101,14 @@ export function SearchScreen() {
   const setCategory = useFilterStore((s) => s.setCategory);
   const removeFilter = useFilterStore((s) => s.removeFilter);
   const resetFilters = useFilterStore((s) => s.resetFilters);
+  const toggleType = useFilterStore((s) => s.toggleType);
+  const toggleCity = useFilterStore((s) => s.toggleCity);
+  const setMinSalary = useFilterStore((s) => s.setMinSalary);
+
+  const searches = useHistoryStore((s) => s.searches);
+  const addSearch = useHistoryStore((s) => s.addSearch);
+  const hydrate = useHistoryStore((s) => s.hydrate);
+  useEffect(() => void hydrate(), [hydrate]);
 
   const jobs = jobsQuery.data;
   const view = queryView(jobsQuery);
@@ -54,28 +116,52 @@ export function SearchScreen() {
   const active = activeFilterCount(filterState);
   const chips = useMemo(() => activeFilterChips(filterState), [filterState]);
   const total = jobs?.length ?? 0;
+  const popular = useMemo(
+    () =>
+      mostCommon(
+        (jobs ?? []).map((j: Job) => j.role),
+        POPULAR_COUNT,
+      ),
+    [jobs],
+  );
+  const quickCities = useMemo(
+    () =>
+      mostCommon(
+        (jobs ?? []).map((j: Job) => j.city),
+        QUICK_CITY_COUNT,
+      ),
+    [jobs],
+  );
+
+  // D36 item 4: results once there is something to search for, or after "See all jobs".
+  const searching = hasActiveSearch(filterState);
+  const [browseAll, setBrowseAll] = useState(false);
+  const showResults = searching || browseAll;
 
   // Client UI round ("search expand"): arriving on Search with nothing typed, the card unrolls from a round search
-  // button. With a search already typed it stays put (the user is coming back to their results).
-  const empty = !filterState.query && !filterState.city;
+  // button and (D36 item 4) the role field takes the keyboard. The card remounts, so autoFocus runs on each arrival.
   const [expandKey, setExpandKey] = useState(0);
-  const [playExpand, setPlayExpand] = useState(empty);
+  const [arrivedReady, setArrivedReady] = useState(!showResults);
   useFocusEffect(
     useCallback(() => {
-      setPlayExpand(empty);
-      if (empty) setExpandKey((k) => k + 1);
+      setArrivedReady(!showResults);
+      if (!showResults) setExpandKey((k) => k + 1);
       // Only on arrival: typing must not replay it.
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []),
   );
 
-  // D32: two compact search fields (role, then city), a small Filters button with its count, the category as a
-  // removable chip, the active filters as removable chips (+ Clear all), then the results heading with the count.
+  const runSearch = (text: string) => {
+    setQuery(text);
+    addSearch(text);
+  };
+  // Website: filters need an account (a guest is sent to sign-in and comes back here).
+  const gated = (fn: () => void) => () => (signedIn ? fn() : goToSignIn('/search'));
+
   const header = (
     <View style={styles.header}>
       {/* D33: the website search card (white, radius 16, card shadow) holding both fields and the Filters button. */}
-      {/* Client review 2026-12-12: the same look as the Home search card: white card, the fields as lines in it. */}
-      <SearchExpand key={expandKey} testID="search.expand" play={playExpand}>
+      <SearchExpand key={expandKey} testID="search.expand" play={arrivedReady}>
         <Card testID="search.card" padding="none" style={styles.card}>
           <SearchField
             testID="search.query"
@@ -83,7 +169,9 @@ export function SearchScreen() {
             placeholder="Role or specialty"
             value={filterState.query}
             onChangeText={setQuery}
-            returnKeyType="next"
+            onSubmit={() => addSearch(filterState.query)}
+            autoFocus={arrivedReady && !showResults}
+            returnKeyType="search"
             inCard
           />
           <View style={styles.line} />
@@ -107,8 +195,7 @@ export function SearchScreen() {
               size="sm"
               fullWidth={false}
               icon={{ ios: 'line.3.horizontal.decrease', android: 'tune', web: 'tune' }}
-              // Website: filters need an account (a guest is sent to sign-in and comes back here).
-              onPress={() => (signedIn ? router.push('/filters') : goToSignIn('/search'))}
+              onPress={gated(() => router.push('/filters'))}
             />
             {filterState.category ? (
               <Chip
@@ -124,71 +211,157 @@ export function SearchScreen() {
         </Card>
       </SearchExpand>
 
-      {/* Website "Active filters": one removable chip per filter, then Clear all (the panel's reset). */}
-      <ActiveFilterChips
-        testID="search.active"
-        clearTestID="search.clearFilters"
-        chips={chips}
-        onRemove={removeFilter}
-        onClear={resetFilters}
-      />
+      {showResults ? (
+        <>
+          {/* D36 item 21: one-tap filters; the full panel stays behind "Filters". */}
+          {view === 'ready' && total > 0 && (
+            <ScrollView
+              testID="search.quick"
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={styles.quickRow}
+              contentContainerStyle={styles.quick}
+            >
+              {QUICK_TYPES.map((t) => (
+                <Chip
+                  key={t}
+                  testID={`search.quick.type.${t}`}
+                  label={t}
+                  selected={filterState.types.includes(t)}
+                  onPress={gated(() => toggleType(t))}
+                />
+              ))}
+              {quickCities.map((c) => (
+                <Chip
+                  key={c}
+                  testID={`search.quick.city.${c}`}
+                  label={c}
+                  icon={{ ios: 'mappin', android: 'location_on', web: 'location_on' }}
+                  selected={filterState.cities.includes(c)}
+                  onPress={gated(() => toggleCity(c))}
+                />
+              ))}
+              <Chip
+                testID="search.quick.salary"
+                label={`${QUICK_SALARY}+ LPA`}
+                accessibilityLabel={`Salary ${QUICK_SALARY} LPA or more`}
+                selected={filterState.minSalary >= QUICK_SALARY}
+                onPress={gated(() => setMinSalary(filterState.minSalary >= QUICK_SALARY ? 0 : QUICK_SALARY))}
+              />
+            </ScrollView>
+          )}
 
-      {view === 'ready' && (
-        <View testID="search.heading" style={styles.heading}>
-          <AppText variant="heading" style={styles.flex}>
-            All Opportunities
-          </AppText>
-          <AppText testID="search.count" variant="secondary" color="mutedForeground">
-            {`Showing ${visible.length} of ${total} verified roles`}
-          </AppText>
+          {/* Website "Active filters": one removable chip per filter, then Clear all (the panel's reset). */}
+          <ActiveFilterChips
+            testID="search.active"
+            clearTestID="search.clearFilters"
+            chips={chips}
+            onRemove={removeFilter}
+            onClear={resetFilters}
+          />
+
+          {view === 'ready' && (
+            <View testID="search.heading" style={styles.heading}>
+              <AppText variant="heading">All Opportunities</AppText>
+            </View>
+          )}
+        </>
+      ) : (
+        <View testID="search.ready" style={styles.ready}>
+          {searches.length > 0 && (
+            <View testID="search.recent" style={styles.section}>
+              <AppText variant="label" weight="semibold" color="mutedForeground">
+                Recent searches
+              </AppText>
+              {searches.map((s, i) => (
+                <PressableScale
+                  key={s}
+                  testID={`search.recent.${i}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Search again for ${s}`}
+                  pressScale={0.98}
+                  onPress={() => runSearch(s)}
+                  style={styles.recentRow}
+                >
+                  <Icon name={CLOCK} tintColor={colors.mutedForeground} size={18} />
+                  <AppText numberOfLines={1} style={styles.flex}>
+                    {s}
+                  </AppText>
+                </PressableScale>
+              ))}
+            </View>
+          )}
+          {popular.length > 0 && (
+            <View testID="search.popular" style={styles.section}>
+              <AppText variant="label" weight="semibold" color="mutedForeground">
+                Popular roles
+              </AppText>
+              <View style={styles.popular}>
+                {popular.map((role) => (
+                  <Chip
+                    key={role}
+                    testID={`search.popular.role.${role}`}
+                    label={role}
+                    accessibilityLabel={`Search for ${role}`}
+                    selected={false}
+                    onPress={() => runSearch(role)}
+                  />
+                ))}
+              </View>
+            </View>
+          )}
+          <Button
+            testID="search.browseAll"
+            label="See all jobs"
+            variant="outline"
+            onPress={() => setBrowseAll(true)}
+          />
         </View>
       )}
     </View>
   );
 
-  const footer =
-    view !== 'ready' ? (
-      <QueryStatus
-        view={view}
-        testID="search"
-        error={jobsQuery.error}
-        onRetry={() => void jobsQuery.refetch()}
-        retrying={jobsQuery.isFetching}
-        skeleton={<JobListSkeleton testID="search.loading" />}
-      />
-    ) : visible.length === 0 ? (
-      <EmptyState
-        testID="search.empty"
-        title={total === 0 ? 'No open positions yet' : 'No matches'}
-        message={
-          total === 0
-            ? 'Hospitals post roles from the recruiter portal. Check back soon or widen your search.'
-            : 'Try clearing filters or searching for a different role.'
-        }
-      />
-    ) : null;
+  const footer = !showResults ? null : view !== 'ready' ? (
+    <QueryStatus
+      view={view}
+      testID="search"
+      error={jobsQuery.error}
+      onRetry={() => void jobsQuery.refetch()}
+      retrying={jobsQuery.isFetching}
+      skeleton={<JobListSkeleton testID="search.loading" />}
+    />
+  ) : visible.length === 0 ? (
+    <EmptyState
+      testID="search.empty"
+      title={total === 0 ? 'No open positions yet' : 'No matches'}
+      message={
+        total === 0
+          ? 'Hospitals post roles from the recruiter portal. Check back soon or widen your search.'
+          : 'Try clearing filters or searching for a different role.'
+      }
+    />
+  ) : null;
 
   return (
-    <Screen testID="search.screen" edges={[]} padded={false}>
-      <JobList
-        testID="search.list"
-        jobs={view === 'ready' ? visible : []}
-        savedIds={savedIds}
-        onToggleSave={toggle}
-        onOpen={openJob}
-        header={header}
-        footer={footer}
-        trailer={<AppFooter testID="search.appFooter" />}
-        loading={view === 'loading'}
-        refreshing={jobsQuery.isRefetching}
-        onRefresh={() => void jobsQuery.refetch()}
-      />
-    </Screen>
+    <JobList
+      testID="search.list"
+      jobs={showResults && view === 'ready' ? visible : []}
+      savedIds={savedIds}
+      onToggleSave={toggle}
+      onOpen={openJob}
+      header={header}
+      footer={footer}
+      loading={showResults && view === 'loading'}
+      refreshing={jobsQuery.isRefetching}
+      onRefresh={() => void jobsQuery.refetch()}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  header: { gap: spacing['3'], paddingHorizontal: spacing['4'], paddingTop: spacing['4'] },
+  tabs: { paddingHorizontal: spacing['4'], paddingTop: spacing['3'], paddingBottom: spacing['1'] },
+  header: { gap: spacing['3'], paddingHorizontal: spacing['4'], paddingTop: spacing['3'] },
   card: { overflow: 'hidden' },
   line: { height: StyleSheet.hairlineWidth, backgroundColor: colors.separator },
   toolbar: {
@@ -198,12 +371,22 @@ const styles = StyleSheet.create({
     gap: spacing['2'],
     padding: spacing['3'],
   },
-  // Title, then the count under it: side by side they broke at 320 pt.
+  // The chip rail runs to the screen edges; its margin is inside the scroller.
+  quickRow: { marginHorizontal: -spacing['4'] },
+  quick: { gap: spacing['2'], paddingHorizontal: spacing['4'], paddingVertical: spacing['1'] },
   heading: {
-    gap: spacing['0.5'],
     paddingTop: spacing['2'],
     // Same gap above the first card as Home's listHeading.
     paddingBottom: spacing['3'],
   },
+  ready: { gap: spacing['5'], paddingTop: spacing['2'], paddingBottom: spacing['6'] },
+  section: { gap: spacing['2'] },
+  recentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['3'],
+    minHeight: 44,
+  },
+  popular: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'] },
   flex: { flex: 1 },
 });

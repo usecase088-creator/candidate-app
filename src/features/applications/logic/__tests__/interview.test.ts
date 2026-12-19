@@ -12,7 +12,6 @@ import { ApplicationSchema } from '@/api/schemas/applications';
 import {
   candidateAction,
   canRespond,
-  formatFetchedTime,
   formatIndianDate,
   formatIstDateTime,
   interviewPlace,
@@ -53,15 +52,6 @@ describe('formatIndianDate (applied on, joining date: d MMM yyyy)', () => {
   it('is empty for a missing or broken date', () => {
     expect(formatIndianDate(null)).toBe('');
     expect(formatIndianDate('nope')).toBe('');
-  });
-});
-
-describe('formatFetchedTime (hh:mm am/pm on the phone)', () => {
-  it('pads the hour like the website', () => {
-    expect(formatFetchedTime(new Date(2026, 9, 27, 14, 5))).toBe('02:05 pm');
-    expect(formatFetchedTime(new Date(2026, 9, 27, 0, 7))).toBe('12:07 am');
-    expect(formatFetchedTime(new Date(2026, 9, 27, 12, 0))).toBe('12:00 pm');
-    expect(formatFetchedTime(new Date(2026, 9, 27, 9, 30))).toBe('09:30 am');
   });
 });
 

@@ -1,0 +1,66 @@
+import type { Application } from '@/api/schemas/applications';
+import { ApplicationListSchema } from '@/api/schemas/applications';
+import { application } from '@/test/fixtures/applications';
+
+import { notificationRoute } from '../notificationTarget';
+
+const app = (id: string, role: string, hospital: string, updatedAt: string): Application =>
+  ApplicationListSchema.parse([
+    application({ id, updatedAt, job: { id: `job-${id}`, role, hospital, customApplicationFields: [] } }),
+  ])[0]!;
+
+const icu = app('a1', 'ICU Nurse', 'Seed City Hospital', '2026-10-20T10:00:00Z');
+const icuOther = app('a2', 'ICU Nurse', 'Valley Care Centre', '2026-10-25T10:00:00Z');
+const cardio = app('a3', 'Cardiologist', 'Seed City Hospital', '2026-10-22T10:00:00Z');
+const apps = [icu, icuOther, cardio];
+
+const note = (title: string, message: string, link: string | null = '/applications') => ({ title, message, link });
+
+// D36 item 23 (client): a notification opens the place it is about. The backend links every candidate notification
+// to the general "/applications" list, so the app finds the application the message names.
+describe('notificationRoute', () => {
+  it('opens the one application whose job and hospital the message names', () => {
+    expect(
+      notificationRoute(
+        note('Offer Letter Received', 'You have received an offer letter from Seed City Hospital for ICU Nurse.'),
+        apps,
+      ),
+    ).toBe('/application/a1');
+  });
+
+  it('the job title alone is enough when only one application has it', () => {
+    expect(
+      notificationRoute(note('Interview Scheduled', 'Your interview for Cardiologist has been scheduled on 30 Oct.'), apps),
+    ).toBe('/application/a3');
+  });
+
+  it('several applications for the same title and no hospital: the most recently updated wins', () => {
+    expect(
+      notificationRoute(note('Interview Rescheduled', 'Your interview for ICU Nurse has been rescheduled.'), apps),
+    ).toBe('/application/a2');
+  });
+
+  it('matching ignores letter case', () => {
+    expect(notificationRoute(note('x', 'your interview for cardiologist is set'), apps)).toBe('/application/a3');
+  });
+
+  it('no application named: the list', () => {
+    expect(notificationRoute(note('Application Closed', 'A hospital closed your application for Pharmacist.'), apps)).toBe(
+      '/applications',
+    );
+  });
+
+  it('no applications loaded: the list', () => {
+    expect(notificationRoute(note('Offer', 'Offer for ICU Nurse'), [])).toBe('/applications');
+  });
+
+  it('a link that already names a screen is kept', () => {
+    expect(notificationRoute(note('New job', 'ICU Nurse at Seed City Hospital', '/jobs/j9'), apps)).toBe('/job/j9');
+    expect(notificationRoute(note('x', 'ICU Nurse', '/applications/a9'), apps)).toBe('/application/a9');
+  });
+
+  it('a link the app has no screen for (or none) opens nothing', () => {
+    expect(notificationRoute(note('Plan renewed', 'ICU Nurse', '/settings'), apps)).toBeNull();
+    expect(notificationRoute(note('Hello', 'ICU Nurse', null), apps)).toBeNull();
+  });
+});

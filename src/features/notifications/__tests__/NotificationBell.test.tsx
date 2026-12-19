@@ -103,8 +103,9 @@ describe('Notification bell in the top bar', () => {
     expect(
       StyleSheet.flatten(screen.getByTestId('topbar.notifications').props.style).minWidth,
     ).toBeGreaterThanOrEqual(44);
-    // The badge sits on the ring's corner, so it is a child of the ring.
-    expect(ring).toContainElement(screen.getByTestId('topbar.notifications.badge'));
+    // The badge sits on the ring's corner, so it is a child of the ring. It waits for the count query (the ring
+    // renders first), so find it instead of reading it at once: under load the count arrived later and this raced.
+    expect(ring).toContainElement(await screen.findByTestId('topbar.notifications.badge'));
   });
 
   it('caps a big count at 99+', async () => {

@@ -42,11 +42,11 @@ afterEach(() => {
   dimensions = undefined;
 });
 /**
- * The Profile tab: start the app and wait until the `me` query has landed. The grouped rows (profile.edit,
- * profile.settings ...) are already on screen while it loads, so a find* on them alone races the query.
+ * "My profile" (D36 item 3: the full profile moved off the Profile tab, which is now a hub, ProfileHub.test.tsx):
+ * start the app there and wait until the `me` query has landed.
  */
 async function openProfile() {
-  await startSignedIn('/profile', 'profile.screen');
+  await startSignedIn('/my-profile', 'myprofile.screen');
   await screen.findByTestId('profile.strength');
 }
 
@@ -165,7 +165,7 @@ describe('Profile tab', () => {
 
     it('no header buttons before the CV exists (the empty card has the one "Build my CV")', async () => {
       installJobsBackend({ me: { ...applicantMe, profile: null } });
-      await startSignedIn('/profile', 'profile.screen');
+      await startSignedIn('/my-profile', 'myprofile.screen');
       expect(await screen.findByTestId('profile.empty')).toBeOnTheScreen();
       expect(screen.queryByTestId('profile.hero.edit')).toBeNull();
       expect(screen.queryByTestId('profile.hero.cv')).toBeNull();
@@ -222,20 +222,18 @@ describe('Profile tab', () => {
     expect(screen.queryByTestId('profile.checklist')).toBeNull();
   });
 
-  it('D32: Edit profile, My CV, Settings and Sign out are grouped rows once the profile exists', async () => {
+  // D36 items 1 and 3: the menu (Settings, Sign out) and the footer links live on the Profile hub now.
+  it('My profile has no menu rows and no page footer', async () => {
     installJobsBackend({ me: applicantMe });
     await openProfile();
-    expect(await screen.findByTestId('profile.group.profile')).toBeOnTheScreen();
-    expect(screen.getByTestId('profile.edit')).toHaveTextContent('Edit profile');
-    expect(screen.getByTestId('profile.cv')).toHaveTextContent('My CV');
-    expect(screen.getByTestId('profile.group.account')).toBeOnTheScreen();
-    expect(screen.getByTestId('profile.settings')).toHaveTextContent('Settings');
-    expect(screen.getByTestId('profile.signout')).toHaveTextContent('Sign out');
+    expect(screen.queryByTestId('profile.group.account')).toBeNull();
+    expect(screen.queryByTestId('profile.signout')).toBeNull();
+    expect(screen.queryByTestId('profile.footer')).toBeNull();
   });
 
   it('M4: with no profile yet it shows the website empty state with one "Build my CV" button and no checklist', async () => {
     installJobsBackend({ me: { ...applicantMe, profile: null } });
-    await startSignedIn('/profile', 'profile.screen');
+    await startSignedIn('/my-profile', 'myprofile.screen');
     expect(await screen.findByTestId('profile.empty')).toBeOnTheScreen();
     expect(screen.getByText("Your CV hasn't been built yet")).toBeOnTheScreen();
     expect(
@@ -251,14 +249,13 @@ describe('Profile tab', () => {
     expect(await screen.findByTestId('builder.screen')).toBeOnTheScreen();
   });
 
-  it('shows Try Again when the profile cannot be loaded and still lets the user sign out', async () => {
+  it('shows Try Again when the profile cannot be loaded', async () => {
     installJobsBackend({ me: applicantMe });
     server.use(
       http.get(`${API}/api/candidates/me`, () => HttpResponse.json({ error: 'x' }, { status: 500 })),
     );
-    await startSignedIn('/profile', 'profile.screen');
+    await startSignedIn('/my-profile', 'myprofile.screen');
     expect(await screen.findByTestId('profile.error')).toBeOnTheScreen();
-    expect(screen.getByTestId('profile.signout')).toBeOnTheScreen();
   });
 });
 
@@ -526,19 +523,12 @@ describe('Settings', () => {
   });
 });
 
-describe('Profile tab navigation', () => {
-  it('opens the profile builder', async () => {
+describe('My profile navigation', () => {
+  it('Edit profile opens the profile builder', async () => {
     installJobsBackend({ me: applicantMe });
     await openProfile();
-    await fireEvent.press(await screen.findByTestId('profile.edit'));
+    await fireEvent.press(await screen.findByTestId('profile.hero.edit'));
     expect(await screen.findByTestId('builder.screen')).toBeOnTheScreen();
-  });
-
-  it('opens Settings', async () => {
-    installJobsBackend({ me: applicantMe });
-    await openProfile();
-    await fireEvent.press(await screen.findByTestId('profile.settings'));
-    expect(await screen.findByTestId('settings.screen')).toBeOnTheScreen();
   });
 });
 
@@ -763,12 +753,6 @@ describe('website-compact profile', () => {
     expect(flat(screen.getByTestId('profile.section.availability.field.0').props.style)).toMatchObject({
       width: '100%',
     });
-  });
-
-  it('the Profile & CV links group is named for what it holds', async () => {
-    installJobsBackend({ me: richMe });
-    await openProfile();
-    expect(screen.getByTestId('profile.group.profile.header')).toHaveTextContent('Profile & CV');
   });
 
   it('stat labels are never cut: no line limit, the tile grows in height instead', async () => {

@@ -3,7 +3,6 @@ import { memo, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { GovJob } from '@/api/schemas/jobs';
-import { AppFooter } from '@/components/ui/AppFooter';
 import { RefreshStrip, useBrandRefresh } from '@/components/ui/RefreshStrip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Icon } from '@/components/ui/Icon';
@@ -16,7 +15,6 @@ import { QueryStatus } from '../components/QueryStatus';
 import {
   DeadlinePill,
   ListingApplyButton,
-  ListingFooter,
   ListingHero,
   ListingSearch,
   ListingSkeleton,
@@ -74,9 +72,23 @@ function Disclaimer() {
 
 /**
  * Website gov-jobs.tsx: the table becomes one row per listing (D32). The native stack header carries the title
- * "Government jobs"; the content starts with the website subtitle, the stats strip, the store disclaimer and the search.
+ * "Government jobs"; the content starts with the website subtitle, the store disclaimer and the search.
  */
+/** The gov page as a route (pushed screen with the stack header). */
 export function GovJobsScreen() {
+  return (
+    <Screen testID="gov.screen" padded={false}>
+      <GovJobsList />
+    </Screen>
+  );
+}
+
+/**
+ * The listings with their notice / search, as a list. D36 item 5: Search embeds it under its All · Govt ·
+ * International tabs (`embedded`: no hero band, the tabs sit above it). D36 items 5 and 28: no stats strip, no "Showing n of m"
+ * counter, no website footer.
+ */
+export function GovJobsList({ embedded = false }: { embedded?: boolean }) {
   const query = useGovJobs();
   const openLink = useOpenLink();
   const [search, setSearch] = useState('');
@@ -85,24 +97,16 @@ export function GovJobsScreen() {
   const jobs = useMemo(() => query.data ?? [], [query.data]);
   const visible = useMemo(() => govFilter(jobs, search), [jobs, search]);
 
-  const stats =
-    view === 'ready' && jobs.length > 0
-      ? [
-          { id: 'total', label: 'Total Listings', value: jobs.length },
-          { id: 'deadline', label: 'With Deadline', value: jobs.filter((j) => j.lastDate).length },
-          { id: 'open', label: 'Open-ended', value: jobs.filter((j) => !j.lastDate).length },
-        ]
-      : null;
-
   const header = (
     <View>
-      <ListingHero
-        testID="gov"
-        tone="gov"
-        icon={GOV_ICON}
-        subtitle="Latest notifications — AIIMS, UPSC, State PSC, and more."
-        stats={stats}
-      />
+      {embedded ? null : (
+        <ListingHero
+          testID="gov"
+          tone="gov"
+          icon={GOV_ICON}
+          subtitle="Latest notifications — AIIMS, UPSC, State PSC, and more."
+        />
+      )}
       <View style={styles.header}>
         <Disclaimer />
         <ListingSearch
@@ -139,31 +143,22 @@ export function GovJobsScreen() {
     );
   } else if (visible.length === 0) {
     footer = <EmptyState testID="gov.nomatch" title="No listings match your search." icon={SEARCH_ICON} />;
-  } else {
-    footer = (
-      <ListingFooter testID="gov.footer" shown={visible.length} total={jobs.length} noun="government" />
-    );
   }
 
   return (
-    <Screen testID="gov.screen" padded={false}>
+    <View testID={`gov.list.wrap`} style={listStyles.fill}>
       <FlashList
         testID="gov.list"
         data={view === 'ready' ? visible : []}
         keyExtractor={(j) => j.id}
         renderItem={({ item }) => <GovRow job={item} onOpen={openLink} />}
         ListHeaderComponent={header}
-        ListFooterComponent={
-          <>
-            {footer}
-            <AppFooter testID="gov.appFooter" />
-          </>
-        }
+        ListFooterComponent={footer}
         refreshControl={refreshControl}
         keyboardShouldPersistTaps="handled"
       />
       <RefreshStrip testID="gov.refreshStrip" visible={query.isRefetching && !pulled} />
-    </Screen>
+    </View>
   );
 }
 
@@ -240,3 +235,5 @@ const styles = StyleSheet.create({
   },
   flex: { flex: 1 },
 });
+
+const listStyles = StyleSheet.create({ fill: { flex: 1 } });

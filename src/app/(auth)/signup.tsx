@@ -7,6 +7,7 @@ import { Controller, type FieldErrors, useForm, useWatch } from 'react-hook-form
 import { StyleSheet, View } from 'react-native';
 
 import { isApiError } from '@/api/errors';
+import { AuthClose } from '@/features/auth/components/AuthClose';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
@@ -23,7 +24,6 @@ import { authApi } from '@/features/auth/authApi';
 import { AuthModeTabs } from '@/features/auth/components/AuthModeTabs';
 import { FormMessage } from '@/features/auth/components/FormMessage';
 import { PasswordRequirements } from '@/features/auth/components/PasswordRequirements';
-import { TrustLine } from '@/features/auth/components/TrustLine';
 import { loginErrorMessage } from '@/features/auth/messages';
 import { useSession } from '@/features/auth/sessionStore';
 import { firstError, otpError, signupSchema, type SignupValues } from '@/features/auth/validation';
@@ -142,6 +142,7 @@ export default function Signup() {
     <Screen testID="signup.screen" scroll>
       <View style={styles.page}>
         {/* Website auth.tsx mobile brand header; the app shows the real crest (client point 10). */}
+        <AuthClose testID="signup.close" />
         <BrandMark testID="signup.brand" />
         <AuthModeTabs active="signup" />
         <View style={styles.group}>
@@ -392,14 +393,16 @@ export default function Signup() {
             <AppText color="mutedForeground" align="center">
               Already have an account?
             </AppText>
-            <TextButton
+            {/* D36 item 27: an app button, not a link; the trust line is gone. */}
+            <Button
               testID="signup.signin"
-              label="Sign in here"
+              label="Sign in"
+              variant="outline"
+              fullWidth
               disabled={working}
               onPress={() => router.replace('/login')}
             />
           </View>
-          <TrustLine testID="signup.trust" />
         </View>
       </View>
     </Screen>
@@ -422,11 +425,5 @@ const styles = StyleSheet.create({
     rowGap: spacing['1'],
   },
   consent: { gap: spacing['3'] },
-  footerLine: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'center',
-    columnGap: spacing['1'],
-  },
+  footerLine: { gap: spacing['2'] },
 });

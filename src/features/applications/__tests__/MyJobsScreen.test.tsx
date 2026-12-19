@@ -1,0 +1,106 @@
+// D36 item 2 (client approved 2026-12-20): the Applications tab becomes "My jobs" with Saved · Applied · Interviews at
+// the top, like Indeed. Applied is the applications list as before (status tabs and all); Interviews keeps only the
+// applications at the interview stage; Saved is the saved-jobs list.
+import { useFonts } from 'expo-font';
+import { router } from 'expo-router';
+import { act, fireEvent, screen, within } from 'expo-router/testing-library';
+
+import { application, applied, interviewVirtual, offerSent, rejected } from '@/test/fixtures/applications';
+import { installApplicationsBackend } from '@/test/msw/applications';
+import { installJobsBackend, makeJob } from '@/test/msw/jobs';
+import { resetAppState, startSignedIn } from '@/test/startSignedIn';
+
+import { isInterviewStage } from '../logic/status';
+
+jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
+jest.mock('expo-splash-screen', () => ({
+  hideAsync: jest.fn(() => Promise.resolve()),
+  preventAutoHideAsync: jest.fn(() => Promise.resolve()),
+}));
+
+const savedJob = makeJob({ id: 's1', role: 'Staff Nurse' });
+const accepted = application({ id: 'acc-1', status: 'InterviewAccepted' });
+
+beforeEach(() => {
+  resetAppState();
+  jest.mocked(useFonts).mockReturnValue([true, null]);
+  installJobsBackend({ jobs: [savedJob], saved: [{ savedAt: '2026-12-01T09:00:00.000Z', job: savedJob }] });
+  installApplicationsBackend({ apps: [applied, interviewVirtual, accepted, offerSent, rejected] as never });
+});
+
+const open = () => startSignedIn('/applications', 'myjobs.screen');
+
+describe('My jobs tab', () => {
+  it('the tab and its title say "My jobs"', async () => {
+    await open();
+    expect(screen.getByTestId('tabs.applications.label')).toHaveTextContent('My jobs');
+    expect(await screen.findByRole('header', { name: 'My jobs' })).toBeOnTheScreen();
+  });
+
+  it('has Saved · Applied · Interviews at the top, Applied selected, showing the applications list', async () => {
+    await open();
+    const bar = screen.getByTestId('myjobs.segments');
+    expect(within(bar).getByTestId('myjobs.segment.saved')).toHaveTextContent('Saved');
+    expect(within(bar).getByTestId('myjobs.segment.applied')).toHaveTextContent('Applied');
+    expect(within(bar).getByTestId('myjobs.segment.interviews')).toHaveTextContent('Interviews');
+    expect(screen.getByTestId('myjobs.segment.applied')).toBeSelected();
+    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    expect(await screen.findByTestId(`application.row.${applied.id}`)).toBeOnTheScreen();
+    expect(screen.getByTestId('applications.tabs')).toBeOnTheScreen();
+  });
+
+  it('Saved shows the saved jobs', async () => {
+    await open();
+    await fireEvent.press(screen.getByTestId('myjobs.segment.saved'));
+    expect(screen.getByTestId('myjobs.segment.saved')).toBeSelected();
+    expect(await screen.findByTestId('saved.screen')).toBeOnTheScreen();
+    expect(await screen.findByTestId('job.card.s1')).toBeOnTheScreen();
+    expect(screen.queryByTestId('applications.screen')).toBeNull();
+    // The page footer moved to Profile → More (D36 item 1).
+    expect(screen.queryByTestId('saved.appFooter')).toBeNull();
+  });
+
+  it('Interviews keeps only the applications at the interview stage, without the status tabs', async () => {
+    await open();
+    await fireEvent.press(screen.getByTestId('myjobs.segment.interviews'));
+    expect(await screen.findByTestId(`application.row.${interviewVirtual.id}`)).toBeOnTheScreen();
+    expect(screen.getByTestId(`application.row.${accepted.id}`)).toBeOnTheScreen();
+    expect(screen.queryByTestId(`application.row.${applied.id}`)).toBeNull();
+    expect(screen.queryByTestId(`application.row.${offerSent.id}`)).toBeNull();
+    expect(screen.queryByTestId(`application.row.${rejected.id}`)).toBeNull();
+    expect(screen.queryByTestId('interviews.tabs')).toBeNull();
+    expect(screen.getByTestId('interviews.count')).toHaveTextContent(/^2 interviews/);
+  });
+
+  it('Interviews with none says so', async () => {
+    installApplicationsBackend({ apps: [applied] as never });
+    await open();
+    await fireEvent.press(screen.getByTestId('myjobs.segment.interviews'));
+    expect(await screen.findByTestId('interviews.empty')).toHaveTextContent(/No interviews yet/);
+  });
+
+  it('a link can open a part directly (?view=saved), and /saved-jobs still works', async () => {
+    await open();
+    await act(async () => router.navigate({ pathname: '/applications', params: { view: 'saved' } }));
+    expect(await screen.findByTestId('saved.screen')).toBeOnTheScreen();
+    await act(async () => router.push('/saved-jobs'));
+    expect(await screen.findAllByTestId('saved.screen')).not.toHaveLength(0);
+  });
+});
+
+describe('isInterviewStage', () => {
+  it.each([
+    ['InterviewScheduled', true],
+    ['InterviewAccepted', true],
+    ['InterviewRescheduled', true],
+    ['RescheduleRequested', true],
+    ['InterviewCompleted', true],
+    ['NextRound', true],
+    ['InterviewDeclined', false],
+    ['Applied', false],
+    ['OfferSent', false],
+    ['Rejected', false],
+  ])('%s → %s', (status, expected) => {
+    expect(isInterviewStage(status)).toBe(expected);
+  });
+});

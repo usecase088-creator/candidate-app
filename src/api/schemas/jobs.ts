@@ -40,6 +40,9 @@ export const JobSchema = z
     hospitalVerified: z.boolean().nullish(),
     hospitalAbout: z.string().nullish(),
     applicants: z.number().nullish(),
+    /** Filled in by some hospitals (formatJob spreads the row), e.g. "Night shift". */
+    shift: z.string().nullish(),
+    subSpecialty: z.string().nullish(),
     /** 52-98, only when a valid candidate token was sent. */
     matchPercent: z.number().nullish(),
     /** Job-specific questions asked when applying (Phase 3). */

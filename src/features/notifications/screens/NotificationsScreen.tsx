@@ -13,11 +13,14 @@ import { ListRowSkeleton } from '@/components/ui/SkeletonPresets';
 import { AppText } from '@/components/ui/Text';
 import { TextButton } from '@/components/ui/TextButton';
 import { queryView } from '@/features/jobs/hooks/queryView';
-import { resolveLink } from '@/lib/linking';
 import { colors, spacing } from '@/theme/tokens';
 
 import { NotificationRow } from '../components/NotificationRow';
+import { type DayGroup, groupByDay } from '../logic/groupByDay';
 import { useMarkAllRead, useMarkRead, useNotifications } from '../hooks/useNotifications';
+import { useNotificationRoute } from '../hooks/useNotificationRoute';
+
+const GROUP_LABEL: Record<DayGroup, string> = { today: 'Today', earlier: 'Earlier' };
 
 const EMPTY_ICON = { ios: 'bell.slash', android: 'notifications_off', web: 'notifications_off' } as const;
 
@@ -26,16 +29,20 @@ export function NotificationsScreen() {
   const query = useNotifications();
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
+  const routeFor = useNotificationRoute();
   const view = queryView(query);
   const items = query.data?.data ?? [];
   const unread = query.data?.unreadCount ?? 0;
+  const rows = groupByDay(items);
   // Pull to refresh shows its own spinner; background refetches never do.
   const [refreshing, setRefreshing] = useState(false);
 
   const open = (n: AppNotification) => {
     if (!n.read) markRead.mutate(n.id);
-    const route = resolveLink(n.link);
-    if (route) router.push(route as never);
+    // D36 item 23: the application it is about, not just the list.
+    void routeFor(n).then((route) => {
+      if (route) router.push(route as never);
+    });
   };
 
   async function refresh() {
@@ -66,17 +73,29 @@ export function NotificationsScreen() {
       {view === 'ready' && items.length > 0 && (
         <FlatList
           testID="notifications.list"
-          data={items}
-          keyExtractor={(n) => n.id}
-          renderItem={({ item }) => (
-            <NotificationRow
-              item={item}
-              onPress={() => open(item)}
-              onSwipeRead={() => {
-                if (!item.read) markRead.mutate(item.id);
-              }}
-            />
-          )}
+          data={rows}
+          keyExtractor={(row) => (row.kind === 'group' ? `group-${row.group}` : row.item.id)}
+          renderItem={({ item: row }) =>
+            row.kind === 'group' ? (
+              <AppText
+                testID={`notifications.group.${row.group}`}
+                accessibilityRole="header"
+                variant="secondary"
+                color="mutedForeground"
+                style={styles.group}
+              >
+                {GROUP_LABEL[row.group]}
+              </AppText>
+            ) : (
+              <NotificationRow
+                item={row.item}
+                onPress={() => open(row.item)}
+                onSwipeRead={() => {
+                  if (!row.item.read) markRead.mutate(row.item.id);
+                }}
+              />
+            )
+          }
           ListHeaderComponent={
             <View testID="notifications.actions" style={styles.actions}>
               <AppText testID="notifications.unread" variant="secondary" color="mutedForeground" tabular>
@@ -110,6 +129,7 @@ export function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   list: { paddingBottom: spacing['8'] },
+  group: { paddingHorizontal: spacing['4'], paddingTop: spacing['3'], paddingBottom: spacing['2'] },
   // Wraps at large text sizes: "Mark all as read" goes under the count instead of off the screen.
   actions: {
     flexDirection: 'row',

@@ -23,25 +23,20 @@ const DEADLINE_TONE: Record<DeadlineInfo['kind'], PillTone> = {
 const CALENDAR = { ios: 'calendar', android: 'calendar_today', web: 'calendar_today' } as const;
 const EXTERNAL = { ios: 'arrow.up.right.square', android: 'open_in_new', web: 'open_in_new' } as const;
 
-export type ListingStat = { id: string; label: string; value: number };
-
 /**
- * D33 hero band (website gov-jobs.tsx / foreign-jobs.tsx): the page gradient, a dark-glass icon tile beside the
- * subtitle, and the stats (white 20/600 tabular numbers over muted captions) under a faint rule. The native stack
- * header keeps the title. testIDs: `{testID}.hero`, `{testID}.stats`, `{testID}.stat.{id}`.
+ * D33 hero band (website gov-jobs.tsx / foreign-jobs.tsx): the page gradient and a dark-glass icon tile beside the
+ * subtitle. D36 item 5: no stats strip. The native stack header keeps the title. testID: `{testID}.hero`.
  */
 export function ListingHero({
   testID,
   tone,
   icon,
   subtitle,
-  stats,
 }: {
   testID: string;
   tone: 'gov' | 'intl';
   icon: SymbolViewProps['name'];
   subtitle: string;
-  stats: readonly ListingStat[] | null;
 }) {
   const g = gradients[tone];
   return (
@@ -61,39 +56,6 @@ export function ListingHero({
           {subtitle}
         </AppText>
       </View>
-      {stats ? (
-        <View testID={`${testID}.stats`} style={styles.strip}>
-          {stats.map((s) => (
-            <View
-              key={s.id}
-              accessible
-              accessibilityLabel={`${s.value} ${s.label}`}
-              accessibilityRole="text"
-              style={styles.cell}
-            >
-              <AppText
-                testID={`${testID}.stat.${s.id}`}
-                variant="title"
-                color="primaryForeground"
-                accessibilityRole="text"
-                tabular
-                numberOfLines={1}
-              >
-                {String(s.value)}
-              </AppText>
-              {/* Capped at 1.15: at font scale 2 "Open-ended" / "With Sponsorship" broke mid-word in a third of 320 pt. */}
-              <AppText
-                variant="caption"
-                color="primaryForegroundMuted"
-                numberOfLines={2}
-                maxFontSizeMultiplier={1.15}
-              >
-                {s.label}
-              </AppText>
-            </View>
-          ))}
-        </View>
-      ) : null}
     </LinearGradient>
   );
 }
@@ -240,26 +202,6 @@ export function ListingSkeleton({
         </View>
       ))}
     </View>
-  );
-}
-
-/** Footer line: "Showing n of m ... listings · Managed by ApronHanger". */
-export function ListingFooter({
-  testID,
-  shown,
-  total,
-  noun,
-}: {
-  testID: string;
-  shown: number;
-  total: number;
-  noun: string;
-}) {
-  return (
-    <AppText testID={testID} variant="secondary" color="mutedForeground" align="center" style={styles.footer}>
-      {/* Two plain lines: no-break spaces kept moving the bad wrap (rounds 2-4 of the client review). */}
-      {`Showing ${shown} of ${total} ${noun} listings\nManaged by ApronHanger`}
-    </AppText>
   );
 }
 

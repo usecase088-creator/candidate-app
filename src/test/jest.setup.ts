@@ -1,6 +1,7 @@
 import '@shopify/flash-list/jestSetup';
 import { configure } from '@testing-library/react-native';
 
+import { useFirstRun } from '@/features/onboarding/firstRun';
 import { resetAnnounceForTests } from '@/lib/announce';
 
 import { server } from './msw/server';
@@ -42,6 +43,9 @@ jest.mock('react-native-pdf', () => jest.requireActual('@/test/fakePdf').fakePdf
 // expo-sensors: DeviceMotion unavailable by default (src/test/fakeSensors.ts; HeroAurora tilt parallax).
 jest.mock('expo-sensors', () => jest.requireActual('@/test/fakeSensors').fakeSensorsModule);
 
+// React Native Skia needs its native GPU view: every test gets the fake (src/test/fakeSkia.tsx; HeroCanvas).
+jest.mock('@shopify/react-native-skia', () => jest.requireActual('@/test/fakeSkia').fakeSkiaModule);
+
 // Restore Node's fetch & co. (see jestEnvironment.js) so MSW can intercept requests.
 // Again in beforeAll: importing `expo` (e.g. through expo-router) in a test file installs expo/fetch
 // after this setup file ran, which would bypass MSW.
@@ -61,4 +65,6 @@ beforeAll(() => {
 });
 afterEach(() => server.resetHandlers());
 beforeEach(() => resetAnnounceForTests());
+// D36 item 8: every test starts past the first-time setup (firstRun.test.tsx sets it back to `unknown`).
+beforeEach(() => useFirstRun.setState({ status: 'done', prefs: null, opened: false }));
 afterAll(() => server.close());

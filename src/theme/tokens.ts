@@ -230,4 +230,8 @@ export const hero = {
   /** Ticker edge mask (alpha only): chips fade in over the first and last 8% of the row. */
   tickerMask: { colors: ['rgba(0,0,0,0)', '#000000', '#000000', 'rgba(0,0,0,0)'], locations: [0, 0.08, 0.92, 1] },
   sweep: ['rgba(255,255,255,0)', 'rgba(255,255,255,0.12)', 'rgba(255,255,255,0)'],
+  /** Raj 2026-12-20: the heartbeat trace on the hero (HeroCanvas): bright core, its glow, and the faint full trace. */
+  ecg: '#B8F1FF',
+  ecgGlow: 'rgba(127,209,255,0.75)',
+  ecgFaint: 'rgba(255,255,255,0.10)',
 } as const;

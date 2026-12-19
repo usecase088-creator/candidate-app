@@ -2,13 +2,14 @@ import { useFonts } from 'expo-font';
 import { router } from 'expo-router';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { http, HttpResponse } from 'msw';
-import { Dimensions, processColor, StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 
+import { useFilterStore } from '@/features/jobs/filterStore';
 import { API } from '@/test/msw/handlers';
 import { installJobsBackend, makeJob } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
-import { colors, fontSizes, glass, gradients, radius, shadows } from '@/theme/tokens';
+import { colors, fontSizes, radius, shadows } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -70,8 +71,13 @@ beforeEach(() => {
 });
 
 const search = () => startSignedIn('/search', 'search.screen');
+/** D36 item 4: Search opens ready to type; "See all jobs" shows the whole list (what these older tests start from). */
+async function searchAll() {
+  const app = await search();
+  await fireEvent.press(await screen.findByTestId('search.browseAll'));
+  return app;
+}
 const ids = () => screen.queryAllByTestId(/^job\.card\./).map((n) => n.props.testID.replace('job.card.', ''));
-const count = () => screen.getByTestId('search.count');
 
 async function openFilters() {
   await fireEvent.press(screen.getByTestId('search.filters'));
@@ -79,24 +85,23 @@ async function openFilters() {
 }
 
 describe('Search: text and city (website: lower-case includes, live)', () => {
-  it('shows every job, newest first, with the website count text', async () => {
+  it('shows every job, newest first', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     expect(ids()).toEqual(['d1', 'n1', 't1']);
-    expect(count()).toHaveTextContent('Showing 3 of 3 verified roles');
   });
 
   it('the two fields use the website placeholders', async () => {
     installJobsBackend({ jobs: [nurse] });
-    await search();
+    await searchAll();
     expect(screen.getByTestId('search.query').props.placeholder).toBe('Role or specialty');
     expect(screen.getByTestId('search.city').props.placeholder).toBe('City or state');
   });
 
   it('D33: the fields and the Filters button sit in one white website search card', async () => {
     installJobsBackend({ jobs: [nurse] });
-    await search();
+    await searchAll();
     const card = screen.getByTestId('search.card');
     expect(StyleSheet.flatten(card.props.style)).toMatchObject({
       backgroundColor: colors.surface,
@@ -110,7 +115,7 @@ describe('Search: text and city (website: lower-case includes, live)', () => {
   // Client review 2026-12-12 (s20): grey filled pills and a small grey Filters pill; Home has the white card with lines.
   it('the fields are lines in the card (as on Home) and Filters is an outline button', async () => {
     installJobsBackend({ jobs: [nurse] });
-    await search();
+    await searchAll();
     for (const id of ['search.query.field', 'search.city.field'])
       expect(StyleSheet.flatten(screen.getByTestId(id).props.style).backgroundColor).toBe('transparent');
     expect(StyleSheet.flatten(screen.getByTestId('search.filters').props.style)).toMatchObject({
@@ -119,26 +124,17 @@ describe('Search: text and city (website: lower-case includes, live)', () => {
     });
   });
 
-  // Client #5: the website footer is on every page (routes/__root.tsx).
-  it('the website footer closes the page', async () => {
-    installJobsBackend({ jobs: [nurse] });
-    await search();
-    await screen.findByTestId('job.card.n1');
-    expect(screen.getByTestId('search.appFooter')).toBeOnTheScreen();
-  });
-
   it('typing filters the list as you type', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await fireEvent.changeText(screen.getByTestId('search.query'), 'CARDIO');
     expect(ids()).toEqual(['d1']);
-    expect(count()).toHaveTextContent('Showing 1 of 3 verified roles');
   });
 
   it('the city field matches city and location', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await fireEvent.changeText(screen.getByTestId('search.city'), 'karnataka');
     expect(ids()).toEqual(['d1']);
@@ -146,17 +142,16 @@ describe('Search: text and city (website: lower-case includes, live)', () => {
 
   it('no matches: the website text', async () => {
     installJobsBackend({ jobs: [nurse] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await fireEvent.changeText(screen.getByTestId('search.query'), 'zzz');
     expect(await screen.findByText('No matches')).toBeOnTheScreen();
     expect(screen.getByText('Try clearing filters or searching for a different role.')).toBeOnTheScreen();
-    expect(count()).toHaveTextContent('Showing 0 of 1 verified roles');
   });
 
   it('what was typed is still there after visiting Home and coming back', async () => {
     installJobsBackend({ jobs: [nurse, doctor] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await fireEvent.changeText(screen.getByTestId('search.query'), 'cardio');
     await act(async () => router.navigate('/'));
@@ -171,10 +166,10 @@ describe('Search: text and city (website: lower-case includes, live)', () => {
 describe('Search: filter sheet', () => {
   it('opens with the website wording and the cities of the loaded jobs', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await openFilters();
-    expect(screen.getByText('Premium filters')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('filters.header')).getByText('Filters')).toBeOnTheScreen();
     expect(screen.getByText('No filters applied')).toBeOnTheScreen();
     expect(screen.getByText('3 cities available')).toBeOnTheScreen();
     for (const c of ['Bengaluru', 'Kolkata', 'Pune']) {
@@ -190,7 +185,7 @@ describe('Search: filter sheet', () => {
 
   it('R3 #14: the options scroll inside the sheet and the Reset / Show footer sits outside the scroll view', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await openFilters();
     const scroll = screen.getByTestId('filters.scroll');
@@ -203,7 +198,7 @@ describe('Search: filter sheet', () => {
 
   it('a city filter applies at once; the Done button shows how many roles match', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await openFilters();
     await fireEvent.press(screen.getByTestId('filters.city.Kolkata'));
@@ -215,7 +210,7 @@ describe('Search: filter sheet', () => {
 
   it('job type, experience and salary', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await openFilters();
 
@@ -239,7 +234,7 @@ describe('Search: filter sheet', () => {
 
   it('D32 R2 (issue 17): the website captions sit under the section headers as small muted lines (D33: 12 pt)', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await openFilters();
     const captions = {
@@ -266,7 +261,7 @@ describe('Search: filter sheet', () => {
   // caption, so its row sat differently; at "Any" it now says what the stepper sets.
   it('the salary caption says "Minimum LPA" while the stepper says "Any", the amount once a minimum is set', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await openFilters();
     expect(screen.getByTestId('filters.salary.value')).toHaveTextContent('Any');
@@ -278,7 +273,7 @@ describe('Search: filter sheet', () => {
 
   it('the steppers stop at the website ranges: 0-15 years and 0-50 LPA', async () => {
     installJobsBackend({ jobs: [nurse] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await openFilters();
     expect(screen.getByTestId('filters.exp.minus')).toBeDisabled();
@@ -293,7 +288,7 @@ describe('Search: filter sheet', () => {
 
   it('sort by salary and by profile relevance', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await openFilters();
     await fireEvent.press(screen.getByTestId('filters.sort.salary'));
@@ -308,7 +303,7 @@ describe('Search: filter sheet', () => {
 
   it('the Filters button shows how many are active', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     expect(screen.getByTestId('search.filters')).toHaveAccessibleName('Filters');
     await openFilters();
@@ -320,7 +315,7 @@ describe('Search: filter sheet', () => {
 
   it('Reset filters clears filters and sort but keeps the typed text', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await fireEvent.changeText(screen.getByTestId('search.query'), 'a');
     await openFilters();
@@ -334,7 +329,7 @@ describe('Search: filter sheet', () => {
 
   it('filters stay when switching tabs', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await openFilters();
     await fireEvent.press(screen.getByTestId('filters.type.Locum'));
@@ -348,58 +343,37 @@ describe('Search: filter sheet', () => {
   });
 });
 
-// Client review 2026-12-12 (s22, s23): the sheet was plain white with flat tiles and big sentence-case titles. Website
-// FilterSidebar: a navy-to-blue gradient header ("REFINE SEARCH", "Premium filters") with glass insight tiles, groups
-// with a brand-soft icon tile, a small uppercase title and an 11-pt subtitle, and an outline Reset.
+// Client review 2026-12-12 (s22, s23): website FilterSidebar groups with a brand-soft icon tile, a small uppercase title
+// and an 11-pt subtitle, and an outline Reset. D36 item 22: the header is plain ("Filters"), without the stat tiles.
 describe('Search: filter sheet looks like the website panel', () => {
-  it('the gradient header holds the title and the glass insight tiles', async () => {
+  // D36 item 22 (client 2026-12-20): a plain "Filters" title with Reset; no "Premium" gradient header, no stat tiles.
+  it('a plain white header: "Filters", the applied count and the close button; no gradient, no tiles', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await openFilters();
     const header = screen.getByTestId('filters.header');
-    expect(header).toHaveProp(
-      'colors',
-      gradients.filters.colors.map((c) => processColor(c)),
-    );
-    expect(within(header).getByText('Premium filters')).toBeOnTheScreen();
-    expect(within(header).getByText('Refine search')).toBeOnTheScreen();
-    const tile = within(header).getByTestId('filters.insight.roles');
-    expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ backgroundColor: glass.darkFill });
-    expect(within(header).getByTestId('filters.close')).toBeOnTheScreen();
-  });
-
-  // Review 2026-12-19 (s22/s23): the header took ~20% of the sheet, "No filters applied" floated alone above ~130 px of
-  // space, and the half-width steppers left the right half of their rows empty.
-  it('compact header: the applied count is a caption under the title, the insight tiles are one slim strip', async () => {
-    // Normal text size (the test default is font scale 2, where the tiles stack label over value; next test).
-    const dims = jest
-      .spyOn(Dimensions, 'get')
-      .mockImplementation(() => ({ width: 360, height: 800, scale: 3, fontScale: 1 }));
-    installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
-    await screen.findByTestId('job.card.n1');
-    await openFilters();
-    const header = screen.getByTestId('filters.header');
+    expect(header.props.colors).toBeUndefined();
+    expect(StyleSheet.flatten(header.props.style).backgroundColor).toBe(colors.surface);
+    expect(within(header).getByRole('header', { name: 'Filters' })).toBeOnTheScreen();
     expect(within(header).getByTestId('filters.summary')).toHaveTextContent('No filters applied');
-    const tile = StyleSheet.flatten(within(header).getByTestId('filters.insight.roles').props.style);
-    expect(tile).toMatchObject({ flexDirection: 'row', alignItems: 'center' });
-    dims.mockRestore();
+    expect(within(header).getByTestId('filters.close')).toBeOnTheScreen();
+    expect(screen.queryByText('Premium filters')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Refine search')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('filters.insights')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('filters.reset')).toBeOnTheScreen();
   });
 
-  // Found on the phone (2026-12-20, 320 pt, font scale 2): the strip cut its labels ("TO… 45", "… 95%") and the
-  // Experience stepper squeezed its title into "EXP/ERIE". At large text each tile puts its label over its value, and a
-  // stepper goes on its own row under its title.
-  it('at large text the insight tiles stack label over value and the steppers drop under their titles', async () => {
+  // Found on the phone (2026-12-20, 320 pt, font scale 2): the Experience stepper squeezed its title into "EXP/ERIE".
+  // At large text a stepper goes on its own row under its title.
+  it('at large text the steppers drop under their titles', async () => {
     const dims = jest
       .spyOn(Dimensions, 'get')
       .mockImplementation(() => ({ width: 320, height: 640, scale: 2, fontScale: 2 }));
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await openFilters();
-    const tile = StyleSheet.flatten(screen.getByTestId('filters.insight.topLpa').props.style);
-    expect(tile.flexDirection).toBe('column');
     // A wider flex basis alone did not wrap the stepper on the phone (still "EXP/ERIE/NCE", 2026-12-20), so at large
     // text the stepper is drawn on its own row under the title, outside the title row.
     for (const id of ['exp', 'salary']) {
@@ -419,7 +393,7 @@ describe('Search: filter sheet looks like the website panel', () => {
       .spyOn(Dimensions, 'get')
       .mockImplementation(() => ({ width: 360, height: 800, scale: 3, fontScale: 1 }));
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await openFilters();
     expect(
@@ -432,10 +406,10 @@ describe('Search: filter sheet looks like the website panel', () => {
   });
 
   // Round 2 review (s22): SALARY (no caption at "Any") floated at the top of its 36-pt tile; the header text is centred
-  // on the tile, and the gradient header casts a soft shadow so chips do not scroll under a hard square cut.
-  it('group titles are centred on their icon tile; the gradient header has a soft bottom shadow', async () => {
+  // on the tile, and the header casts a soft shadow so chips do not scroll under a hard square cut.
+  it('group titles are centred on their icon tile; the header has a soft bottom shadow', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await openFilters();
     for (const key of ['sort', 'salary']) {
@@ -450,7 +424,7 @@ describe('Search: filter sheet looks like the website panel', () => {
 
   it('each group has an icon tile and a small uppercase title; Reset is an outline button', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await openFilters();
     for (const key of ['sort', 'location', 'exp', 'salary', 'type']) {
@@ -465,24 +439,10 @@ describe('Search: filter sheet looks like the website panel', () => {
   });
 });
 
-describe('Search: website insight tiles and active filters', () => {
-  it('the sheet opens with the three website tiles over all loaded jobs: Roles, Top LPA, Best fit', async () => {
-    installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
-    await screen.findByTestId('job.card.n1');
-    // A narrowed list must not change them: the website computes them from every job.
-    await fireEvent.changeText(screen.getByTestId('search.query'), 'nurse');
-    await openFilters();
-    const tiles = screen.getByTestId('filters.insights');
-    expect(within(tiles).getByTestId('filters.insight.roles')).toHaveTextContent('Roles3');
-    expect(within(tiles).getByTestId('filters.insight.topLpa')).toHaveTextContent('Top LPA40');
-    expect(within(tiles).getByTestId('filters.insight.bestFit')).toHaveTextContent('Best fit90%');
-    await fireEvent.press(screen.getByTestId('filters.close'));
-  });
-
+describe('Search: active filters', () => {
   it('no active filters: no chips and no Clear all under the Filters button', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     expect(screen.queryByTestId('search.active')).toBeNull();
     expect(screen.queryByTestId('search.clearFilters')).toBeNull();
@@ -490,7 +450,7 @@ describe('Search: website insight tiles and active filters', () => {
 
   it('each active filter shows as a chip in website order; tapping one removes only that filter', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await openFilters();
     await fireEvent.press(screen.getByTestId('filters.city.Kolkata'));
@@ -523,7 +483,7 @@ describe('Search: website insight tiles and active filters', () => {
 
   it('Clear all resets filters and sort, keeps the typed text and the category', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await fireEvent.changeText(screen.getByTestId('search.query'), 'a');
     await openFilters();
@@ -547,7 +507,7 @@ describe('Search: website insight tiles and active filters', () => {
 describe('Search: category from Home', () => {
   it('a chosen category shows as a chip and filters; tapping it clears', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await act(async () => {
       const { useFilterStore } = jest.requireActual('@/features/jobs/filterStore');
@@ -566,14 +526,14 @@ describe('Search: category from Home', () => {
 describe('Search: opening and saving', () => {
   it('opens a job', async () => {
     installJobsBackend({ jobs: [nurse] });
-    const app = await search();
+    const app = await searchAll();
     await fireEvent.press(await screen.findByTestId('job.open.n1'));
     await waitFor(() => expect(app.getPathname()).toBe('/job/n1'));
   });
 
   it('saves a job from the results', async () => {
     const backend = installJobsBackend({ jobs: [nurse] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     await fireEvent.press(screen.getByTestId('job.save.n1'));
     expect(await screen.findByText('Job saved')).toBeOnTheScreen();
@@ -590,7 +550,7 @@ describe('Search: states', () => {
         return HttpResponse.json([nurse]);
       }),
     );
-    await search();
+    await searchAll();
     expect(screen.getByTestId('search.loading')).toBeOnTheScreen();
     expect(await screen.findByTestId('job.card.n1')).toBeOnTheScreen();
   });
@@ -603,7 +563,7 @@ describe('Search: states', () => {
         fail ? HttpResponse.json({ error: 'x' }, { status: 500 }) : HttpResponse.json([nurse]),
       ),
     );
-    await search();
+    await searchAll();
     expect(await screen.findByTestId('search.error')).toBeOnTheScreen();
     fail = false;
     await fireEvent.press(screen.getByTestId('search.error.retry'));
@@ -612,13 +572,13 @@ describe('Search: states', () => {
 
   it('no jobs at all: "No open positions yet"', async () => {
     installJobsBackend({ jobs: [] });
-    await search();
+    await searchAll();
     expect(await screen.findByText('No open positions yet')).toBeOnTheScreen();
   });
 
   it('the text fields stay usable while the list loads', async () => {
     installJobsBackend({ jobs: [nurse] });
-    await search();
+    await searchAll();
     expect(screen.getByTestId('search.query')).toBeOnTheScreen();
     expect(screen.getByTestId('search.city')).toBeOnTheScreen();
   });
@@ -627,10 +587,141 @@ describe('Search: states', () => {
 // Round 2 review (s20 vs s03): the first card nearly touched "Showing N of N verified roles" on Search (about 7 pt)
 // while Home leaves 12 pt (listHeading paddingBottom).
 describe('Search: results heading spacing', () => {
-  it('leaves the same 12-pt gap under the count as Home', async () => {
+  it('leaves the same 12-pt gap under the heading as Home', async () => {
     installJobsBackend({ jobs: [nurse, doctor, tech] });
-    await search();
+    await searchAll();
     await screen.findByTestId('job.card.n1');
     expect(StyleSheet.flatten(screen.getByTestId('search.heading').props.style).paddingBottom).toBe(12);
+  });
+});
+
+// D36 (client approved the app-ideas doc, 2026-12-20).
+describe('Search: ready to type (D36 item 4)', () => {
+  it('with nothing searched: the role field takes the keyboard, popular roles and "See all jobs"; no list yet', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech, { ...nurse, id: 'n2' }] });
+    await search();
+    expect(await screen.findByTestId('search.ready')).toBeOnTheScreen();
+    expect(screen.getByTestId('search.query').props.autoFocus).toBe(true);
+    // Popular roles: the most posted roles first.
+    const popular = await screen.findByTestId('search.popular');
+    expect(within(popular).getAllByTestId(/^search\.popular\.role\./)[0]).toHaveTextContent('Staff Nurse');
+    expect(screen.queryByTestId('job.card.n1')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('search.browseAll')).toBeOnTheScreen();
+  });
+
+  it('"See all jobs" shows every job', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await search();
+    await fireEvent.press(await screen.findByTestId('search.browseAll'));
+    expect(await screen.findByTestId('job.card.n1')).toBeOnTheScreen();
+    expect(screen.getByTestId('job.card.t1')).toBeOnTheScreen();
+    expect(screen.queryByTestId('search.ready')).not.toBeOnTheScreen();
+  });
+
+  it('a popular role searches for it and is remembered as a recent search', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await search();
+    await fireEvent.press(await screen.findByTestId('search.popular.role.Cardiologist'));
+    expect(await screen.findByTestId('job.card.d1')).toBeOnTheScreen();
+    expect(screen.queryByTestId('job.card.n1')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('search.query').props.value).toBe('Cardiologist');
+    // Clear the field: ready to type again, with the recent search on top.
+    await fireEvent.changeText(screen.getByTestId('search.query'), '');
+    const recent = await screen.findByTestId('search.recent');
+    expect(within(recent).getByTestId('search.recent.0')).toHaveTextContent('Cardiologist');
+  });
+
+  it('pressing search on the keyboard remembers the text; a recent search runs it again', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await search();
+    await screen.findByTestId('search.ready');
+    await fireEvent.changeText(screen.getByTestId('search.query'), 'lab');
+    await fireEvent(screen.getByTestId('search.query'), 'submitEditing');
+    await fireEvent.changeText(screen.getByTestId('search.query'), '');
+    await fireEvent.press(await screen.findByTestId('search.recent.0'));
+    expect(screen.getByTestId('search.query').props.value).toBe('lab');
+    expect(await screen.findByTestId('job.card.t1')).toBeOnTheScreen();
+  });
+
+  it('coming back with kept search fields (e.g. after applying) shows the results, without the keyboard', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    useFilterStore.getState().setCity('Pune');
+    await search();
+    expect(await screen.findByTestId('job.card.t1')).toBeOnTheScreen();
+    expect(screen.queryByTestId('job.card.n1')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('search.ready')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('search.query').props.autoFocus).toBeFalsy();
+  });
+});
+
+describe('Search: All · Govt · International tabs (D36 item 5)', () => {
+  it('the tabs switch between jobs, government and international listings, without stats strips', async () => {
+    installJobsBackend({
+      jobs: [nurse],
+      gov: [
+        {
+          id: 'g1',
+          examAuthority: 'AIIMS Delhi',
+          name: 'Nursing Officer',
+          lastDate: null,
+          link: 'https://aiims.edu',
+        },
+      ],
+    });
+    await search();
+    expect(screen.getByTestId('search.tab.all')).toBeSelected();
+    await fireEvent.press(screen.getByTestId('search.tab.gov'));
+    expect(await screen.findByTestId('gov.card.g1')).toBeOnTheScreen();
+    expect(screen.getByTestId('search.tab.gov')).toBeSelected();
+    expect(screen.queryByTestId('gov.hero')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('gov.stats')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('gov.disclaimer')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('search.tab.intl'));
+    expect(await screen.findByTestId('intl.search')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('search.tab.all'));
+    expect(await screen.findByTestId('search.card')).toBeOnTheScreen();
+  });
+
+  it('the tab stays when switching app tabs', async () => {
+    installJobsBackend({ jobs: [nurse] });
+    await search();
+    await fireEvent.press(screen.getByTestId('search.tab.intl'));
+    await act(async () => router.navigate('/'));
+    await screen.findByTestId('home.screen');
+    await act(async () => router.navigate('/search'));
+    expect(await screen.findByTestId('intl.search')).toBeOnTheScreen();
+  });
+});
+
+describe('Search: quick filter chips (D36 item 21) and no counters (D36 items 28, 1)', () => {
+  it('one-tap chips above the results: Full-time, Part-time, the busiest cities and 10+ LPA', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await search();
+    await fireEvent.press(await screen.findByTestId('search.browseAll'));
+    await screen.findByTestId('job.card.n1');
+    const quick = screen.getByTestId('search.quick');
+    for (const id of ['type.Full-time', 'type.Part-time', 'salary']) {
+      expect(within(quick).getByTestId(`search.quick.${id}`)).toBeOnTheScreen();
+    }
+    expect(within(quick).getByTestId('search.quick.salary')).toHaveTextContent('10+ LPA');
+    await fireEvent.press(screen.getByTestId('search.quick.type.Part-time'));
+    expect(ids()).toEqual(['t1']);
+    expect(screen.getByTestId('search.quick.type.Part-time')).toBeSelected();
+    await fireEvent.press(screen.getByTestId('search.quick.type.Part-time'));
+    await fireEvent.press(screen.getByTestId('search.quick.salary'));
+    expect(ids()).toEqual(['d1']);
+    await fireEvent.press(screen.getByTestId('search.quick.salary'));
+    await fireEvent.press(screen.getByTestId('search.quick.city.Pune'));
+    expect(ids()).toEqual(['t1']);
+  });
+
+  it('no "Showing n of m" counter and no website footer under the results', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await search();
+    await fireEvent.press(await screen.findByTestId('search.browseAll'));
+    await screen.findByTestId('job.card.n1');
+    expect(screen.queryByTestId('search.count')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/Showing \d+ of/)).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('search.appFooter')).not.toBeOnTheScreen();
   });
 });

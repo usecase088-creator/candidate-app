@@ -2,20 +2,24 @@
 // Decline is final, so it is held to confirm (client list 2026-12-18); screen readers and Reduce Motion keep the D26
 // dialog. Accept turns into a progress bar while the answer is sent. Everything waits for the server's answer.
 // Round 2: the website's colours too: indigo Accept with a check, indigo outline Reschedule, red outline Decline.
-// Client review 2026-12-12 ("too filled"): the website panel. The facts on one text size with bold labels.
+// Client review 2026-12-12 ("too filled"): the website panel. D36 item 18: the facts are icon rows (date, mode,
+// interviewer) instead of the website's bold "Date: / Type: / Interviewer:" labels.
 // Review D35: the three answers stack at one width, one height (44 pt) and one radius, Accept first; the website's
 // "Request Reschedule" does not fit half a card at 320 pt, so no side-by-side row. A caption says Decline is held. Join Meeting is a real button with a video icon.
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import type { SymbolViewProps } from 'expo-symbols';
+
 import type { Application } from '@/api/schemas/applications';
 import { Button } from '@/components/ui/Button';
 import { HoldButton } from '@/components/ui/HoldButton';
+import { Icon } from '@/components/ui/Icon';
 import { AppText } from '@/components/ui/Text';
 import { TextInput } from '@/components/ui/TextInput';
 import { confirmAction } from '@/lib/confirm';
 import { useOpenLink } from '@/features/jobs/components/listings/useOpenLink';
-import { spacing } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 
 import { useRespond } from '../../hooks/useRespond';
 import { formatIstDateTime, interviewPlace } from '../../logic/interview';
@@ -24,6 +28,9 @@ import { CardFrame } from './CardFrame';
 const CALENDAR = { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' } as const;
 const VIDEO = { ios: 'video', android: 'videocam', web: 'videocam' } as const;
 const CHECK = { ios: 'checkmark.circle', android: 'check_circle', web: 'check_circle' } as const;
+const PERSON = { ios: 'person', android: 'person', web: 'person' } as const;
+const PIN = { ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' } as const;
+const LINK = { ios: 'link', android: 'link', web: 'link' } as const;
 
 export function InterviewCard({ application: a }: { application: Application }) {
   const respond = useRespond();
@@ -46,11 +53,22 @@ export function InterviewCard({ application: a }: { application: Application }) 
     <CardFrame status={a.status} icon={CALENDAR} title="Interview Scheduled">
       <View style={styles.body}>
         <View style={styles.when}>
-          {/* A date, not a section: no header role (R3 a11y P3-4). */}
-          <Fact label="Date:" value={formatIstDateTime(a.interviewDate)} tabular />
-          {a.interviewType ? <Fact label="Type:" value={a.interviewType} /> : null}
-          {place.kind === 'link' ? null : <Fact label={place.label.trim()} value={place.text} />}
-          {a.interviewerName ? <Fact label="Interviewer:" value={a.interviewerName} /> : null}
+          {/* D36 item 18: icon rows; the website label is spoken. A date, not a section: no header role (R3 a11y P3-4). */}
+          <Fact id="date" icon={CALENDAR} label="Date:" value={formatIstDateTime(a.interviewDate)} tabular />
+          {a.interviewType ? (
+            <Fact id="type" icon={a.interviewType === 'Virtual' ? VIDEO : PIN} label="Type:" value={a.interviewType} />
+          ) : null}
+          {place.kind === 'link' ? null : (
+            <Fact
+              id="place"
+              icon={place.label.startsWith('Link') ? LINK : PIN}
+              label={place.label.trim()}
+              value={place.text}
+            />
+          )}
+          {a.interviewerName ? (
+            <Fact id="interviewer" icon={PERSON} label="Interviewer:" value={a.interviewerName} />
+          ) : null}
         </View>
 
         {place.kind === 'link' ? (
@@ -143,21 +161,41 @@ export function InterviewCard({ application: a }: { application: Application }) 
   );
 }
 
-/** One website fact line: "<strong>Label:</strong> value", all at body size. */
-function Fact({ label, value, tabular }: { label: string; value: string; tabular?: boolean }) {
+/** D36 item 18: one fact as an icon row (was the website's "<strong>Label:</strong> value"); the label is spoken. */
+function Fact({
+  id,
+  icon,
+  label,
+  value,
+  tabular,
+}: {
+  id: string;
+  icon: SymbolViewProps['name'];
+  label: string;
+  value: string;
+  tabular?: boolean;
+}) {
   return (
-    <AppText>
-      <AppText weight="semibold">{`${label} `}</AppText>
-      <AppText accessibilityRole="text" tabular={tabular}>
+    <View
+      testID={`action.interview.fact.${id}`}
+      accessible
+      accessibilityLabel={`${label} ${value}`}
+      style={styles.fact}
+    >
+      <Icon testID={`action.interview.fact.${id}.icon`} name={icon} size={18} tintColor={colors.mutedForeground} />
+      <AppText accessibilityRole="text" tabular={tabular} style={styles.factText}>
         {value}
       </AppText>
-    </AppText>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   body: { gap: spacing['3'] },
-  when: { gap: spacing['1'] },
+  when: { gap: spacing['2'] },
+  fact: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['2'] },
+  // Long venues wrap beside the icon, not under it.
+  factText: { flexShrink: 1 },
   actions: { gap: spacing['2'] },
   answers: { gap: spacing['2'] },
 });

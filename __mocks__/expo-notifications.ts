@@ -25,7 +25,10 @@ export const addNotificationResponseReceivedListener = jest.fn((listener: Respon
 });
 
 /** Test helper: the user tapped a notification whose payload is `data`. */
-export function emitNotificationResponse(data: Record<string, unknown>) {
-  const response = { notification: { request: { content: { data } } } };
+export function emitNotificationResponse(
+  data: Record<string, unknown>,
+  content: { title?: string; body?: string } = {},
+) {
+  const response = { notification: { request: { content: { ...content, data } } } };
   responseListeners.forEach((listener) => listener(response));
 }

@@ -12,14 +12,15 @@ appId: work.apronhanger.candidate.dev
     timeout: 20000
 - runFlow: _demo/pause-500.yaml
 - runFlow: _demo/cap-profile-builder-2.yaml
-# The Profile page is long (website sections). Scroll to the last row (Sign out): the row above is then fully on screen.
-# (Scrolling to the row itself can stop with it a few pixels under the tab bar, which Maestro never counts as visible.)
-- scrollUntilVisible:
-    element:
-      id: profile.signout
-    timeout: 30000
+# D36 item 3: the Profile tab is a hub; "View / edit profile" opens My profile, whose "Edit profile" opens the builder.
 - tapOn:
-    id: profile.edit
+    id: profile.view
+- extendedWaitUntil:
+    visible:
+      id: profile.hero.edit
+    timeout: 20000
+- tapOn:
+    id: profile.hero.edit
 - runFlow: _demo/pause-900.yaml
 - extendedWaitUntil:
     visible:
@@ -71,14 +72,15 @@ appId: work.apronhanger.candidate.dev
       id: profile.screen
     timeout: 15000
 - runFlow: _demo/pause-500.yaml
-# The Profile page is long (website sections). Scroll to the last row (Sign out): the row above is then fully on screen.
-# (Scrolling to the row itself can stop with it a few pixels under the tab bar, which Maestro never counts as visible.)
-- scrollUntilVisible:
-    element:
-      id: profile.signout
-    timeout: 30000
+# D36 item 3: the Profile tab is a hub; "View / edit profile" opens My profile, whose "Edit profile" opens the builder.
 - tapOn:
-    id: profile.edit
+    id: profile.view
+- extendedWaitUntil:
+    visible:
+      id: profile.hero.edit
+    timeout: 20000
+- tapOn:
+    id: profile.hero.edit
 - runFlow: _demo/pause-900.yaml
 - runFlow: _demo/cap-profile-builder-6.yaml
 - extendedWaitUntil:

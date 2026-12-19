@@ -167,11 +167,14 @@ describe('details step', () => {
     expect(screen.getByTestId('signup.error')).toHaveTextContent('Password must be at least 8 characters');
   });
 
-  it('website footer: "Already have an account? Sign in here" opens sign-in, and the trust line', async () => {
+  // D36 item 27: an app button (outline, 44 pt or more), no trust line.
+  it('"Already have an account?" sits over an outline "Sign in" button that opens sign-in; no trust line', async () => {
     await openSignup();
     expect(screen.getByText('Already have an account?')).toBeOnTheScreen();
-    expect(screen.getByText('Verified credentials')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('signup.signin'));
+    expect(screen.queryByText('Verified credentials')).toBeNull();
+    const signin = screen.getByTestId('signup.signin');
+    expect(StyleSheet.flatten(signin.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    await fireEvent.press(signin);
     expect(await screen.findByTestId('login.screen')).toBeOnTheScreen();
   });
 

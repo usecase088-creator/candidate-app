@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
+import { CloseSignInProvider } from '@/features/auth/closeSignIn';
 import { useSession } from '@/features/auth/sessionStore';
 import { takeSignInTarget } from '@/features/auth/signInGate';
 
@@ -31,5 +32,10 @@ export default function AuthLayout() {
   const status = useSession((s) => s.status);
   if (status === 'restoring') return null; // splash is still up
   if (status === 'signedIn') return <AfterSignIn />;
-  return <Stack screenOptions={{ headerShown: false }} />;
+  // D36 item 6: the ✕ on each sign-in screen closes the whole pop-up (closeSignIn.tsx).
+  return (
+    <CloseSignInProvider>
+      <Stack screenOptions={{ headerShown: false }} />
+    </CloseSignInProvider>
+  );
 }

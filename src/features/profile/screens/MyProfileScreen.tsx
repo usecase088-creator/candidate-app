@@ -11,19 +11,15 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 
-import { AppFooter } from '@/components/ui/AppFooter';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
-import { ListGroup } from '@/components/ui/ListGroup';
-import { ListRow } from '@/components/ui/ListRow';
 import { Pill } from '@/components/ui/Pill';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AppText } from '@/components/ui/Text';
 import { headlineOf } from '@/features/cv/cvModel';
 import { queryView } from '@/features/jobs/hooks/queryView';
-import { useSession } from '@/features/auth/sessionStore';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
 import { type ProfileJson } from '../builder/model';
@@ -37,18 +33,12 @@ import { useCandidateMe } from '../hooks/useCandidateMe';
 
 const ICONS = {
   edit: { ios: 'pencil', android: 'edit', web: 'edit' },
-  cv: { ios: 'doc.text', android: 'description', web: 'description' },
   download: { ios: 'arrow.down.to.line', android: 'download', web: 'download' },
   location: { ios: 'mappin', android: 'location_on', web: 'location_on' },
   mail: { ios: 'envelope', android: 'mail', web: 'mail' },
   phone: { ios: 'phone', android: 'call', web: 'call' },
-  settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
-  signOut: { ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' },
   verified: { ios: 'checkmark.shield', android: 'verified_user', web: 'verified_user' },
 } as const;
-const ICON_SIZE = 24;
-/** Separator inset on rows with a 24-pt leading icon: padding 16 + icon 24 + gap 12. */
-const ROW_INSET = spacing['4'] + ICON_SIZE + spacing['3'];
 /** The scroll edge under the tab header fades in over the first 24 pt of scrolling. */
 const EDGE_FADE = 24;
 const EDGE_HEIGHT = 6;
@@ -60,19 +50,18 @@ export function edgeProgress(scrollY: number): number {
 }
 
 /**
+ * "My profile" (D36 item 3): the full profile, pushed from the Profile hub (ProfileHubScreen). Before D36 this was the
  * Profile tab, redesigned (client 2026-12-19, "old style"): a gradient cover hero (avatar inside the animated
  * completeness ring, name, headline, verified badge, contact chips) with "Edit profile" / "View CV" under it; one header
  * only (client review D35: a soft edge under the tab header once content scrolls); the stats strip (numbers count up); the strength
  * card (segmented bar, checklist); the website profile sections (experience and education as a timeline) entering in
- * a short stagger; then Profile and Account lists and the footer. With no profile yet the website empty state replaces
- * the strength card and the sections. The lists stay on screen while the profile loads or fails, so Sign out is always
- * one tap away.
+ * a short stagger. With no profile yet the website empty state replaces the strength card and the sections. The menu
+ * (Settings, Sign out) and the footer links moved to the hub (D36 items 1 and 3).
  */
-export function ProfileScreen() {
+export function MyProfileScreen() {
   // Above 1.3x font the two header buttons are too narrow side by side (round 4).
   const stackActions = useWindowDimensions().fontScale > 1.3;
   const router = useRouter();
-  const signOut = useSession((s) => s.signOut);
   const query = useCandidateMe();
   const view = queryView(query);
   const me = query.data;
@@ -101,7 +90,7 @@ export function ProfileScreen() {
   const edgeStyle = useAnimatedStyle(() => ({ opacity: edgeProgress(scrollY.get()) }));
 
   return (
-    <Screen testID="profile.screen" edges={[]} padded={false}>
+    <Screen testID="myprofile.screen" edges={[]} padded={false}>
       <Animated.ScrollView
         testID="profile.scroll"
         onScroll={onScroll}
@@ -235,39 +224,6 @@ export function ProfileScreen() {
           </>
         )}
 
-        <ListGroup testID="profile.group.profile" header="Profile & CV" separatorInset={ROW_INSET}>
-          {!heroCta ? (
-            <ListRow
-              testID="profile.edit"
-              title="Edit profile"
-              leading={<Icon name={ICONS.edit} size={ICON_SIZE} tintColor={colors.brand} />}
-              onPress={openBuilder}
-            />
-          ) : null}
-          <ListRow
-            testID="profile.cv"
-            title="My CV"
-            leading={<Icon name={ICONS.cv} size={ICON_SIZE} tintColor={colors.brand} />}
-            onPress={openCv}
-          />
-        </ListGroup>
-        <ListGroup testID="profile.group.account" header="Account" separatorInset={ROW_INSET}>
-          <ListRow
-            testID="profile.settings"
-            title="Settings"
-            leading={<Icon name={ICONS.settings} size={ICON_SIZE} tintColor={colors.brand} />}
-            onPress={() => router.push('/settings')}
-          />
-          <ListRow
-            testID="profile.signout"
-            title="Sign out"
-            leading={<Icon name={ICONS.signOut} size={ICON_SIZE} tintColor={colors.mutedForeground} />}
-            trailing="none"
-            onPress={() => void signOut('user')}
-          />
-        </ListGroup>
-        {/* D33: the footer closes the page (no strip of background under it). */}
-        <AppFooter testID="profile.footer" />
       </Animated.ScrollView>
 
       {/* Decorative: a soft shadow under the tab header once content scrolls beneath it (client review D35). */}

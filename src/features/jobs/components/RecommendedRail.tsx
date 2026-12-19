@@ -129,7 +129,13 @@ export function RecommendedRail({ jobs, showPrompt, onOpen }: Props) {
                 size={12}
                 style={styles.pin}
               />
-              <AppText variant="secondary" color="mutedForeground" numberOfLines={2} tabular style={styles.shrink}>
+              <AppText
+                variant="secondary"
+                color="mutedForeground"
+                numberOfLines={2}
+                tabular
+                style={styles.shrink}
+              >
                 {j.city} · {formatLPA(j.salaryMin, j.salaryMax)}
               </AppText>
             </View>
@@ -165,7 +171,12 @@ const styles = StyleSheet.create({
   },
   shrink: { flexShrink: 1 },
   // Vertical room so the card shadows are not clipped by the scroll view: shadows.card reaches 28 pt below a card.
-  row: { gap: spacing['3'], paddingHorizontal: spacing['4'], paddingTop: spacing['3'], paddingBottom: CARD_SHADOW_REACH },
+  row: {
+    gap: spacing['3'],
+    paddingHorizontal: spacing['4'],
+    paddingTop: spacing['3'],
+    paddingBottom: CARD_SHADOW_REACH,
+  },
   // Own width up to the full line (wraps there); flexShrink squeezed a long name to "H.." at large text.
   name: { maxWidth: '100%' },
   card: {
@@ -184,7 +195,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: spacing['3'],
   },
-  hospital: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing['1'] + spacing['0.5'], rowGap: 2 },
+  hospital: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: spacing['1'] + spacing['0.5'],
+    rowGap: 2,
+  },
   meta: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['1'] },
   // Centres the 12-pt pin on the first 16-pt line when the meta wraps.
   pin: { marginTop: 2 },

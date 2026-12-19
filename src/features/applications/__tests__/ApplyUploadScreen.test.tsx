@@ -286,7 +286,7 @@ describe('checks before anything is sent (website messages, first problem only)'
 });
 
 describe('submitting', () => {
-  it('uploads the CV, applies with it, says "Application submitted with your CV!" and goes to My Applications', async () => {
+  it('uploads the CV, applies with it, says "Application submitted with your CV!" and goes to Search (D36 item 7)', async () => {
     const backend = setup();
     await open();
     pickPdf();
@@ -294,7 +294,7 @@ describe('submitting', () => {
     await screen.findByText('my-cv.pdf');
     await fireEvent.press(screen.getByTestId('apply.upload.submit'));
     expect(await screen.findByText('Application submitted with your CV!')).toBeOnTheScreen();
-    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    expect(await screen.findByTestId('search.screen')).toBeOnTheScreen();
     expect(writes(backend.calls)).toEqual(['POST /api/upload/cv', 'POST /api/applications']);
     expect(backend.bodies[0]).toMatchObject({
       jobId: 'job-2',
@@ -314,7 +314,7 @@ describe('submitting', () => {
     await choose();
     await screen.findByText('my-cv.pdf');
     await fireEvent.press(screen.getByTestId('apply.upload.submit'));
-    await screen.findByTestId('applications.screen');
+    await screen.findByTestId('search.screen');
     expect(backend.bodies[0]).toMatchObject({
       uploadedCv: { contact: { email: 'Mixed.Case@Example.TEST' } },
     });
@@ -367,7 +367,7 @@ describe('submitting', () => {
     );
     expect(screen.getByText('my-cv.pdf')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('apply.upload.file.retry'));
-    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    expect(await screen.findByTestId('search.screen')).toBeOnTheScreen();
     expect(calls).toBe(2);
   });
 
@@ -391,7 +391,7 @@ describe('submitting', () => {
       'This job is no longer accepting applications',
     );
     await fireEvent.press(screen.getByTestId('apply.upload.file.retry'));
-    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    expect(await screen.findByTestId('search.screen')).toBeOnTheScreen();
     expect(backend.calls.filter((c) => c === 'POST /api/upload/cv')).toHaveLength(1);
   });
 
@@ -413,7 +413,7 @@ describe('submitting', () => {
     expect(screen.getByTestId('apply.upload.submit')).toBeDisabled();
   });
 
-  it('the submit button becomes the upload progress bar, then a check, then My Applications', async () => {
+  it('the submit button becomes the upload progress bar, then a check, then Search (D36 item 7)', async () => {
     setup();
     server.use(
       http.post(`${API}/api/upload/cv`, async () => {
@@ -428,7 +428,7 @@ describe('submitting', () => {
     await fireEvent.press(screen.getByTestId('apply.upload.submit'));
     expect(await screen.findByTestId('apply.upload.submit.progress')).toBeOnTheScreen();
     expect(await screen.findByTestId('apply.upload.submit.success')).toBeOnTheScreen();
-    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    expect(await screen.findByTestId('search.screen')).toBeOnTheScreen();
   });
 });
 
@@ -460,7 +460,7 @@ describe('job questions on this screen', () => {
     await choose();
     await screen.findByText('my-cv.pdf');
     await fireEvent.press(screen.getByTestId('apply.upload.submit'));
-    await screen.findByTestId('applications.screen');
+    await screen.findByTestId('search.screen');
     expect(backend.bodies[0]).toMatchObject({
       customFieldResponses: { q_modality: 'CT', q_scans: 8, q_shift: 'Morning', q_license: true },
     });

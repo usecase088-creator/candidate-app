@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Controller, type FieldErrors, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
+import { AuthClose } from '@/features/auth/components/AuthClose';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/Button';
-import { Icon } from '@/components/ui/Icon';
 import { LottieAnimation } from '@/components/ui/LottieAnimation';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Screen } from '@/components/ui/Screen';
@@ -18,21 +18,17 @@ import { useToast } from '@/components/ui/Toast';
 import { authApi } from '@/features/auth/authApi';
 import { AuthModeTabs } from '@/features/auth/components/AuthModeTabs';
 import { FormMessage } from '@/features/auth/components/FormMessage';
-import { TrustLine } from '@/features/auth/components/TrustLine';
 import { loginErrorMessage, ROLE_MISMATCH_MESSAGE, signOutNotice } from '@/features/auth/messages';
 import { useSession } from '@/features/auth/sessionStore';
-import { hasSignInTarget, takeSignInTarget } from '@/features/auth/signInGate';
+import { hasSignInTarget } from '@/features/auth/signInGate';
 import { firstError, loginSchema, type LoginValues } from '@/features/auth/validation';
-import { colors, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 
 /** Website: success animation, then go in after 1.2 s (D19). */
 const SUCCESS_DELAY_MS = 1200;
 const FIELD_ORDER = ['email', 'password'] as const;
-const CHECK = { ios: 'checkmark.circle', android: 'check_circle', web: 'check_circle' } as const;
 const MAIL = { ios: 'envelope', android: 'mail', web: 'mail' } as const;
 const LOCK = { ios: 'lock', android: 'lock', web: 'lock' } as const;
-/** Website auth.tsx card footer. */
-const PROMISES = ['100% Free', 'Verified Hospitals', 'Fast Response'] as const;
 
 export default function Login() {
   const toast = useToast();
@@ -95,6 +91,7 @@ export default function Login() {
     <Screen testID="login.screen" scroll>
       <View style={styles.page}>
         {/* Website auth.tsx mobile brand header; the app shows the real crest (client point 10). */}
+        <AuthClose testID="login.close" />
         <BrandMark testID="login.brand" />
         <AuthModeTabs active="signin" />
         <View style={styles.group}>
@@ -189,45 +186,23 @@ export default function Login() {
             onPress={() => void submit()}
           />
           {success && <LottieAnimation testID="login.success" name="authSuccess" size={64} />}
-          <View style={styles.centre}>
-            <TextButton
-              testID="login.browse"
-              align="center"
-              label="Browse jobs without signing in"
-              onPress={() => {
-                // Ends the "you were signed out" state, so the tabs stop sending this visitor back here.
-                useSession.setState({ signOutReason: undefined, signOutMessage: undefined });
-                takeSignInTarget();
-                // Tabs already under the login screen: go back to them instead of stacking a second set.
-                if (router.canDismiss()) router.dismissTo('/');
-                else router.replace('/');
-              }}
-            />
-          </View>
         </View>
 
-        {/* Client review D35 (g02/g03): the tabs already offer "Create Account", so the website card shrinks to one
-            line; the three promises share one row in equal columns (none wraps alone). */}
+        {/* D36 item 27 (client approved 2026-12-20): no trust strip; "Create an account" is an app button, not a link. */}
         <View style={styles.footer}>
           <View testID="login.signupLine" style={styles.signupLine}>
-            <AppText color="mutedForeground">New to ApronHanger?</AppText>
-            <TextButton
+            <AppText color="mutedForeground" align="center">
+              New to ApronHanger?
+            </AppText>
+            <Button
               testID="login.signup"
               label="Create an account"
+              variant="outline"
+              fullWidth
+              disabled={working}
               onPress={() => router.replace('/signup')}
             />
           </View>
-          <View testID="login.promises" style={styles.promises}>
-            {PROMISES.map((p, i) => (
-              <View key={p} style={styles.promise}>
-                <Icon testID={`login.promise.${i}.icon`} name={CHECK} size={14} tintColor={colors.primary} />
-                <AppText variant="caption" color="mutedForeground" align="center">
-                  {p}
-                </AppText>
-              </View>
-            ))}
-          </View>
-          <TrustLine testID="login.trust" />
         </View>
       </View>
     </Screen>
@@ -240,16 +215,7 @@ const styles = StyleSheet.create({
   group: { gap: spacing['2'] },
   fields: { gap: spacing['4'] },
   labelLink: { marginVertical: -spacing['2'] },
-  centre: { alignItems: 'center' },
   // Pushed to the bottom of a tall screen; on a short one it follows the form.
   footer: { marginTop: 'auto', gap: spacing['4'] },
-  signupLine: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'center',
-    columnGap: spacing['1'],
-  },
-  promises: { flexDirection: 'row', gap: spacing['2'] },
-  promise: { flex: 1, alignItems: 'center', gap: spacing['0.5'] },
+  signupLine: { gap: spacing['2'] },
 });

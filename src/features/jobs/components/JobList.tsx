@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import type { ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { type NativeScrollEvent, type NativeSyntheticEvent, StyleSheet, View } from 'react-native';
 
 import type { Job } from '@/api/schemas/jobs';
 import { RefreshStrip, useBrandRefresh } from '@/components/ui/RefreshStrip';
@@ -25,6 +25,8 @@ type Props = {
   loading?: boolean;
   refreshing: boolean;
   onRefresh: () => void;
+  /** Home's pinned search bar (D36 item 9) follows the scroll position. */
+  onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
 };
 
 /** FlashList of job cards (Home, Search, Saved; D33 website cards with a 12-pt gap). The server sends at most 50 jobs, so there is no paging. */
@@ -40,6 +42,7 @@ export function JobList({
   loading = false,
   refreshing,
   onRefresh,
+  onScroll,
 }: Props) {
   const { refreshControl, pulled } = useBrandRefresh(refreshing, onRefresh);
   const { revealing, revealKey } = useSkeletonHandoff(loading);
@@ -72,6 +75,8 @@ export function JobList({
           ) : null
         }
         refreshControl={refreshControl}
+        onScroll={onScroll}
+        scrollEventThrottle={onScroll ? 32 : undefined}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={trailer ? undefined : styles.content}
       />

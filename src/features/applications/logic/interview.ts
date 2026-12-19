@@ -38,12 +38,6 @@ export function formatIndianDate(iso: string | null | undefined): string {
   return p ? `${p.day} ${p.month} ${p.year}` : '';
 }
 
-/** "02:05 pm", the time the list was fetched (phone's own clock, like the website). */
-export function formatFetchedTime(date: Date): string {
-  const h = date.getHours();
-  return `${pad(twelveHour(h))}:${pad(date.getMinutes())} ${ampm(h)}`;
-}
-
 export type InterviewPlace =
   | { kind: 'link'; label: 'Link: '; url: string }
   | { kind: 'text'; label: 'Link: ' | 'Venue: '; text: string };

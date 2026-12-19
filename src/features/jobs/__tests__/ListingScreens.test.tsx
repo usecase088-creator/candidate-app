@@ -93,7 +93,8 @@ afterEach(() => {
 describe('Government jobs', () => {
   const gov = () => startSignedIn('/gov-jobs', 'gov.screen');
 
-  it('subtitle, stats strip and a row per listing', async () => {
+  // D36 items 5 and 28 (client 2026-12-20): no stats strip and no "Showing n of m" counter.
+  it('subtitle and a row per listing; no stats strip and no counter', async () => {
     installJobsBackend({ gov: [aiims, upsc, old, open] });
     await gov();
     expect(
@@ -102,30 +103,14 @@ describe('Government jobs', () => {
     // D32: the native stack header carries "Government jobs"; the dark in-content hero and its title are gone.
     expect(screen.queryByRole('header', { name: '🏛️ Government Jobs & Exams' })).toBeNull();
     await screen.findByTestId('gov.card.g1');
-    const stats = within(screen.getByTestId('gov.stats'));
-    expect(stats.getByText('Total Listings')).toBeOnTheScreen();
-    expect(stats.getByTestId('gov.stat.total')).toHaveTextContent('4');
-    expect(stats.getByTestId('gov.stat.deadline')).toHaveTextContent('3');
-    expect(stats.getByText('With Deadline')).toBeOnTheScreen();
-    expect(stats.getByTestId('gov.stat.open')).toHaveTextContent('1');
-    expect(stats.getByText('Open-ended')).toBeOnTheScreen();
-    expect(screen.getByTestId('gov.footer')).toHaveTextContent(
-      'Showing 4 of 4 government listings Managed by ApronHanger',
-    );
+    expect(screen.getByTestId('gov.card.g4')).toBeOnTheScreen();
+    expect(screen.queryByTestId('gov.stats')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Total Listings')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('gov.footer')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/Showing \d+ of/)).not.toBeOnTheScreen();
   });
 
-  // Rounds 2-4: every no-break trick moved the wrap somewhere new ("ApronHanger" alone, a hanging "·", then
-  // "government / listings"). Two plain lines never wrap badly at 360 pt.
-  it('the footer is two lines: the count, then "Managed by ApronHanger"', async () => {
-    installJobsBackend({ gov: [aiims, upsc] });
-    await gov();
-    await screen.findByTestId('gov.card.g1');
-    expect(String(screen.getByTestId('gov.footer').props.children)).toBe(
-      'Showing 2 of 2 government listings\nManaged by ApronHanger',
-    );
-  });
-
-  it('D33: the website hero band (green gradient) holds the subtitle and the stats; rows are separate cards', async () => {
+  it('D33: the website hero band (green gradient) holds the subtitle; rows are separate cards', async () => {
     installJobsBackend({ gov: [aiims, upsc] });
     await gov();
     await screen.findByTestId('gov.card.g1');
@@ -137,10 +122,6 @@ describe('Government jobs', () => {
     expect(
       within(hero).getByText('Latest notifications — AIIMS, UPSC, State PSC, and more.'),
     ).toBeOnTheScreen();
-    expect(within(hero).getByTestId('gov.stats')).toBeOnTheScreen();
-    expect(StyleSheet.flatten(within(hero).getByTestId('gov.stat.total').props.style)).toMatchObject({
-      color: colors.primaryForeground,
-    });
     expect(StyleSheet.flatten(screen.getByTestId('gov.card.g1').props.style)).toMatchObject({
       backgroundColor: colors.surface,
       borderRadius: radius.card,
@@ -201,7 +182,9 @@ describe('Government jobs', () => {
     expect(screen.queryByTestId('gov.apply.g3.fill')).toBeNull();
     expect(StyleSheet.flatten(expired.props.style).backgroundColor).toBe(colors.fill);
     expect(screen.getByTestId('gov.tile.g2')).toBeOnTheScreen();
-    expect(StyleSheet.flatten(within(screen.getByTestId('gov.card.g2')).getByText(upsc.name).props.style).fontSize).toBe(13);
+    expect(
+      StyleSheet.flatten(within(screen.getByTestId('gov.card.g2')).getByText(upsc.name).props.style).fontSize,
+    ).toBe(13);
   });
 
   // Round 5 review (s90): website gov-jobs.tsx:400-402 keeps the authority dark on an expired listing; only the
@@ -213,7 +196,7 @@ describe('Government jobs', () => {
     expect(StyleSheet.flatten(within(card).getByText('State PSC').props.style).color).toBe(colors.foreground);
   });
 
-  it('the search is a line in a white website card, and the website footer closes the page', async () => {
+  it('the search is a line in a white website card; no website footer (D36 item 1)', async () => {
     installJobsBackend({ gov: [aiims] });
     await gov();
     await screen.findByTestId('gov.card.g1');
@@ -222,8 +205,10 @@ describe('Government jobs', () => {
       borderRadius: radius.card,
       boxShadow: shadows.card,
     });
-    expect(StyleSheet.flatten(screen.getByTestId('gov.search.field').props.style).backgroundColor).toBe('transparent');
-    expect(screen.getByTestId('gov.appFooter')).toBeOnTheScreen();
+    expect(StyleSheet.flatten(screen.getByTestId('gov.search.field').props.style).backgroundColor).toBe(
+      'transparent',
+    );
+    expect(screen.queryByTestId('gov.appFooter')).not.toBeOnTheScreen();
   });
 
   // s90: "More" on its own line under the text left a tall empty band in the note; it now ends the text's row.
@@ -234,7 +219,9 @@ describe('Government jobs', () => {
     expect(StyleSheet.flatten(screen.getByTestId('gov.disclaimer.body').props.style)).toMatchObject({
       flexDirection: 'row',
     });
-    expect(within(screen.getByTestId('gov.disclaimer.body')).getByTestId('gov.disclaimer.toggle')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('gov.disclaimer.body')).getByTestId('gov.disclaimer.toggle'),
+    ).toBeOnTheScreen();
   });
 
   it('an expired listing cannot be opened', async () => {
@@ -260,9 +247,6 @@ describe('Government jobs', () => {
     await screen.findByTestId('gov.card.g1');
     await fireEvent.changeText(screen.getByTestId('gov.search'), 'aIiMs');
     expect(screen.queryByTestId('gov.card.g2')).not.toBeOnTheScreen();
-    expect(screen.getByTestId('gov.footer')).toHaveTextContent(
-      'Showing 1 of 2 government listings Managed by ApronHanger',
-    );
     await fireEvent.changeText(screen.getByTestId('gov.search'), 'medical');
     expect(screen.getByTestId('gov.card.g2')).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByTestId('gov.search'), 'zzz');
@@ -280,7 +264,9 @@ describe('Government jobs', () => {
     // Collapsed, the key sentence is drawn in full; a screen reader always gets the whole notice.
     expect(text).toHaveTextContent(/not a government app/i);
     expect(text).toHaveTextContent(/not affiliated with any government body/i);
-    expect(text.props.accessibilityLabel).toMatch(/always apply through the official website of the authority/);
+    expect(text.props.accessibilityLabel).toMatch(
+      /always apply through the official website of the authority/,
+    );
     await fireEvent.press(screen.getByTestId('gov.disclaimer.toggle'));
     expect(screen.getByTestId('gov.disclaimer.text')).toHaveTextContent(/official/i);
   });
@@ -387,7 +373,8 @@ describe('Government jobs', () => {
 describe('International jobs', () => {
   const intl = () => startSignedIn('/intl-jobs', 'intl.screen');
 
-  it('subtitle, stats strip, country chips and a row per listing', async () => {
+  // D36 items 5 and 28: no stats strip and no "Showing n of m" counter.
+  it('subtitle, country chips and a row per listing; no stats strip and no counter', async () => {
     installJobsBackend({ intl: [uk, uae, expiredIntl] });
     await intl();
     expect(
@@ -396,15 +383,8 @@ describe('International jobs', () => {
     // D32: the native stack header carries "International jobs"; the dark in-content hero and its title are gone.
     expect(screen.queryByRole('header', { name: '🌍 International Healthcare Jobs' })).toBeNull();
     await screen.findByTestId('intl.card.i1');
-    const stats = within(screen.getByTestId('intl.stats'));
-    expect(stats.getByTestId('intl.stat.total')).toHaveTextContent('3');
-    expect(stats.getByText('Countries')).toBeOnTheScreen();
-    expect(stats.getByTestId('intl.stat.countries')).toHaveTextContent('3');
-    expect(stats.getByText('With Sponsorship')).toBeOnTheScreen();
-    expect(stats.getByTestId('intl.stat.sponsorship')).toHaveTextContent('2'); // i1 and i3
-    expect(screen.getByTestId('intl.footer')).toHaveTextContent(
-      'Showing 3 of 3 international listings Managed by ApronHanger',
-    );
+    expect(screen.queryByTestId('intl.stats')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('intl.footer')).not.toBeOnTheScreen();
     for (const c of ['All', 'Ireland', 'UAE', 'United Kingdom']) {
       expect(screen.getByTestId(`intl.country.${c}`)).toBeOnTheScreen();
     }
@@ -412,7 +392,7 @@ describe('International jobs', () => {
     expect(within(screen.getByTestId('intl.country.UAE')).getByText('🇦🇪 UAE')).toBeOnTheScreen();
   });
 
-  it('D33: the website hero band (indigo gradient) holds the subtitle and the stats; rows are separate cards', async () => {
+  it('D33: the website hero band (indigo gradient) holds the subtitle; rows are separate cards', async () => {
     installJobsBackend({ intl: [uk, uae] });
     await intl();
     await screen.findByTestId('intl.card.i1');
@@ -421,7 +401,6 @@ describe('International jobs', () => {
       'colors',
       gradients.intl.colors.map((c) => processColor(c)),
     );
-    expect(within(hero).getByTestId('intl.stats')).toBeOnTheScreen();
     expect(StyleSheet.flatten(screen.getByTestId('intl.card.i1').props.style)).toMatchObject({
       borderRadius: radius.card,
       boxShadow: shadows.card,
@@ -507,9 +486,6 @@ describe('International jobs', () => {
     await fireEvent.press(screen.getByTestId('intl.country.UAE'));
     expect(screen.queryByTestId('intl.card.i1')).not.toBeOnTheScreen();
     expect(screen.getByTestId('intl.card.i2')).toBeOnTheScreen();
-    expect(screen.getByTestId('intl.footer')).toHaveTextContent(
-      'Showing 1 of 3 international listings Managed by ApronHanger',
-    );
     await fireEvent.press(screen.getByTestId('intl.country.All'));
     expect(screen.getByTestId('intl.card.i1')).toBeOnTheScreen();
   });
@@ -530,7 +506,7 @@ describe('International jobs', () => {
   });
 
   // Client review 2026-12-12: the website "Apply ↗" pill (indigo gradient, grey when expired), not a bare icon.
-  it('each row has the website "Apply" pill (indigo; grey when expired), the search card and the footer', async () => {
+  it('each row has the website "Apply" pill (indigo; grey when expired) and the search card; no footer', async () => {
     installJobsBackend({ intl: [uae, expiredIntl] });
     await intl();
     const live = await screen.findByTestId('intl.apply.i2');
@@ -540,9 +516,11 @@ describe('International jobs', () => {
       gradients.intlApply.colors.map((c) => processColor(c)),
     );
     expect(screen.queryByTestId('intl.apply.i3.fill')).toBeNull();
-    expect(StyleSheet.flatten(screen.getByTestId('intl.search.field').props.style).backgroundColor).toBe('transparent');
+    expect(StyleSheet.flatten(screen.getByTestId('intl.search.field').props.style).backgroundColor).toBe(
+      'transparent',
+    );
     expect(screen.getByTestId('intl.search.card')).toBeOnTheScreen();
-    expect(screen.getByTestId('intl.appFooter')).toBeOnTheScreen();
+    expect(screen.queryByTestId('intl.appFooter')).not.toBeOnTheScreen();
   });
 
   it('"Apply" opens the link in the in-app browser; expired ones are disabled', async () => {

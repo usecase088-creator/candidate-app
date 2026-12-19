@@ -20,9 +20,11 @@ import Filters from '@/app/filters';
 import CvPreview from '@/app/cv-preview';
 import Notifications from '@/app/notifications';
 import PdfViewer from '@/app/pdf-viewer';
+import MyProfile from '@/app/my-profile';
 import ProfileBuilder from '@/app/profile-builder';
 import SavedJobs from '@/app/saved-jobs';
 import Settings from '@/app/settings';
+import Welcome from '@/app/welcome';
 import * as RootLayout from '@/app/_layout';
 
 export const appRoutes = {
@@ -46,9 +48,11 @@ export const appRoutes = {
   filters: Filters,
   notifications: Notifications,
   'pdf-viewer': PdfViewer,
+  'my-profile': MyProfile,
   'profile-builder': ProfileBuilder,
   'saved-jobs': SavedJobs,
   settings: Settings,
+  welcome: Welcome,
   'gov-jobs': GovJobs,
   'intl-jobs': IntlJobs,
 };

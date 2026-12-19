@@ -13,7 +13,7 @@ import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { AppText } from '@/components/ui/Text';
 import { haptic } from '@/lib/haptics';
-import { type ColorToken, colors, radius, shadows, spacing } from '@/theme/tokens';
+import { type ColorToken, colors, radius, spacing } from '@/theme/tokens';
 
 import { NOTIFICATION_ICONS, type NotificationKind, notificationKind } from '../notificationKind';
 import { isHorizontalDrag, shouldCommit, tiltFor } from '../logic/swipeTilt';
@@ -38,9 +38,10 @@ const KIND_TONES: Record<NotificationKind, { bg: ColorToken; fg: ColorToken }> =
 const DOT = 6;
 
 /**
- * Notification card (icon tile by kind, in its status colour; D33 website NotificationsMenu text): title with a small brand dot at its
- * end while unread, the message in two muted lines, then the relative time. Press feedback through PressableScale;
- * the whole row is one spoken element.
+ * Notification row (icon tile by kind, in its status colour; website NotificationsMenu text): title with a small brand
+ * dot at its end while unread, the message in two muted lines, then the relative time. D36 item 23 (client approved):
+ * a flat full-width row with a hairline under it (was one card each), unread ones on a light tint. Press feedback
+ * through PressableScale; the whole row is one spoken element.
  */
 export function NotificationRow({
   item,
@@ -76,9 +77,9 @@ export function NotificationRow({
         <PressableScale
           testID={testID}
           accessibilityLabel={`${item.read ? '' : 'Unread. '}${item.title}. ${item.message}`}
-          pressScale={0.98}
+          pressScale={0.99}
           onPress={onPress}
-          style={styles.row}
+          style={[styles.row, item.read ? styles.rowRead : styles.rowUnread]}
         >
           <View testID={`${testID}.tile`} style={[styles.tile, { backgroundColor: colors[tone.bg] }]}>
             <Icon
@@ -180,17 +181,15 @@ function useSwipeTilt(onCommit: (() => void) | undefined) {
 }
 
 const styles = StyleSheet.create({
-  // The swipe slot carries the card's outer spacing so the underlay sits exactly behind the card.
-  slot: { marginHorizontal: spacing['4'], marginBottom: spacing['3'] },
+  slot: {},
   underlay: {
     ...StyleSheet.absoluteFill,
-    borderRadius: radius.card,
     backgroundColor: colors.brandSoft,
     alignItems: 'center',
     paddingHorizontal: spacing['4'],
   },
   underlaySide: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },
-  // D33: one website card per notification (white, radius 16, faint edge, card shadow), 12 apart.
+  // D36 item 23: flat full-width rows with a hairline between them.
   row: {
     minHeight: 72,
     flexDirection: 'row',
@@ -198,12 +197,11 @@ const styles = StyleSheet.create({
     gap: spacing['3'],
     paddingHorizontal: spacing['4'],
     paddingVertical: spacing['3'],
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.cardEdge,
-    boxShadow: shadows.card,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.separator,
   },
+  rowRead: { backgroundColor: colors.surface },
+  rowUnread: { backgroundColor: colors.surface2 },
   // A rounded square like every other icon and logo tile in the app (it was the only circle).
   tile: {
     width: TILE,

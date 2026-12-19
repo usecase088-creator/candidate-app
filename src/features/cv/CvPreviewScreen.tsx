@@ -1,4 +1,5 @@
-// Website routes/cv-preview.tsx: the generated CV, "Download PDF", "Edit CV", and the two special cases (no CV yet, an
+// Website routes/cv-preview.tsx: the generated CV, "Download PDF" (here "Share / save CV", D36 #25), "Edit CV",
+// and the two special cases (no CV yet, an
 // uploaded CV document only). Client review 2026-12-18 ("a professional, recruiter-ready resume instead of a webpage"):
 // the actions in one row on top, then ONE plain paper sheet that reads like a printed resume, drawn from the same data
 // as the PDF: a masthead (name, title, contact, registration, figures) over a brand rule, then small uppercase brand
@@ -28,7 +29,7 @@ type IconName = { ios: SFSymbol; android: AndroidSymbol; web: AndroidSymbol };
 const icon = (ios: SFSymbol, android: AndroidSymbol): IconName => ({ ios, android, web: android });
 
 const ICONS = {
-  pdf: icon('arrow.down.doc', 'download'),
+  pdf: icon('square.and.arrow.up', 'share'),
   document: icon('doc.text', 'description'),
   edit: icon('pencil', 'edit'),
   email: icon('envelope', 'mail'),
@@ -137,11 +138,11 @@ export function CvPreviewScreen() {
         <View testID="cv.actions" style={styles.actions}>
           <Button
             testID="cv.pdf"
-            label="Download PDF"
+            label="Share / save CV"
             icon={ICONS.pdf}
             size="md"
             loading={busy}
-            accessibilityLabel={busy ? 'Preparing…' : 'Download PDF'}
+            accessibilityLabel={busy ? 'Preparing…' : 'Share / save CV'}
             onPress={() => void download()}
           />
           <View

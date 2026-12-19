@@ -11,6 +11,13 @@ appId: work.apronhanger.candidate.dev
       id: profile.screen
     timeout: 20000
 - runFlow: _common/iosPasswordSheet.yaml
+# D36 item 3: the photo menu is on My profile (the Profile tab is a hub).
+- tapOn:
+    id: profile.view
+- extendedWaitUntil:
+    visible:
+      id: myprofile.screen
+    timeout: 20000
 - tapOn:
     id: profile.photo.open
 - extendedWaitUntil:

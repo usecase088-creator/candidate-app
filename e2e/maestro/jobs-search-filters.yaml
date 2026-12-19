@@ -1,6 +1,8 @@
-# Search tab: text, city, filters, sort, and filters kept when switching tabs. Local backend, 4 seeded jobs
-# (Kolkata: Staff Nurse Full-time 3-4.5 LPA, Consultant Cardiologist Full-time 30-45 LPA;
-#  Bengaluru: Radiology Technician Part-time, Locum Dental Surgeon Locum 6-8 LPA).
+# Search tab: ready to type, text, city, quick chips, filters, sort, and filters kept when switching tabs. Local
+# backend, 4 seeded jobs (b001 Kolkata: Staff Nurse Full-time 3-4.5 LPA, b002 Consultant Cardiologist Full-time
+# 30-45 LPA; Bengaluru: b003 Radiology Technician Part-time, b004 Locum Dental Surgeon Locum 6-8 LPA).
+# D36 (client 2026-12-20): Search opens ready to type (recent searches, popular roles, "See all jobs"); there is no
+# result counter any more, so the flow checks which cards are listed instead.
 appId: work.apronhanger.candidate.dev
 ---
 - runFlow: _common/login.yaml
@@ -10,12 +12,21 @@ appId: work.apronhanger.candidate.dev
     visible:
       id: search.screen
     timeout: 10000
-- scrollUntilVisible:
-    element:
-      id: search.query
-    direction: UP
+# Ready to type: the role field has the keyboard; popular roles and "See all jobs" under it.
+- extendedWaitUntil:
+    visible:
+      id: search.ready
     timeout: 10000
-- assertVisible: Showing 4 of 4 verified roles
+- assertVisible: Popular roles
+- runFlow: _common/hideKeyboard.yaml
+- tapOn:
+    id: search.browseAll
+- extendedWaitUntil:
+    visible:
+      id: job.title.5eed0000-0000-4000-8000-00000000b002
+    timeout: 15000
+- assertVisible:
+    id: search.quick
 
 # Text: live, case-insensitive.
 - tapOn:
@@ -27,9 +38,10 @@ appId: work.apronhanger.candidate.dev
       id: search.query
     direction: UP
     timeout: 10000
-- assertVisible: Showing 1 of 4 verified roles
 - assertVisible:
     id: job.title.5eed0000-0000-4000-8000-00000000b002
+- assertNotVisible:
+    id: job.title.5eed0000-0000-4000-8000-00000000b001
 - tapOn:
     id: search.query
 - eraseText: 20
@@ -39,7 +51,6 @@ appId: work.apronhanger.candidate.dev
       id: search.query
     direction: UP
     timeout: 10000
-- assertVisible: Showing 4 of 4 verified roles
 
 # City or state.
 - tapOn:
@@ -51,7 +62,8 @@ appId: work.apronhanger.candidate.dev
       id: search.query
     direction: UP
     timeout: 10000
-- assertVisible: Showing 2 of 4 verified roles
+- assertNotVisible:
+    id: job.title.5eed0000-0000-4000-8000-00000000b002
 - tapOn:
     id: search.city
 - eraseText: 20
@@ -69,7 +81,7 @@ appId: work.apronhanger.candidate.dev
     visible:
       id: filters.sheet
     timeout: 20000
-- assertVisible: Premium filters
+- assertVisible: Filters
 - assertVisible: No filters applied
 - tapOn:
     id: filters.city.Bengaluru
@@ -88,9 +100,10 @@ appId: work.apronhanger.candidate.dev
       id: search.query
     direction: UP
     timeout: 10000
-- assertVisible: Showing 1 of 4 verified roles
 - assertVisible:
     id: job.title.5eed0000-0000-4000-8000-00000000b004
+- assertNotVisible:
+    id: job.title.5eed0000-0000-4000-8000-00000000b002
 # Website "Active filters": one removable chip per filter under the Filters button.
 - assertVisible:
     id: search.active.city.Bengaluru
@@ -111,7 +124,8 @@ appId: work.apronhanger.candidate.dev
       id: search.query
     direction: UP
     timeout: 10000
-- assertVisible: Showing 1 of 4 verified roles
+- assertVisible:
+    id: job.title.5eed0000-0000-4000-8000-00000000b004
 - assertVisible: 'Filters, 2 active'
 
 # Reset, then salary (+ moves 2 LPA) and sort.
@@ -151,9 +165,10 @@ appId: work.apronhanger.candidate.dev
       id: search.query
     direction: UP
     timeout: 10000
-- assertVisible: Showing 1 of 4 verified roles
 - assertVisible:
     id: job.title.5eed0000-0000-4000-8000-00000000b002
+- assertNotVisible:
+    id: job.title.5eed0000-0000-4000-8000-00000000b004
 
 # Opening a result shows the job.
 - scrollUntilVisible:

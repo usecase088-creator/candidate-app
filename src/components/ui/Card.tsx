@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { type LayoutChangeEvent, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
@@ -14,13 +14,23 @@ export type CardProps = {
   /** Default 16 inside; `none` for cards that lay out their own edges (images, lists). */
   padding?: 'default' | 'none';
   style?: StyleProp<ViewStyle>;
+  /** Where the card sits, e.g. for the job page's quick tabs (static cards only). */
+  onLayout?: (e: LayoutChangeEvent) => void;
 };
 
 /**
  * D33: the website's card (white, 16 rounded, faint edge, soft shadow). Separate cards with a gap between them,
  * never one long sheet with hairlines (the client: "no spacing between two job openings", "cards have no depth").
  */
-export function Card({ testID, children, onPress, accessibilityLabel, padding = 'default', style }: CardProps) {
+export function Card({
+  testID,
+  children,
+  onPress,
+  accessibilityLabel,
+  padding = 'default',
+  style,
+  onLayout,
+}: CardProps) {
   const cardStyle = [styles.card, padding === 'default' && styles.padded, style];
   if (onPress) {
     return (
@@ -36,7 +46,7 @@ export function Card({ testID, children, onPress, accessibilityLabel, padding = 
     );
   }
   return (
-    <View testID={testID} style={cardStyle}>
+    <View testID={testID} style={cardStyle} onLayout={onLayout}>
       {children}
     </View>
   );

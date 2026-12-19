@@ -90,6 +90,14 @@ describe('JobSchema defaults (screens never see undefined lists)', () => {
     expect(job?.category).toBeNull();
   });
 
+  it('types shift and sub-speciality (D36 item 20), and accepts them missing or null', () => {
+    const [job] = JobListSchema.parse([{ ...publicJob, shift: 'Night shift', subSpecialty: 'Cardiac ICU' }]);
+    expect(job?.shift).toBe('Night shift');
+    expect(job?.subSpecialty).toBe('Cardiac ICU');
+    expect(() => JobListSchema.parse([{ ...publicJob, shift: null, subSpecialty: null }])).not.toThrow();
+    expect(() => JobListSchema.parse([{ ...publicJob, shift: 5 }])).toThrow();
+  });
+
   it('keeps matchPercent when the server sends it', () => {
     expect(JobListSchema.parse([{ ...publicJob, matchPercent: 77 }])[0]?.matchPercent).toBe(77);
   });

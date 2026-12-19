@@ -6,9 +6,10 @@ import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { LogoTile } from '@/components/ui/LogoTile';
 import { AppText } from '@/components/ui/Text';
-import { colors, ICON_BUTTON, logoTints, radius, shadows, spacing } from '@/theme/tokens';
+import { colors, ICON_BUTTON, logoTints, radius, spacing } from '@/theme/tokens';
 
 import { formatExp, formatLPA, jobAgeDays, postedLabel } from '../logic/format';
+import { applicantsText, isEarlyApplicantJob } from '../logic/applicants';
 import { MatchRing } from './MatchRing';
 import { SaveButton } from './SaveButton';
 import { VerifiedBadge } from './VerifiedBadge';
@@ -17,12 +18,15 @@ import { withAlpha } from './withAlpha';
 const LOGO = 40;
 const RING = 40;
 const PIN = { ios: 'mappin', android: 'location_on', web: 'location_on' } as const;
+const EARLY_LABEL = 'Be an early applicant';
 
 /** Website pill-blue / pill-indigo / pill-violet (styles.css): soft fill, AA text, a 1-pt border in the text hue. */
 const TAGS = {
   type: { bg: colors.skySoft, fg: colors.skyText },
   exp: { bg: colors.indigoSoft, fg: colors.indigoText },
   salary: { bg: logoTints[5].bg, fg: logoTints[5].fg },
+  shift: { bg: colors.muted, fg: colors.foreground },
+  early: { bg: colors.successSoft, fg: colors.successText },
 } as const;
 
 type Props = {
@@ -34,17 +38,22 @@ type Props = {
 
 /**
  * D33 job card (UI-ROUND3.md, client #3 and #4): the website JobCard on a phone, used by Home, Search and Saved. One
- * white card per job with a 12-pt gap: logo, hospital + Verified, location, role, specialty, the type / experience /
- * salary pills, then "Today" and the match ring + "View Details". The whole card is one button ("View Details" is
- * drawn inside it, not a second button); the save heart is a sibling target over the top-right corner, never nested
- * (a button inside a button hides it from TalkBack and VoiceOver).
- * testIDs: `job.card|open|title|save|match|logo|verified|details.{id}`, pills `job.type|exp|salary.{id}`.
+ * white card per job with a 12-pt gap: logo, hospital + Verified, location, role, specialty (· sub-speciality), the
+ * type / experience / salary / shift pills (+ "Be an early applicant"), then the age and applicant count with the match
+ * ring. D36 (client 2026-12-20): no "View Details" button, a shorter card (item 12), the applicant count and early tag
+ * (item 14), shift and sub-speciality (item 20). The whole card is one button; the save heart is a sibling target over
+ * the top-right corner, never nested (a button inside a button hides it from TalkBack and VoiceOver).
+ * testIDs: `job.card|open|title|save|match|logo|verified|specialty|bottom|applicants.{id}`, pills
+ * `job.type|exp|salary|shift|early.{id}`.
  */
 function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
   const large = useWindowDimensions().fontScale > 1.3;
   const experience = formatExp(job.experienceMin, job.experienceMax);
   const salary = formatLPA(job.salaryMin, job.salaryMax);
   const match = job.matchPercent != null ? `${Math.round(job.matchPercent)}% match` : null;
+  const applicants = applicantsText(job.applicants);
+  const early = isEarlyApplicantJob(job.applicants);
+  const specialty = [job.specialty, job.subSpecialty].filter(Boolean).join(' · ');
   const spoken = [
     `${job.role} at ${job.hospital}`,
     job.hospitalVerified ? 'verified hospital' : null,
@@ -52,6 +61,7 @@ function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
     job.location,
     salary,
     match,
+    early ? EARLY_LABEL : null,
   ]
     .filter(Boolean)
     .join(', ');
@@ -86,9 +96,14 @@ function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
         <AppText testID={`job.title.${job.id}`} variant="rowTitle" numberOfLines={2} style={styles.role}>
           {job.role}
         </AppText>
-        {job.specialty ? (
-          <AppText variant="secondary" color="mutedForeground" numberOfLines={1}>
-            {job.specialty}
+        {specialty ? (
+          <AppText
+            testID={`job.specialty.${job.id}`}
+            variant="secondary"
+            color="mutedForeground"
+            numberOfLines={1}
+          >
+            {specialty}
           </AppText>
         ) : null}
 
@@ -96,23 +111,30 @@ function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
           {job.type ? <Tag testID={`job.type.${job.id}`} label={job.type} tone={TAGS.type} /> : null}
           {experience ? <Tag testID={`job.exp.${job.id}`} label={experience} tone={TAGS.exp} /> : null}
           {salary ? <Tag testID={`job.salary.${job.id}`} label={salary} tone={TAGS.salary} tabular /> : null}
+          {job.shift ? <Tag testID={`job.shift.${job.id}`} label={job.shift} tone={TAGS.shift} /> : null}
+          {early ? <Tag testID={`job.early.${job.id}`} label={EARLY_LABEL} tone={TAGS.early} /> : null}
         </View>
 
-        <View style={styles.bottom}>
-          <AppText variant="caption" weight="regular" color="mutedForeground" style={styles.shrink}>
-            {postedLabel(jobAgeDays(job))}
-          </AppText>
-          <View style={styles.actions}>
-            {job.matchPercent != null ? (
-              <MatchRing testID={`job.match.${job.id}`} value={job.matchPercent} size={RING} />
-            ) : null}
-            {/* Website "View Details" (Button size sm, navy). Drawn only: the card itself is the button. */}
-            <View testID={`job.details.${job.id}`} style={styles.details}>
-              <AppText variant="caption" color="primaryForeground" numberOfLines={1}>
-                View Details
+        <View testID={`job.bottom.${job.id}`} style={styles.bottom}>
+          <View style={styles.shrink}>
+            <AppText variant="caption" weight="regular" color="mutedForeground">
+              {postedLabel(jobAgeDays(job))}
+            </AppText>
+            {applicants ? (
+              <AppText
+                testID={`job.applicants.${job.id}`}
+                variant="caption"
+                weight="regular"
+                color="mutedForeground"
+                numberOfLines={2}
+              >
+                {applicants}
               </AppText>
-            </View>
+            ) : null}
           </View>
+          {job.matchPercent != null ? (
+            <MatchRing testID={`job.match.${job.id}`} value={job.matchPercent} size={RING} />
+          ) : null}
         </View>
       </Card>
       <View style={styles.save}>
@@ -170,12 +192,12 @@ const styles = StyleSheet.create({
   },
   place: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
   shrink: { flexShrink: 1 },
-  role: { marginTop: spacing['3'] },
+  role: { marginTop: spacing['2'] },
   tags: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing['1'] + spacing['0.5'],
-    marginTop: spacing['3'],
+    marginTop: spacing['2'],
   },
   tag: {
     borderWidth: 1,
@@ -183,25 +205,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing['2'] + spacing['0.5'],
     paddingVertical: spacing['1'],
   },
+  // D36 item 12: no rule and no "View Details" button: a shorter card, so three or more fit on a phone screen.
   bottom: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    flexWrap: 'wrap',
     gap: spacing['2'],
-    marginTop: spacing['4'],
-    paddingTop: spacing['3'],
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.separator,
-  },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing['3'] },
-  details: {
-    minHeight: 32,
-    justifyContent: 'center',
-    paddingHorizontal: spacing['3'],
-    borderRadius: radius.sm,
-    backgroundColor: colors.primary,
-    boxShadow: shadows.soft,
+    marginTop: spacing['2'],
   },
   save: { position: 'absolute', top: spacing['1'], right: spacing['1'] },
 });

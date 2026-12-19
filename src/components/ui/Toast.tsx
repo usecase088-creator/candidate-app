@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { announce } from '@/lib/announce';
 import { haptic } from '@/lib/haptics';
-import { type ColorToken, colors, motion, radius, shadows, spacing } from '@/theme/tokens';
+import { type ColorToken, colors, fonts, motion, radius, shadows, spacing } from '@/theme/tokens';
 
 import { Icon } from './Icon';
 import { AppText } from './Text';
@@ -35,7 +35,10 @@ type ToastOptions = {
   duration?: number;
   placement?: ToastPlacement;
   offset?: number;
+  /** A short link on the right, e.g. "View" after applying (D36 item 7). Pressing it also hides the toast. */
+  action?: ToastAction;
 };
+export type ToastAction = { label: string; onPress: () => void };
 type ToastState = {
   id: number;
   message: string;
@@ -43,10 +46,13 @@ type ToastState = {
   duration: number;
   placement: ToastPlacement;
   offset: number;
+  action?: ToastAction;
 };
 type ToastApi = { show: (message: string, options?: ToastOptions) => void; hide: () => void };
 
 const DEFAULT_DURATION_MS = 4000;
+/** A toast with an action stays up longer, so there is time to reach the button. */
+const ACTION_DURATION_MS = 6000;
 /** Long messages need reading time (R3 #6): 60 ms per character, never under the default. */
 const MS_PER_CHAR = 60;
 /** Lines before the message ellipsises; the toast grows up to this. */
@@ -144,7 +150,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       opacity.set(0);
       translateY.set(reduceMotion ? 0 : placement === 'top' ? -SLIDE : SLIDE);
       nextId.current += 1;
-      const base = options.duration ?? Math.max(DEFAULT_DURATION_MS, message.length * MS_PER_CHAR);
+      const floor = options.action ? ACTION_DURATION_MS : DEFAULT_DURATION_MS;
+      const base = options.duration ?? Math.max(floor, message.length * MS_PER_CHAR);
       setToast({
         id: nextId.current,
         message,
@@ -152,6 +159,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         duration: screenReader.current ? base * 2 : base,
         placement,
         offset: options.offset ?? 0,
+        action: options.action,
       });
       announce(message);
     },
@@ -206,6 +214,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <AppText style={styles.message} numberOfLines={MAX_LINES}>
               {toast.message}
             </AppText>
+            {toast.action ? (
+              <Pressable
+                testID="toast.action"
+                accessibilityRole="button"
+                accessibilityLabel={toast.action.label}
+                hitSlop={spacing['2']}
+                onPress={() => {
+                  toast.action?.onPress();
+                  hide();
+                }}
+                style={styles.action}
+              >
+                <AppText style={[styles.actionText, { color: colors[look.fg] }]}>{toast.action.label}</AppText>
+              </Pressable>
+            ) : null}
           </AnimatedPressable>
         </View>
       )}
@@ -231,4 +254,6 @@ const styles = StyleSheet.create({
     boxShadow: shadows.soft,
   },
   message: { flex: 1 },
+  action: { paddingHorizontal: spacing['2'], paddingVertical: spacing['1'] },
+  actionText: { fontFamily: fonts.semibold },
 });

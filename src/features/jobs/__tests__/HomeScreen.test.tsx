@@ -5,7 +5,12 @@ import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-rout
 import { delay, http, HttpResponse } from 'msw';
 import { Dimensions, StyleSheet } from 'react-native';
 
+import { router } from 'expo-router';
+
+import { useHistoryStore } from '@/features/jobs/historyStore';
 import { appRoutes } from '@/test/appRoutes';
+import { application, applied, interviewVirtual, offerSent } from '@/test/fixtures/applications';
+import { installApplicationsBackend } from '@/test/msw/applications';
 import { candidateMe, formProfile } from '@/test/fixtures/jobs';
 import { API } from '@/test/msw/handlers';
 import { installJobsBackend, makeJob } from '@/test/msw/jobs';
@@ -63,6 +68,11 @@ afterEach(() => {
 });
 
 const home = () => startSignedIn('/', 'home.screen');
+/** D36 item 10: the full aurora hero (and its ticker) is the guest's Home; signed in, a short greeting replaces it. */
+const guestHome = async () => {
+  await renderRouter(appRoutes, { initialUrl: '/' });
+  await screen.findByTestId('home.screen');
+};
 const flat = (s: unknown) => StyleSheet.flatten(s as never) ?? {};
 
 // R2: the brand moment (a navy band behind the headline, the white search overlapping its bottom edge) and the
@@ -85,7 +95,7 @@ afterEach(() => {
 describe('Home: aurora hero and tiles', () => {
   it('the aurora hero: live pill, light headline with "curated" in the sky accent, light subtitle', async () => {
     installJobsBackend({ jobs: [nurse] });
-    await home();
+    await guestHome();
     await screen.findByTestId('job.card.n1');
     expect(screen.getByTestId('home.hero.aurora', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(screen.queryByTestId('home.hero.slide.0', { includeHiddenElements: true })).toBeNull(); // photos gone
@@ -105,7 +115,7 @@ describe('Home: aurora hero and tiles', () => {
 
   it('the hero ticker shows real openings and a tap opens the job', async () => {
     installJobsBackend({ jobs: [nurse, doctor] });
-    await home();
+    await guestHome();
     const chip = await screen.findByTestId('home.hero.ticker.d1');
     expect(chip).toHaveTextContent(/^Cardiologist\s*· Valley Care$/);
     await fireEvent.press(chip);
@@ -134,16 +144,6 @@ describe('Home: aurora hero and tiles', () => {
       borderRadius: radius.full,
       backgroundColor: colors.brand,
     });
-  });
-
-  it('the footer closes the page (client #5)', async () => {
-    installJobsBackend({ jobs: [nurse] });
-    await home();
-    await screen.findByTestId('job.card.n1');
-    expect(screen.getByTestId('home.footer')).toBeOnTheScreen();
-    expect(
-      within(screen.getByTestId('home.footer')).getByText(/Made for India's healthcare workforce\./),
-    ).toBeOnTheScreen();
   });
 
   it('the three tiles are white cards with depth (D33: radius 16, card shadow), the same min height, icons on top', async () => {
@@ -210,14 +210,8 @@ describe('Home: aurora hero and tiles', () => {
 
   it('the hero subtitle grows at most 1.3x (at 2.0 the hero ate the screen)', async () => {
     installJobsBackend({ jobs: [nurse] });
-    await home();
+    await guestHome();
     expect(await screen.findByTestId('home.hero.subtitle')).toHaveProp('maxFontSizeMultiplier', 1.3);
-  });
-
-  it('the count line may wrap (it was cut at large text)', async () => {
-    installJobsBackend({ jobs: [nurse] });
-    await home();
-    expect((await screen.findByTestId('home.count')).props.numberOfLines).toBeUndefined();
   });
 });
 
@@ -293,11 +287,10 @@ describe('Home: loaded', () => {
     expect(await screen.findByTestId('job.card.n1')).toBeOnTheScreen();
     expect(screen.getByTestId('job.card.d1')).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'All Opportunities' })).toBeOnTheScreen();
-    expect(screen.getByTestId('home.count')).toHaveTextContent('Showing 3 of 3 verified roles');
   });
 
-  // D33: the website job card again (client #3, #4): the same facts in the website layout; "View Details" is drawn
-  // inside the card button, the match is a ring.
+  // D33: the website job card again (client #3, #4): the same facts in the website layout (D36: no "View Details");
+  // the whole card is the button, the match is a ring.
   it('a card has the website fields: role, hospital, verified, specialty, type, experience, salary, posted, match', async () => {
     installJobsBackend({ jobs: [nurse] });
     await home();
@@ -311,7 +304,6 @@ describe('Home: loaded', () => {
     expect(c.getByText('₹3–4.5 LPA')).toBeOnTheScreen();
     expect(c.getByText('Today')).toBeOnTheScreen();
     expect(c.getByTestId('job.match.n1').props.accessibilityLabel).toBe('82% match');
-    expect(c.getByText('View Details')).toBeOnTheScreen();
     expect(c.getByRole('button', { name: /^Staff Nurse at Seed City Hospital/ })).toBeOnTheScreen();
   });
 
@@ -374,7 +366,7 @@ describe('Home: loaded', () => {
     expect(picks).toEqual(['recommended.job.n1']);
   });
 
-  it('categories come from the jobs; choosing one filters the list and the count', async () => {
+  it('categories come from the jobs; choosing one filters the list', async () => {
     installJobsBackend({ jobs: [nurse, doctor, dentist] });
     await home();
     await screen.findByTestId('categories.rail');
@@ -383,12 +375,11 @@ describe('Home: loaded', () => {
     expect(screen.getByTestId('categories.chip.Nurses')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByTestId('categories.chip.Doctors'));
-    expect(screen.getByTestId('home.count')).toHaveTextContent('Showing 1 of 3 verified roles');
     expect(screen.queryByTestId('job.card.n1')).not.toBeOnTheScreen();
     expect(screen.getByTestId('job.card.d1')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByTestId('categories.chip.all'));
-    expect(screen.getByTestId('home.count')).toHaveTextContent('Showing 3 of 3 verified roles');
+    expect(screen.getByTestId('job.card.n1')).toBeOnTheScreen();
   });
 });
 
@@ -421,17 +412,25 @@ describe('Home: navigation', () => {
     await waitFor(() => expect(app.getPathname()).toBe('/search'));
   });
 
-  it.each([
-    ['home.link.saved', 'Saved jobs', '/saved-jobs'],
-    ['home.link.gov', 'Govt jobs', '/gov-jobs'],
-    ['home.link.intl', 'International jobs', '/intl-jobs'],
-  ])('%s opens %s', async (testID, name, path) => {
+  it('home.link.saved opens Saved jobs', async () => {
     installJobsBackend({ jobs: [nurse] });
     const app = await home();
     await screen.findByTestId('job.card.n1');
-    expect(screen.getByRole('button', { name })).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId(testID));
-    await waitFor(() => expect(app.getPathname()).toBe(path));
+    await fireEvent.press(screen.getByRole('button', { name: 'Saved jobs' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/saved-jobs'));
+  });
+
+  // D36 item 5: Govt and International live in Search's tabs; the tiles open Search on that tab.
+  it.each([
+    ['home.link.gov', 'Govt jobs', 'gov'],
+    ['home.link.intl', 'International jobs', 'intl'],
+  ])('%s (%s) opens Search on its tab', async (_testID, name, tab) => {
+    installJobsBackend({ jobs: [nurse] });
+    const app = await home();
+    await screen.findByTestId('job.card.n1');
+    await fireEvent.press(screen.getByRole('button', { name }));
+    await waitFor(() => expect(app.getPathname()).toBe('/search'));
+    expect(await screen.findByTestId(`search.tab.${tab}`)).toBeSelected();
   });
 });
 
@@ -502,7 +501,6 @@ describe('Home: states', () => {
         'Hospitals post roles from the recruiter portal. Check back soon or widen your search.',
       ),
     ).toBeOnTheScreen();
-    expect(screen.getByTestId('home.count')).toHaveTextContent('Showing 0 of 0 verified roles');
   });
 
   it('error: "Something went wrong" with Try Again, which loads the list', async () => {
@@ -561,5 +559,142 @@ describe('Home: states', () => {
     });
     expect(await screen.findByTestId('job.card.d1')).toBeOnTheScreen();
     expect(backend.calls.filter((c) => c === 'GET /api/jobs').length).toBeGreaterThan(before);
+  });
+});
+
+// D36 (client approved the app-ideas doc, 2026-12-20).
+
+describe('Home: shorter banner after sign-in (D36 item 10)', () => {
+  it('signed in: a short "Hi, <first name>" greeting with the search pill instead of the big hero', async () => {
+    installJobsBackend({ jobs: [nurse] });
+    await home();
+    await screen.findByTestId('job.card.n1');
+    expect(screen.getByTestId('home.greeting')).toHaveTextContent(/Hi, Test/);
+    expect(screen.getByRole('header', { name: 'Hi, Test' })).toBeOnTheScreen();
+    expect(screen.queryByTestId('home.hero')).toBeNull();
+    expect(screen.queryByTestId('home.hero.ticker')).toBeNull();
+    await fireEvent.press(screen.getByTestId('home.search'));
+    expect(await screen.findByTestId('search.screen')).toBeOnTheScreen();
+  });
+
+  it('guest: the full aurora hero, no greeting', async () => {
+    installJobsBackend({ jobs: [nurse] });
+    await guestHome();
+    await screen.findByTestId('job.card.n1');
+    expect(screen.getByTestId('home.hero')).toBeOnTheScreen();
+    expect(screen.queryByTestId('home.greeting')).toBeNull();
+  });
+});
+
+describe('Home: no footer, no counter (D36 items 1 and 28)', () => {
+  it('no website footer and no "Showing n of m" line', async () => {
+    installJobsBackend({ jobs: [nurse, doctor] });
+    await home();
+    await screen.findByTestId('job.card.n1');
+    expect(screen.queryByTestId('home.footer')).toBeNull();
+    expect(screen.queryByTestId('home.count')).toBeNull();
+    expect(screen.queryByText(/Showing \d+ of/)).toBeNull();
+    expect(screen.getByRole('header', { name: 'All Opportunities' })).toBeOnTheScreen();
+  });
+});
+
+describe('Home: search stays on top (D36 item 9)', () => {
+  const scrollTo = (y: number) =>
+    fireEvent.scroll(screen.getByTestId('home.list'), {
+      nativeEvent: {
+        contentOffset: { x: 0, y },
+        contentSize: { width: 390, height: 4000 },
+        layoutMeasurement: { width: 390, height: 800 },
+      },
+    });
+
+  it('scrolled into the jobs, a pinned bar with the search and the role chips; back at the top it goes', async () => {
+    installJobsBackend({ jobs: [nurse, doctor] });
+    await home();
+    await screen.findByTestId('job.card.n1');
+    expect(screen.queryByTestId('home.sticky')).toBeNull();
+    await scrollTo(3000);
+    const bar = await screen.findByTestId('home.sticky');
+    expect(within(bar).getByTestId('home.sticky.search')).toBeOnTheScreen();
+    expect(within(bar).getByTestId('home.sticky.categories.chip.all')).toBeOnTheScreen();
+    await fireEvent.press(within(bar).getByTestId('home.sticky.categories.chip.Doctors'));
+    expect(screen.queryByTestId('job.card.n1')).toBeNull();
+    await scrollTo(0);
+    await waitFor(() => expect(screen.queryByTestId('home.sticky')).toBeNull());
+  });
+});
+
+describe('Home: recently viewed (D36 item 16)', () => {
+  it('"Continue where you left off" lists the jobs opened last, newest first', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, dentist] });
+    await home();
+    expect(await screen.findByTestId('job.card.n1')).toBeOnTheScreen();
+    expect(screen.queryByTestId('home.recent')).toBeNull();
+    await fireEvent.press(screen.getByTestId('job.open.d1'));
+    await screen.findByTestId('job.screen');
+    await act(async () => router.back());
+    await fireEvent.press(await screen.findByTestId('job.open.t1'));
+    await screen.findByTestId('job.screen');
+    await act(async () => router.back());
+    const rail = await screen.findByTestId('home.recent');
+    expect(within(rail).getByText('Continue where you left off')).toBeOnTheScreen();
+    const order = within(rail)
+      .getAllByTestId(/^home\.recent\.job\./)
+      .map((n) => n.props.testID as string);
+    expect(order).toEqual(['home.recent.job.t1', 'home.recent.job.d1']);
+    await fireEvent.press(within(rail).getByTestId('home.recent.job.d1'));
+    expect(await screen.findByTestId('job.screen')).toBeOnTheScreen();
+    // Three screen changes in the full app router: slower than one.
+  }, 20_000);
+
+  it('a viewed job that is no longer listed is left out', async () => {
+    useHistoryStore.getState().addViewed('gone');
+    useHistoryStore.getState().addViewed('n1');
+    installJobsBackend({ jobs: [nurse] });
+    await home();
+    const rail = await screen.findByTestId('home.recent');
+    expect(within(rail).getAllByTestId(/^home\.recent\.job\./)).toHaveLength(1);
+  });
+});
+
+describe('Home: interview or offer card (D36 item 17)', () => {
+  const tomorrowAt11 = () => {
+    // 11:00 am in India tomorrow (05:30 UTC).
+    const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    d.setUTCHours(5, 30, 0, 0);
+    return d.toISOString();
+  };
+
+  it('an interview coming up: a card at the top with the time and "Join"', async () => {
+    installJobsBackend({ jobs: [nurse] });
+    installApplicationsBackend({
+      apps: [application({ ...interviewVirtual, interviewDate: tomorrowAt11() })],
+    });
+    await home();
+    const card = await screen.findByTestId('home.next');
+    expect(card).toHaveTextContent(/Interview (tomorrow|today|on \d+ \w+), 11:00 am/);
+    expect(card).toHaveTextContent(/Emergency Physician · Seed City Multispeciality Hospital/);
+    expect(within(card).getByTestId('home.next.action')).toHaveTextContent('Join');
+    await fireEvent.press(within(card).getByTestId('home.next.open'));
+    expect(await screen.findByTestId('application.screen')).toBeOnTheScreen();
+  });
+
+  it('an offer waiting: "Offer received" with "View", which opens the application', async () => {
+    installJobsBackend({ jobs: [nurse] });
+    installApplicationsBackend({ apps: [offerSent] });
+    await home();
+    const card = await screen.findByTestId('home.next');
+    expect(card).toHaveTextContent(/Offer received/);
+    expect(within(card).getByTestId('home.next.action')).toHaveTextContent('View');
+    await fireEvent.press(within(card).getByTestId('home.next.action'));
+    expect(await screen.findByTestId('application.screen')).toBeOnTheScreen();
+  });
+
+  it('nothing waiting, or a guest: no card', async () => {
+    installJobsBackend({ jobs: [nurse] });
+    installApplicationsBackend({ apps: [applied] });
+    await home();
+    await screen.findByTestId('job.card.n1');
+    await waitFor(() => expect(screen.queryByTestId('home.next')).toBeNull());
   });
 });

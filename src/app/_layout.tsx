@@ -8,8 +8,10 @@ import { api } from '@/api/client';
 import { ToastProvider } from '@/components/ui/Toast';
 import { PushListener } from '@/features/push/PushListener';
 import { UpdateGate } from '@/features/appConfig/UpdateGate';
+import { AUTH_SCREEN_OPTIONS } from '@/features/auth/authPresentation';
 import { useSession } from '@/features/auth/sessionStore';
 import { useFilterStore } from '@/features/jobs/filterStore';
+import { applyFirstRunPrefs, loadFirstRun } from '@/features/onboarding/firstRun';
 import { getEnv } from '@/lib/env';
 import { appQueryClient, setupFocusManager, setupOnlineManager } from '@/lib/queryClient';
 import { secureStorage } from '@/lib/secureStorage';
@@ -33,6 +35,8 @@ export default function RootLayout() {
 
   useEffect(() => {
     void useSession.getState().restore();
+    // D36 item 8: was the first-time setup done on this phone, and which role and city were picked.
+    void loadFirstRun();
     // Preview builds only, once per install (Phase 3 acceptance): one event to prove Sentry works on a real phone.
     void sendInstallCheckEvent(secureStorage);
     const stopOnline = setupOnlineManager();
@@ -42,6 +46,8 @@ export default function RootLayout() {
       if (prev.status === 'signedIn' && state.status === 'signedOut') {
         appQueryClient.clear();
         useFilterStore.getState().resetAll();
+        // The role and city picked in the first-time setup belong to this phone, not to the account.
+        applyFirstRunPrefs();
       }
       // A guest's job lists came without match scores (the server adds them only for a signed-in candidate): fetch again.
       if (prev.status === 'signedOut' && state.status === 'signedIn') {
@@ -86,9 +92,12 @@ export default function RootLayout() {
                 }}
               >
                 <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+                {/* D36 item 6: sign-in slides up over the screen the visitor was on, with a ✕. */}
+                <Stack.Screen name="(auth)" options={AUTH_SCREEN_OPTIONS} />
                 {/* Search filters: a bottom sheet (options per platform in features/navigation/filterSheetOptions). */}
                 <Stack.Screen name="filters" options={filterSheetOptions} />
+                {/* D36 item 8: the first-time setup, full screen; Back counts as Skip. */}
+                <Stack.Screen name="welcome" options={{ headerShown: false, animation: 'fade' }} />
                 {Object.entries(PUSHED_SCREEN_TITLES).map(([name, title]) => (
                   <Stack.Screen key={name} name={name} options={{ title }} />
                 ))}

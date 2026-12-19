@@ -12,6 +12,8 @@ export const PUSHED_SCREEN_TITLES = {
   notifications: 'Notifications',
   settings: 'Settings',
   'delete-account': 'Delete account',
+  // D36 item 3: the full profile, pushed from the Profile hub.
+  'my-profile': 'My profile',
   'profile-builder': 'Build your profile',
   'cv-preview': 'My CV',
   // The in-app PDF viewer; the screen sets the real title from its `title` param.

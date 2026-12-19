@@ -9,7 +9,6 @@ import {
   citiesOf,
   DEFAULT_FILTERS,
   type FilterState,
-  jobInsights,
   jobMatchesSearch,
   SORT_LABELS,
   withoutFilter,
@@ -115,7 +114,9 @@ describe('applyFilters', () => {
       dated('new', '2026-12-18T10:00:00.000Z'),
       dated('mid', '2026-12-05T10:00:00.000Z'),
     ];
-    const ids = applyFilters(list, { query: '', city: '', category: null, ...DEFAULT_FILTERS }).map((j) => j.id);
+    const ids = applyFilters(list, { query: '', city: '', category: null, ...DEFAULT_FILTERS }).map(
+      (j) => j.id,
+    );
     expect(ids).toEqual(['new', 'mid', 'old']);
   });
   it('cities (exact match on job.city)', () => {
@@ -177,30 +178,6 @@ describe('activeFilterCount and labels', () => {
       latest: 'Latest roles',
       salary: 'Salary high to low',
       relevance: 'Profile relevance',
-    });
-  });
-});
-
-describe('jobInsights (website FilterSidebar: Roles, Top LPA, Best fit over all loaded jobs)', () => {
-  it('roles = number of jobs, top LPA = highest salaryMax, best fit = highest matchPercent with %', () => {
-    expect(
-      jobInsights([
-        job({ salaryMax: 4.5, matchPercent: 60 }),
-        job({ salaryMax: 40, matchPercent: 90 }),
-        job({ salaryMax: 3, matchPercent: null }),
-      ]),
-    ).toEqual({ roles: '3', topLpa: '40', bestFit: '90%' });
-  });
-  it('no jobs: "0", "0" and "—" like the website', () => {
-    expect(jobInsights([])).toEqual({ roles: '0', topLpa: '0', bestFit: '—' });
-  });
-  it('no match scores (all null or 0): best fit is "—"', () => {
-    expect(
-      jobInsights([job({ salaryMax: 0, matchPercent: null }), job({ salaryMax: 0, matchPercent: 0 })]),
-    ).toEqual({
-      roles: '2',
-      topLpa: '0',
-      bestFit: '—',
     });
   });
 });

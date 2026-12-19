@@ -206,7 +206,7 @@ describe('useApplyWithCv', () => {
         answers: { q_modality: 'CT' },
       });
     });
-    expect(outcome).toEqual({ ok: true });
+    expect(outcome).toEqual({ ok: true, applicationId: 'new-1' });
     expect(b.calls).toEqual(['POST /api/upload/cv', 'POST /api/applications']);
     expect(b.forms[0]).toEqual(['cv']);
     expect(b.bodies[0]).toMatchObject({

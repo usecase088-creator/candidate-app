@@ -1,6 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { useFonts } from 'expo-font';
-import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import * as WebBrowser from 'expo-web-browser';
 import { http, HttpResponse } from 'msw';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
@@ -290,14 +290,15 @@ describe('Profile builder: D32 chrome', () => {
     await waitFor(() => expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Step 2 of 16, /)));
   });
 
-  it('a select with many options is a picker row that opens a check list, not 36 chips', async () => {
+  it('a select with many options is a picker row that opens a bottom panel with search (D36 item 26), not 36 chips', async () => {
     setup();
     await open();
     const state = await screen.findByTestId('builder.field.state');
     expect(state).toHaveTextContent('West Bengal');
     expect(screen.queryByTestId('builder.field.state.option.0')).toBeNull();
     await fireEvent.press(state);
-    await fireEvent.press(screen.getByText('Maharashtra'));
+    await fireEvent.changeText(screen.getByTestId('builder.field.state.search'), 'maha');
+    await fireEvent.press(within(screen.getByTestId('builder.field.state.sheet')).getByText('Maharashtra'));
     expect(screen.getByTestId('builder.field.state')).toHaveTextContent('Maharashtra');
     expect(screen.queryByTestId('builder.field.state.option.0')).toBeNull();
     await next();

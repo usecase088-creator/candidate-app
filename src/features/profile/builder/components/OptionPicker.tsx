@@ -1,16 +1,15 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import { Icon } from '@/components/ui/Icon';
-import { ListRow } from '@/components/ui/ListRow';
+import { PickerSheet } from '@/components/ui/PickerSheet';
 import { PressableScale } from '@/components/ui/PressableScale';
-import { Separator } from '@/components/ui/Separator';
 import { AppText } from '@/components/ui/Text';
 import { colors, radius, spacing } from '@/theme/tokens';
 
 type Props = {
-  /** `builder.field.<key>`: the row; options are `{testID}.option.<n>`. */
+  /** `builder.field.<key>`: the row; the panel's parts are `{testID}.sheet`, `.search`, `.option.<n>` (PickerSheet). */
   testID: string;
   label: string;
   /** Red asterisk after the label (FieldLabel, `{testID}.required`). */
@@ -22,12 +21,11 @@ type Props = {
 };
 
 const DOWN = { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' } as const;
-const UP = { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' } as const;
-const CHECK = { ios: 'checkmark', android: 'check', web: 'check' } as const;
 
 /**
- * D32 single choice with many or long options (Role, State): a 48-pt picker row that opens a check list in place,
- * instead of 36 chips. Choosing closes the list; choosing the current value clears it (as the chips did).
+ * D32 single choice with many or long options (Role, State): a 48-pt picker row instead of 36 chips. D36 item 26
+ * (client approved): it opens a bottom panel with a search box (was a check list in place). Choosing closes the
+ * panel; choosing the current value clears it (as the chips did).
  */
 export function OptionPicker({ testID, label, required, hint, value, options, onChange }: Props) {
   const [open, setOpen] = useState(false);
@@ -50,36 +48,25 @@ export function OptionPicker({ testID, label, required, hint, value, options, on
         >
           {value || 'Select'}
         </AppText>
-        <Icon name={open ? UP : DOWN} size={20} tintColor={colors.mutedForeground} />
+        <Icon name={DOWN} size={20} tintColor={colors.mutedForeground} />
       </PressableScale>
       {hint ? (
         <AppText variant="caption" color="mutedForeground">
           {hint}
         </AppText>
       ) : null}
-      {open ? (
-        <View testID={`${testID}.options`} style={styles.list}>
-          {options.map((option, i) => (
-            <Fragment key={option}>
-              {i > 0 ? <Separator inset={spacing['4']} /> : null}
-              <ListRow
-                testID={`${testID}.option.${i}`}
-                title={option}
-                titleNumberOfLines={3}
-                accessibilityLabel={value === option ? `${option}, selected` : option}
-                trailing={
-                  value === option ? <Icon name={CHECK} size={20} tintColor={colors.brand} /> : 'none'
-                }
-                haptic="selection"
-                onPress={() => {
-                  onChange(value === option ? '' : option);
-                  setOpen(false);
-                }}
-              />
-            </Fragment>
-          ))}
-        </View>
-      ) : null}
+      <PickerSheet
+        testID={testID}
+        title={label}
+        visible={open}
+        value={value}
+        options={options}
+        onPick={(option) => {
+          onChange(value === option ? '' : option);
+          setOpen(false);
+        }}
+        onClose={() => setOpen(false)}
+      />
     </View>
   );
 }
@@ -101,12 +88,4 @@ const styles = StyleSheet.create({
   },
   fieldOpen: { borderWidth: 1.5, borderColor: colors.ring },
   value: { flex: 1 },
-  list: {
-    marginTop: spacing['1'],
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.separator,
-    backgroundColor: colors.surface,
-    overflow: 'hidden',
-  },
 });

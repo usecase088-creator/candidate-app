@@ -25,6 +25,7 @@ import { StickyActionBar } from '@/components/ui/StickyActionBar';
 import { AppText } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/Toast';
 import { useKeyboardScroll } from '@/components/ui/useKeyboardScroll';
+import { leaveToSearch, viewApplicationAction } from '@/features/applications/afterApply';
 import { applicationsApi } from '@/features/applications/applicationsApi';
 import { JobQuestionsForm } from '@/features/applications/components/JobQuestionsForm';
 import { APPLICATIONS_KEY } from '@/features/applications/hooks/queryKeys';
@@ -295,14 +296,14 @@ function Builder({
           uploadedCv.current = { uri: attachment.uri, cv };
         }
       }
-      await applicationsApi.applyWithForm(
+      const application = await applicationsApi.applyWithForm(
         job.id,
         profileFromDraft(draft, base),
         answersForSubmit(fields, answers),
         cv,
         attachment ? { name: attachment.name, mime: attachment.mime ?? undefined } : undefined,
       );
-      toast.show('Application submitted!', { variant: 'success' });
+      toast.show('Application submitted!', { variant: 'success', action: viewApplicationAction(application.id) });
       // The server stores the form profile on the candidate (syncFormProfile): the cached rows are out of date.
       void queryClient.invalidateQueries({ queryKey: APPLICATIONS_KEY });
       void queryClient.invalidateQueries({ queryKey: CANDIDATE_ME_KEY });
@@ -311,8 +312,8 @@ function Builder({
       onSubmitted?.();
       setSubmitted(true);
       await new Promise((resolve) => setTimeout(resolve, PROGRESS.successMs));
-      // Same as Quick Apply and the website (redirectTo "/applications").
-      router.replace('/applications');
+      // Same as Quick Apply: Search with the user's search (D36 item 7; the website goes to "/applications").
+      leaveToSearch();
     } catch (e) {
       // D27 item 8: the website sentence for a refusal, else the server's reason (4xx) or the website headline.
       const text = applyRefusalText(e) ?? failureText(e, 'Failed to submit application', { reasonOnly: true });

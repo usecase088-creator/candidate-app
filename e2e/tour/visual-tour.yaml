@@ -248,6 +248,21 @@ env:
 - takeScreenshot: ${OUT}16-profile
 - scroll
 - takeScreenshot: ${OUT}16b-profile-scrolled
+# D36 item 3: the Profile tab is a hub; the full profile (sections, photo menu) is "My profile".
+- scrollUntilVisible:
+    element:
+      id: profile.view
+    direction: UP
+    timeout: 15000
+- tapOn:
+    id: profile.view
+- extendedWaitUntil:
+    visible:
+      id: myprofile.screen
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}16a-my-profile
+- scroll
 - scroll
 - takeScreenshot: ${OUT}16c-profile-sections
 - scroll
@@ -272,6 +287,7 @@ env:
 - tapOn:
     id: profile.photo.menu.backdrop
     optional: true
+- runFlow: ../maestro/_common/goBack.yaml
 # Scroll to the last row (Sign out): Settings above it is then fully on screen (a row clipped by the tab bar never
 # counts as visible).
 - repeat:
@@ -302,10 +318,10 @@ env:
 - runFlow: ../maestro/_common/goBack.yaml
 - scrollUntilVisible:
     element:
-      id: profile.edit
+      id: profile.hub.strength
     direction: UP
 - tapOn:
-    id: profile.edit
+    id: profile.hub.strength
 - extendedWaitUntil:
     visible:
       id: builder.screen

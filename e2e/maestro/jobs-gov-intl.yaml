@@ -1,5 +1,7 @@
 # Government and international listings: lists, deadline styling, search, country chips, outside links in the browser.
 # Local backend with the seeded listings (scripts/backend-local/overlay/app-scripts/seedData.ts).
+# D36 item 5 (client 2026-12-20): they are tabs of Search (All · Govt · International); the Home tiles open Search on
+# that tab. No stats strip any more.
 appId: work.apronhanger.candidate.dev
 ---
 - runFlow: _common/login.yaml
@@ -13,13 +15,12 @@ appId: work.apronhanger.candidate.dev
     id: home.link.gov
 - extendedWaitUntil:
     visible:
-      id: gov.screen
+      id: search.tab.gov
+      selected: true
     timeout: 10000
-- assertVisible: Government jobs
-# Each stats cell is one accessible element read as "4 Total Listings": iOS exposes only that label, Android also the
-# inner text. The pattern matches both.
 - extendedWaitUntil:
-    visible: '(\d+ )?Total Listings'
+    visible:
+      id: gov.disclaimer
     timeout: 20000
 # The cards, top to bottom (on a small iPhone they do not all fit): each scroll only moves forward.
 - scrollUntilVisible:
@@ -62,7 +63,7 @@ appId: work.apronhanger.candidate.dev
     id: gov.apply.5eed0000-0000-4000-8000-00000000c001
 - extendedWaitUntil:
     notVisible:
-      id: gov.screen
+      id: search.screen
     timeout: 15000
 - runFlow:
     when:
@@ -76,40 +77,16 @@ appId: work.apronhanger.candidate.dev
       - tapOn: Done
 - extendedWaitUntil:
     visible:
-      id: gov.screen
+      id: gov.search
     timeout: 15000
 
-# International jobs. D32: the gov screen has the native header; leave it with the system back (Android) or the
-# edge swipe (iPhone).
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - back
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - swipe:
-          start: 1%, 50%
-          end: 70%, 50%
-- extendedWaitUntil:
-    visible:
-      id: home.screen
-    timeout: 10000
-- scrollUntilVisible:
-    element:
-      id: home.link.intl
-    timeout: 20000
+# International jobs: the next tab of Search.
 - tapOn:
-    id: home.link.intl
+    id: search.tab.intl
 - extendedWaitUntil:
     visible:
-      id: intl.screen
+      id: intl.search
     timeout: 10000
-- assertVisible: International jobs
-# A stats cell, like Total Listings above.
-- assertVisible: '(\d+ )?Countries'
 - scrollUntilVisible:
     element:
       id: intl.country.UAE
@@ -128,7 +105,7 @@ appId: work.apronhanger.candidate.dev
     id: intl.apply.5eed0000-0000-4000-8000-00000000d002
 - extendedWaitUntil:
     notVisible:
-      id: intl.screen
+      id: search.screen
     timeout: 15000
 - runFlow:
     when:
@@ -142,5 +119,5 @@ appId: work.apronhanger.candidate.dev
       - tapOn: Done
 - extendedWaitUntil:
     visible:
-      id: intl.screen
+      id: intl.search
     timeout: 15000

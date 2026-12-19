@@ -253,3 +253,49 @@ describe('Application details: loading, not found, error, offline', () => {
     expect(await screen.findByTestId('application.offline')).toBeOnTheScreen();
   });
 });
+
+// D36 item 19: each step shows its date (Applied 21 Oct → Reviewed 23 Oct → Interview …) from the milestone timestamps
+// the backend already sends; a rescheduled interview shows its earlier slots.
+describe('Application details: dates on the steps (D36)', () => {
+  it('Applied, Reviewed and Interview each show their date', async () => {
+    setup([interviewVirtual]);
+    await open(interviewVirtual.id);
+    const row = (i: number) => within(screen.getByTestId(`application.timeline.row.${i}`));
+    expect((await screen.findByTestId('application.timeline.row.0'))).toBeOnTheScreen();
+    expect(row(0).getByText('21 Oct 2026')).toBeOnTheScreen();
+    expect(row(1).getByText('23 Oct 2026')).toBeOnTheScreen();
+    expect(row(2).getByText('Scheduled for 30 Oct 2026, 7:30 pm')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Reviewed, done, 23 Oct 2026/)).toBeOnTheScreen();
+  });
+
+  it('the offer step shows when the offer was sent', async () => {
+    setup([offerSent]);
+    await open(offerSent.id);
+    const offer = within(await screen.findByTestId('application.timeline.row.4'));
+    expect(offer.getByText('Offer sent 26 Oct 2026')).toBeOnTheScreen();
+  });
+
+  it('a rescheduled interview lists the earlier slots under the new one', async () => {
+    const moved = {
+      ...interviewVirtual,
+      status: 'InterviewRescheduled',
+      interviewHistory: {
+        rescheduleCount: 1,
+        history: [{ interviewDate: '2026-10-28T09:00:00.000Z', changedAt: '2026-10-27T10:00:00.000Z' }],
+      },
+    };
+    setup([moved]);
+    await open(moved.id);
+    const row = within(await screen.findByTestId('application.timeline.row.2'));
+    expect(row.getByText('Scheduled for 30 Oct 2026, 7:30 pm')).toBeOnTheScreen();
+    expect(row.getByText('Moved from 28 Oct 2026, 2:30 pm')).toBeOnTheScreen();
+  });
+
+  it('a history the app cannot read is ignored, not a crash', async () => {
+    const odd = { ...interviewVirtual, interviewHistory: 'not json' };
+    setup([odd]);
+    await open(odd.id);
+    expect(await screen.findByTestId('application.timeline.row.2')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Moved from/)).not.toBeOnTheScreen();
+  });
+});

@@ -3,12 +3,13 @@ import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-lib
 import { http, HttpResponse } from 'msw';
 import { StyleSheet } from 'react-native';
 
-import { applicantMe } from '@/test/fixtures/applications';
+import { applicantMe, application } from '@/test/fixtures/applications';
+import { installApplicationsBackend } from '@/test/msw/applications';
 import { API } from '@/test/msw/handlers';
 import { installJobsBackend } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
-import { colors, radius, shadows, spacing } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -151,6 +152,27 @@ describe('Notifications', () => {
     expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
   });
 
+  // D36 item 23 (client): a notification opens the place it is about, not the general list the backend links to.
+  it('a notification naming one of the applications opens that application', async () => {
+    setup([
+      n({
+        id: 'a',
+        title: 'Interview Scheduled',
+        message: 'Your interview for Cardiologist has been scheduled on 30 Oct 2026, 7:30 pm (Virtual).',
+      }),
+    ]);
+    installApplicationsBackend({
+      apps: [
+        application({ id: 'app-1', job: { id: 'j1', role: 'ICU Nurse', hospital: 'Seed City Hospital' } }),
+        application({ id: 'app-2', job: { id: 'j2', role: 'Cardiologist', hospital: 'Valley Care' } }),
+      ] as never,
+    });
+    await open();
+    await fireEvent.press(await screen.findByTestId('notifications.item.a'));
+    expect(await screen.findByTestId('application.screen')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/application/app-2');
+  });
+
   it('marks as read and stays when the link is not one the app can open', async () => {
     setup([n({ id: 'a', link: '/settings' })]);
     await open();
@@ -237,25 +259,54 @@ describe('Notifications', () => {
   });
 });
 
-describe('D33 look', () => {
-  it('each notification is its own website card, 12 apart, with no hairlines between them', async () => {
+describe('Look (D36 item 23)', () => {
+  // D36 item 23 (client approved): a flat list (was one website card per notification), unread ones lightly
+  // highlighted, grouped Today / Earlier.
+  it('a flat list: full-width rows with a hairline between them, unread ones lightly highlighted', async () => {
     setup([n({ id: 'a' }), n({ id: 'b', read: true })]);
     await open();
-    const row = await screen.findByTestId('notifications.item.a');
-    expect(StyleSheet.flatten(row.props.style)).toMatchObject({
-      backgroundColor: colors.surface,
-      borderRadius: radius.card,
-      borderColor: colors.cardEdge,
-      boxShadow: shadows.card,
-    });
-    // The spacing sits on the swipe slot around the card (velocity tilt), so the "Mark as read" layer fits behind it.
-    expect(StyleSheet.flatten(screen.getByTestId('notifications.item.a.swipe').props.style)).toMatchObject({
-      marginHorizontal: spacing['4'],
-      marginBottom: spacing['3'],
-    });
-    expect(
-      screen.queryAllByTestId(/^notifications\.separator/, { includeHiddenElements: true }),
-    ).toHaveLength(0);
+    const unread = StyleSheet.flatten((await screen.findByTestId('notifications.item.a')).props.style);
+    const read = StyleSheet.flatten(screen.getByTestId('notifications.item.b').props.style);
+    expect(unread.backgroundColor).toBe(colors.surface2);
+    expect(read.backgroundColor).toBe(colors.surface);
+    for (const row of [unread, read]) {
+      expect(row.boxShadow).toBeUndefined();
+      expect(row.borderRadius ?? 0).toBe(0);
+      expect(row).toMatchObject({ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator });
+    }
+    // No side margins: the rows run edge to edge.
+    expect(StyleSheet.flatten(screen.getByTestId('notifications.item.a.swipe').props.style).marginHorizontal ?? 0).toBe(0);
+  });
+
+  it('groups the list under Today and Earlier, each shown only when it has notifications', async () => {
+    const now = new Date();
+    const earlier = new Date(now.getTime() - 3 * 86_400_000).toISOString();
+    setup([
+      n({ id: 'a', createdAt: now.toISOString() }),
+      n({ id: 'b', createdAt: earlier, read: true }),
+      n({ id: 'c', createdAt: earlier }),
+    ]);
+    await open();
+    expect(await screen.findByTestId('notifications.group.today')).toHaveTextContent('Today');
+    expect(screen.getByTestId('notifications.group.earlier')).toHaveTextContent('Earlier');
+    expect(screen.getByRole('header', { name: 'Today' })).toBeOnTheScreen();
+    const order = screen
+      .getAllByTestId(/^notifications\.(group\.[a-z]+|item\.[a-z])$/)
+      .map((el) => el.props.testID as string);
+    expect(order).toEqual([
+      'notifications.group.today',
+      'notifications.item.a',
+      'notifications.group.earlier',
+      'notifications.item.b',
+      'notifications.item.c',
+    ]);
+  });
+
+  it('only older notifications: no Today heading', async () => {
+    setup([n({ id: 'a', createdAt: '2026-01-02T10:00:00.000Z' })]);
+    await open();
+    expect(await screen.findByTestId('notifications.group.earlier')).toBeOnTheScreen();
+    expect(screen.queryByTestId('notifications.group.today')).toBeNull();
   });
 
   it('website row: title with the unread dot at its end, the message, then the time on its own line', async () => {

@@ -45,12 +45,13 @@ describe('Saved jobs', () => {
     expect(ids()).toEqual(['b', 'a']);
   });
 
-  // Client #5: the website footer is on every page (routes/__root.tsx).
-  it('the website footer closes the page', async () => {
+  // D36 item 1 (client approved 2026-12-20, reverses client #5 / D33 item 5): no page footer; its links are in
+  // Profile → More.
+  it('has no page footer', async () => {
     installJobsBackend({ jobs: [a], saved: saved(a) });
     await open();
     await screen.findByTestId('job.card.a');
-    expect(screen.getByTestId('saved.appFooter')).toBeOnTheScreen();
+    expect(screen.queryByTestId('saved.appFooter')).toBeNull();
   });
 
   // Website saved-jobs.tsx: the count and "Browse opportunities" share one row.

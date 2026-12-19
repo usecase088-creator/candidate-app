@@ -60,6 +60,20 @@ const ApplicationJobSchema = z
   })
   .loose();
 
+/**
+ * `interviewHistory` (formatApp parses the JSON column): the earlier slots of a rescheduled interview. Anything the app
+ * cannot read becomes null: it is extra detail, never a reason to fail the whole list.
+ */
+export const InterviewHistorySchema = z
+  .object({
+    rescheduleCount: z.number().nullish(),
+    history: z
+      .array(z.object({ interviewDate: z.string().nullish(), changedAt: z.string().nullish() }).loose())
+      .nullish()
+      .transform((v) => v ?? []),
+  })
+  .loose();
+
 /** One item of GET /api/applications (formatApp, ../job/backend/src/lib/helpers.ts). Dates are ISO strings. */
 export const ApplicationSchema = z
   .object({
@@ -93,6 +107,12 @@ export const ApplicationSchema = z
     joiningNote: z.string().nullish(),
     finalStatusNote: z.string().nullish(),
     updatedAt: z.string().nullish(),
+    // Milestone timestamps (D36 item 19: dates on the steps).
+    reviewedAt: z.string().nullish(),
+    interviewScheduledAt: z.string().nullish(),
+    offerSentAt: z.string().nullish(),
+    joinedAt: z.string().nullish(),
+    interviewHistory: InterviewHistorySchema.nullish().catch(null),
   })
   .loose();
 

@@ -1,11 +1,12 @@
 import { SignInPrompt } from '@/features/auth/components/SignInPrompt';
 import { useIsSignedIn } from '@/features/auth/sessionStore';
-import { ApplicationsScreen } from '@/features/applications/screens/ApplicationsScreen';
+import { MyJobsScreen } from '@/features/applications/screens/MyJobsScreen';
 
 export default function Applications() {
   const signedIn = useIsSignedIn();
   if (!signedIn) {
-    return <SignInPrompt testID="applications.signin" title="Sign in to see your applications" heading="/applications" />;
+    return <SignInPrompt testID="applications.signin" title="Sign in to see your jobs" heading="/applications" />;
   }
-  return <ApplicationsScreen />;
+  // D36 item 2: the tab is "My jobs" (Saved · Applied · Interviews).
+  return <MyJobsScreen />;
 }

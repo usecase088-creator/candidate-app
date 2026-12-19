@@ -120,12 +120,13 @@ describe('guards', () => {
 });
 
 describe('tabs', () => {
-  it('has Home, Search, Applications and Profile', async () => {
+  // D36 item 2: the Applications tab is "My jobs" (route and testID unchanged).
+  it('has Home, Search, My jobs and Profile', async () => {
     await startSignedIn();
     for (const [id, name] of [
       ['tabs.home', 'Home'],
       ['tabs.search', 'Search'],
-      ['tabs.applications', 'Applications'],
+      ['tabs.applications', 'My jobs'],
       ['tabs.profile', 'Profile'],
     ]) {
       expect(screen.getByTestId(id)).toBeOnTheScreen();
@@ -160,11 +161,12 @@ describe('login and logout', () => {
     expect(appQueryClient.getQueryData(['saved-jobs'])).toBeUndefined();
   });
 
-  it('after signing out, "Browse jobs without signing in" opens Home as a guest and stays there', async () => {
+  // D36 item 6: the ✕ replaces "Browse jobs without signing in".
+  it('after signing out, the ✕ opens Home as a guest and stays there', async () => {
     await startSignedIn();
     await act(() => useSession.getState().signOut('user'));
     await screen.findByTestId('login.screen');
-    await fireEvent.press(screen.getByTestId('login.browse'));
+    await fireEvent.press(screen.getByTestId('login.close'));
     expect(await screen.findByTestId('home.screen')).toBeOnTheScreen();
     expect(screen.queryByTestId('login.screen')).toBeNull();
     expect(screen.getByTestId('topbar.signin')).toBeOnTheScreen();

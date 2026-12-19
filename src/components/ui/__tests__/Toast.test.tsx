@@ -283,3 +283,45 @@ it('explains a missing provider', async () => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
   await expect(render(<Trigger message="x" />)).rejects.toThrow(/ToastProvider/);
 });
+
+// D36 item 7: after applying, the app opens Search; the toast carries a link to the application.
+describe('action', () => {
+  function WithAction({ onAction }: { onAction: () => void }) {
+    const toast = useToast();
+    return (
+      <Pressable
+        testID="trigger"
+        onPress={() =>
+          toast.show('Application submitted!', { variant: 'success', action: { label: 'View', onPress: onAction } })
+        }
+      />
+    );
+  }
+
+  it('shows an action button; pressing it runs the action and hides the toast', async () => {
+    const onAction = jest.fn();
+    await renderWithProviders(<WithAction onAction={onAction} />);
+    await fireEvent.press(screen.getByTestId('trigger'));
+    const button = screen.getByTestId('toast.action');
+    expect(button).toHaveTextContent('View');
+    expect(button.props.accessibilityLabel).toBe('View');
+    expect(button.props.accessibilityRole).toBe('button');
+    await fireEvent.press(button);
+    expect(onAction).toHaveBeenCalledTimes(1);
+    await advance(motion.duration.exit);
+    expect(screen.queryByTestId('toast')).toBeNull();
+  });
+
+  it('a toast with an action stays up longer, so there is time to reach it (at least 6 s)', async () => {
+    await renderWithProviders(<WithAction onAction={jest.fn()} />);
+    await fireEvent.press(screen.getByTestId('trigger'));
+    await advance(5999);
+    expect(screen.getByTestId('toast')).toBeOnTheScreen();
+  });
+
+  it('no action: no button', async () => {
+    await renderWithProviders(<Trigger message="Saved" />);
+    await fireEvent.press(screen.getByTestId('trigger'));
+    expect(screen.queryByTestId('toast.action')).toBeNull();
+  });
+});

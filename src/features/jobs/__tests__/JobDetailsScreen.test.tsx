@@ -4,8 +4,9 @@ import { router } from 'expo-router';
 import * as Network from 'expo-network';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { delay, http, HttpResponse } from 'msw';
-import { Dimensions, StyleSheet } from 'react-native';
+import { Share, StyleSheet } from 'react-native';
 
+import { candidateMe, formProfile } from '@/test/fixtures/jobs';
 import { createGate } from '@/test/msw/gate';
 import { API } from '@/test/msw/handlers';
 import { installJobsBackend, makeJob } from '@/test/msw/jobs';
@@ -80,10 +81,11 @@ describe('Job details: content (website wording)', () => {
 
   // Bug (2026-12-19): postedDays is always 0 from the backend; the header and the Posted stat use postedOn.
   it('the posted age comes from postedOn when postedDays is the stale 0', async () => {
-    installJobsBackend({ jobs: [{ ...full, postedDays: 0, postedOn: new Date(Date.now() - 3 * 86_400_000).toISOString() }] });
+    installJobsBackend({
+      jobs: [{ ...full, postedDays: 0, postedOn: new Date(Date.now() - 3 * 86_400_000).toISOString() }],
+    });
     await open();
     expect(await screen.findByText('Posted 3d ago')).toBeOnTheScreen();
-    expect(screen.getAllByText('3d ago').length).toBeGreaterThan(0);
   });
 
   it('posted today', async () => {
@@ -150,20 +152,21 @@ describe('Job details: content (website wording)', () => {
     expect(await screen.findByText('Plain text duties.')).toBeOnTheScreen();
   });
 
-  it('Compensation card: salary, experience, job type, location, posted', async () => {
+  // D36 item 11: each fact once. Job type, location and posted are in the header, so Compensation keeps the salary and
+  // the experience (the website repeats all four in tiles).
+  it('Compensation: salary and experience; job type, location and posted only in the header', async () => {
     installJobsBackend({ jobs: [full] });
     await open();
     await screen.findByText('Compensation');
     expect(screen.getByTestId('job.salary')).toHaveTextContent('₹3–4.5 LPA');
-    const stats = field('job.stats');
-    expect(stats.getByText('Experience')).toBeOnTheScreen();
-    expect(stats.getByText('1–5 yrs')).toBeOnTheScreen();
-    expect(stats.getByText('Job type')).toBeOnTheScreen();
-    expect(stats.getByText('Full-time')).toBeOnTheScreen();
-    expect(stats.getByText('Location')).toBeOnTheScreen();
-    expect(stats.getByText('Kolkata')).toBeOnTheScreen();
-    expect(stats.getByText('Posted')).toBeOnTheScreen();
-    expect(stats.getByText('3d ago')).toBeOnTheScreen();
+    expect(field('job.experience')).toBeTruthy();
+    expect(screen.getByTestId('job.experience')).toHaveTextContent('Experience: 1–5 yrs');
+    const comp = field('job.compensation');
+    expect(comp.queryByText('Full-time')).toBeNull();
+    expect(comp.queryByText('Kolkata')).toBeNull();
+    expect(comp.queryByText(/ago/)).toBeNull();
+    expect(screen.queryByTestId('job.stats')).toBeNull();
+    expect(screen.getAllByText('Full-time')).toHaveLength(1);
     expect(screen.getByText('Salary disclosed by hospital · Verified')).toBeOnTheScreen();
   });
 
@@ -189,8 +192,7 @@ describe('Job details: content (website wording)', () => {
     );
     await open();
     gate.open();
-    const stats = within(await screen.findByTestId('job.stats'));
-    expect(stats.getByText('2+ years in ICU')).toBeOnTheScreen();
+    expect(await screen.findByTestId('job.experience')).toHaveTextContent('Experience: 2+ years in ICU');
   });
 
   it('applicants: hidden at 0, singular, plural', async () => {
@@ -332,7 +334,7 @@ describe('Job details: D33 layout (website job page)', () => {
     });
   });
 
-  it('one card per section, in the website order, each with a 12/600 uppercase muted label', async () => {
+  it('one card per section, in the website order, each with a normal-case heading (D36 item 11)', async () => {
     installJobsBackend({ jobs: [full] });
     await open();
     await screen.findByTestId('job.match');
@@ -356,51 +358,23 @@ describe('Job details: D33 layout (website job page)', () => {
     }
     for (const label of ['About the role', 'About Seed City Hospital', 'Compensation', 'Match insights']) {
       const style = flat(screen.getByText(label).props.style);
-      expect(style).toMatchObject({
-        fontSize: 12,
-        textTransform: 'uppercase',
-        color: colors.mutedForeground,
-      });
-      expect(style.letterSpacing).toBeGreaterThan(0);
-      // Screen readers (and Maestro's `Match insights` text match) get the words, not shouted capitals.
-      expect(screen.getByText(label).props.accessibilityLabel).toBe(label);
+      // Was the website's 12-pt uppercase muted label; the client approved plain headings (D36 item 11).
+      expect(style.textTransform).toBeUndefined();
+      expect(style.color).toBe(colors.foreground);
+      expect(style.fontSize).toBe(14);
+      expect(style.fontFamily).toBe('Inter_600SemiBold');
+      expect(screen.getByRole('header', { name: label })).toBeOnTheScreen();
     }
     expect(screen.getByRole('header', { name: 'About the role' })).toBeOnTheScreen();
   });
 
-  it('compensation: 20/600 salary with a smaller LPA, the stats as a 2x2 grid of tiles', async () => {
+  it('compensation: 20/600 salary with a smaller LPA', async () => {
     installJobsBackend({ jobs: [full] });
     await open();
     const salary = await screen.findByTestId('job.salary');
     expect(flat(salary.props.style).fontSize).toBe(20);
     expect(flat(salary.props.style).fontVariant).toEqual(['tabular-nums']);
     expect(flat(screen.getByTestId('job.salary.unit').props.style).color).toBe(colors.mutedForeground);
-    const stat = screen.getByTestId('job.stats.experience');
-    expect(flat(stat.props.style)).toMatchObject({ backgroundColor: colors.surface2, borderWidth: 1 });
-    expect(flat(screen.getByText('Experience').props.style).textTransform).toBe('uppercase');
-  });
-
-  // Seen on the phone (2026-12-12): tabular figures widen the hyphen, so "Full-time" read "Full - time". Only values
-  // with digits get them.
-  // Found on the phone (2026-12-20, 320 pt, font scale 2): two tiles per row split "EXPERIENC/E" and "Full-tim/e".
-  // At large text the tiles stack, one per row.
-  it('at large text the stat tiles stack one per row; at normal text two per row', async () => {
-    const dims = jest.spyOn(Dimensions, 'get').mockImplementation(() => ({ width: 320, height: 640, scale: 2, fontScale: 2 }));
-    installJobsBackend({ jobs: [full] });
-    await open();
-    expect(flat((await screen.findByTestId('job.stats.experience')).props.style).flexBasis).toBe('100%');
-    dims.mockRestore();
-  });
-
-  it('stat values with digits use tabular figures; words like "Full-time" do not', async () => {
-    installJobsBackend({ jobs: [full] });
-    await open();
-    const tiles = within(await screen.findByTestId('job.stats'));
-    const typeValue = within(screen.getByTestId('job.stats.type')).getAllByText(/./).at(-1);
-    expect(flat(typeValue?.props.style).fontVariant).toBeUndefined();
-    const expValue = within(screen.getByTestId('job.stats.experience')).getAllByText(/\d/).at(-1);
-    expect(flat(expValue?.props.style).fontVariant).toEqual(['tabular-nums']);
-    expect(tiles.getByTestId('job.stats.type')).toBeOnTheScreen();
   });
 
   it('match insights is a compact white card with the label and the ring', async () => {
@@ -454,7 +428,9 @@ describe('Job details: Apply Now and Save', () => {
     await screen.findByText('Compensation');
     await waitFor(() => expect(backend.calls).toContain('GET /api/saved-jobs'));
     await fireEvent.press(screen.getByTestId('job.savebutton'));
-    await waitFor(() => expect(screen.getByTestId('job.savebutton').props.accessibilityState.selected).toBe(true));
+    await waitFor(() =>
+      expect(screen.getByTestId('job.savebutton').props.accessibilityState.selected).toBe(true),
+    );
     expect(await screen.findByText('Job saved')).toBeOnTheScreen();
     expect(backend.saved.map((s) => s.job.id)).toEqual(['j1']);
 
@@ -599,5 +575,130 @@ describe('Job details: signed out', () => {
     await renderRouter(appRoutes, { initialUrl: '/job/j1' });
     expect(await screen.findByTestId('job.header')).toBeOnTheScreen();
     expect(screen.queryByTestId('login.screen')).toBeNull();
+  });
+});
+
+describe('Job details: D36 client round', () => {
+  // Item 20: shown when the hospital filled them in.
+  it('shift and sub-speciality sit in the header meta row when filled in, and are left out when not', async () => {
+    installJobsBackend({
+      jobs: [{ ...full, shift: 'Night shift', subSpecialty: 'Cardiac ICU' }, makeJob({ id: 'j2' })],
+    });
+    await open();
+    const header = within(await screen.findByTestId('job.header'));
+    expect(header.getByTestId('job.meta.shift')).toHaveTextContent('Night shift');
+    expect(header.getByTestId('job.meta.subSpecialty')).toHaveTextContent('Cardiac ICU');
+  });
+
+  it('no shift or sub-speciality: no empty meta items', async () => {
+    installJobsBackend({ jobs: [{ ...full, shift: null, subSpecialty: null }] });
+    await open();
+    await screen.findByTestId('job.header');
+    expect(screen.queryByTestId('job.meta.shift')).toBeNull();
+    expect(screen.queryByTestId('job.meta.subSpecialty')).toBeNull();
+  });
+
+  // Item 15: why you match, from the same rules as the score.
+  it('under the match score: Role, Experience, City and Skills, each marked as met or not', async () => {
+    installJobsBackend({
+      jobs: [full],
+      me: {
+        ...candidateMe,
+        profile: { ...formProfile, city: 'Pune', state: 'Maharashtra', preferredLocations: [] },
+      },
+    });
+    await open();
+    const why = within(await screen.findByTestId('job.match.why'));
+    expect(why.getByTestId('job.match.why.role').props.accessibilityLabel).toBe('Role matches');
+    expect(why.getByTestId('job.match.why.experience').props.accessibilityLabel).toBe('Experience matches');
+    expect(why.getByTestId('job.match.why.city').props.accessibilityLabel).toBe('City does not match');
+    expect(why.getByTestId('job.match.why.skills').props.accessibilityLabel).toBe('Skills match');
+    expect(why.getByText('Role')).toBeOnTheScreen();
+    expect(why.getByText('City')).toBeOnTheScreen();
+  });
+
+  it('no score: no breakdown', async () => {
+    installJobsBackend({
+      jobs: [{ ...full, matchPercent: null }],
+      me: { ...candidateMe, profile: formProfile },
+    });
+    await open();
+    await screen.findByText('Complete your profile for a personalized match.');
+    expect(screen.queryByTestId('job.match.why')).toBeNull();
+  });
+
+  // Item 11: past the header card, the role moves into the top bar and quick tabs appear.
+  it('after scrolling past the header the title becomes the role and the quick tabs appear', async () => {
+    installJobsBackend({ jobs: [full] });
+    await open();
+    const header = await screen.findByTestId('job.header');
+    expect(screen.getByTestId('stack.header.title')).toHaveTextContent('Job details');
+    expect(screen.queryByTestId('job.tabs')).toBeNull();
+    await fireEvent(header, 'layout', { nativeEvent: { layout: { x: 16, y: 12, width: 328, height: 200 } } });
+    await fireEvent.scroll(screen.getByTestId('job.screen.scroll'), {
+      nativeEvent: {
+        contentOffset: { x: 0, y: 260 },
+        contentSize: { width: 360, height: 2000 },
+        layoutMeasurement: { width: 360, height: 700 },
+      },
+    });
+    expect(screen.getByTestId('stack.header.title')).toHaveTextContent('Staff Nurse');
+    const tabs = within(screen.getByTestId('job.tabs'));
+    for (const [id, label] of [
+      ['overview', 'Overview'],
+      ['salary', 'Salary'],
+      ['hospital', 'Hospital'],
+      ['match', 'Match'],
+    ] as const) {
+      const tab = tabs.getByTestId(`job.tab.${id}`);
+      expect(tab).toHaveTextContent(label);
+      expect(tab.props.accessibilityRole).toBe('tab');
+    }
+    await fireEvent.press(tabs.getByTestId('job.tab.salary'));
+    expect(tabs.getByTestId('job.tab.salary').props.accessibilityState).toMatchObject({ selected: true });
+    // Back above the header: the short title again, no tabs.
+    await fireEvent.scroll(screen.getByTestId('job.screen.scroll'), {
+      nativeEvent: {
+        contentOffset: { x: 0, y: 0 },
+        contentSize: { width: 360, height: 2000 },
+        layoutMeasurement: { width: 360, height: 700 },
+      },
+    });
+    expect(screen.getByTestId('stack.header.title')).toHaveTextContent('Job details');
+    expect(screen.queryByTestId('job.tabs')).toBeNull();
+  });
+
+  it('no hospital text: no Hospital tab', async () => {
+    installJobsBackend({ jobs: [{ ...full, hospitalAbout: null }] });
+    await open();
+    const header = await screen.findByTestId('job.header');
+    await fireEvent(header, 'layout', { nativeEvent: { layout: { x: 16, y: 12, width: 328, height: 200 } } });
+    await fireEvent.scroll(screen.getByTestId('job.screen.scroll'), {
+      nativeEvent: {
+        contentOffset: { x: 0, y: 260 },
+        contentSize: { width: 360, height: 2000 },
+        layoutMeasurement: { width: 360, height: 700 },
+      },
+    });
+    expect(screen.getByTestId('job.tab.overview')).toBeOnTheScreen();
+    expect(screen.queryByTestId('job.tab.hospital')).toBeNull();
+  });
+
+  // Item 24: share the job link on WhatsApp or any app.
+  it('the share button in the top bar sends the role, hospital and the website link', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
+    installJobsBackend({ jobs: [full] });
+    await open();
+    await screen.findByTestId('job.header');
+    const button = within(screen.getByTestId('stack.header')).getByTestId('job.share');
+    expect(button.props.accessibilityLabel).toBe('Share job');
+    await fireEvent.press(button);
+    expect(share).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'Staff Nurse at Seed City Hospital\nhttps://apronhanger.work/jobs/j1',
+        title: 'Staff Nurse',
+      }),
+    );
+    share.mockRestore();
   });
 });

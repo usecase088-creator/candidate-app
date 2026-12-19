@@ -19,7 +19,7 @@ import { API } from '@/test/msw/handlers';
 import { installJobsBackend } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
-import { colors, fontSizes, radius, shadows, spacing } from '@/theme/tokens';
+import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
 import { APPLICATIONS_KEY } from '../hooks/queryKeys';
 import { APPLICATIONS_LIST_PROPS } from '../screens/ApplicationsScreen';
@@ -47,23 +47,22 @@ const tab = (name: string) =>
   screen.getByTestId(`applications.tab.${name.toLowerCase().replace(/\s+/g, '-')}`);
 
 describe('My Applications: content (website wording)', () => {
-  it('title, count with the fetch time, and the eight seeded rows, newest first', async () => {
+  it('title, count, and the eight seeded rows, newest first', async () => {
     installApplicationsBackend({ apps: [...seededApplications] as never });
     await open();
-    expect(await screen.findByRole('header', { name: 'My Applications' })).toBeOnTheScreen();
-    expect(await screen.findByText(/^8 applications · fetched at \d{2}:\d{2} (am|pm)$/)).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'My jobs' })).toBeOnTheScreen();
+    expect(await screen.findByText('8 applications')).toBeOnTheScreen();
     for (const row of seededApplications)
       expect(screen.getByTestId(`application.row.${row.id}`)).toBeOnTheScreen();
   });
 
-  it('D32 round 2: the fetch time stays (website wording) but reads as a 12-pt muted timestamp', async () => {
+  // D36 item 28 (client approved): no website "fetched at" time; pull down to refresh, as in other apps.
+  it('shows no "fetched at" time next to the count', async () => {
     installApplicationsBackend({ apps: [applied] as never });
     await open();
-    const fetched = await screen.findByTestId('applications.fetched');
-    expect(fetched).toHaveTextContent(/· fetched at \d{2}:\d{2} (am|pm)$/);
-    const style = StyleSheet.flatten(fetched.props.style);
-    expect(style.fontSize).toBe(fontSizes.sm.fontSize);
-    expect(style.color).toBe(colors.mutedForeground);
+    expect(await screen.findByTestId('applications.count')).toHaveTextContent('1 application');
+    expect(screen.queryByTestId('applications.fetched')).toBeNull();
+    expect(screen.queryByText(/fetched at/)).toBeNull();
   });
 
   it('D33: each application is its own website card (white, radius 16, faint edge, card shadow, 12 apart)', async () => {
@@ -83,7 +82,7 @@ describe('My Applications: content (website wording)', () => {
   it('says "1 application" for one', async () => {
     installApplicationsBackend({ apps: [applied] as never });
     await open();
-    expect(await screen.findByText(/^1 application · fetched at/)).toBeOnTheScreen();
+    expect(await screen.findByText('1 application')).toBeOnTheScreen();
   });
 
   it('every row shows what the website shows: role, hospital · city, applied date, status, last update', async () => {

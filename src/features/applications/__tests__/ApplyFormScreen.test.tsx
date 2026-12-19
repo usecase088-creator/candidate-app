@@ -122,8 +122,9 @@ describe('Apply with the structured form: the form', () => {
     expect(to.getByText('Radiology Technician · Seed Valley Care Centre')).toBeOnTheScreen();
   });
 
-  it('"Edit & apply" on the chooser opens it', async () => {
-    setup();
+  // D36 item 13: the chooser offers the form only while there is no profile ("Start form").
+  it('"Start form" on the chooser opens it', async () => {
+    setup({ me: { ...applicantMe, cvSource: null, profile: null } });
     await startSignedIn('/apply/job-1', 'apply.screen');
     await fireEvent.press(await screen.findByTestId('apply.choice.form'));
     expect(await screen.findByTestId('apply.form.screen')).toBeOnTheScreen();
@@ -190,7 +191,7 @@ describe('Apply with the structured form: readiness and steps', () => {
 describe('Apply with the structured form: submit', () => {
   // Button to progress (client list 2026-12-18), as Quick Apply and Upload & apply: while the application is sent the
   // button becomes a sweeping bar, then a check; the form stays (no "Already applied" flash), then My Applications.
-  it('"Submit application" becomes a progress bar, then a check, then My Applications', async () => {
+  it('"Submit application" becomes a progress bar, then a check, then Search (D36 item 7)', async () => {
     const apps = setup({ jobs: [jobWithQuestions] });
     server.use(
       http.post(`${API}/api/applications`, async ({ request }) => {
@@ -206,17 +207,17 @@ describe('Apply with the structured form: submit', () => {
     expect(await screen.findByTestId('builder.submit.progress.sweep')).toBeOnTheScreen();
     expect(await screen.findByTestId('builder.submit.success')).toBeOnTheScreen();
     expect(screen.queryByTestId('apply.form.applied')).toBeNull();
-    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    expect(await screen.findByTestId('search.screen')).toBeOnTheScreen();
   });
 
-  it('sends the form profile and the answers, saves no profile, says "Application submitted!" and opens My Applications', async () => {
+  it('sends the form profile and the answers, saves no profile, says "Application submitted!" and opens Search (D36 item 7)', async () => {
     const apps = setup({ jobs: [jobWithQuestions] });
     await open();
     await toStep(REVIEW);
     await answerAll();
     await fireEvent.press(screen.getByTestId('builder.submit'));
     expect(await screen.findByText('Application submitted!')).toBeOnTheScreen();
-    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    expect(await screen.findByTestId('search.screen')).toBeOnTheScreen();
     expect(apps.bodies[0]).toMatchObject({
       jobId: 'job-1',
       cvSource: 'form',
@@ -236,7 +237,7 @@ describe('Apply with the structured form: submit', () => {
     expect(await screen.findByTestId('builder.progress')).toHaveTextContent('Step 1 of 16');
     await toStep(REVIEW);
     await fireEvent.press(screen.getByTestId('builder.submit'));
-    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    expect(await screen.findByTestId('search.screen')).toBeOnTheScreen();
     expect(await loadDraft(candidateUser.id)).toEqual(draft);
   });
 
@@ -250,7 +251,7 @@ describe('Apply with the structured form: submit', () => {
     await next();
     expect(screen.getByTestId('builder.review.attachment')).toHaveTextContent('my-cv.pdf');
     await fireEvent.press(screen.getByTestId('builder.submit'));
-    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    expect(await screen.findByTestId('search.screen')).toBeOnTheScreen();
     expect(apps.calls.filter((c) => c.startsWith('POST'))).toEqual([
       'POST /api/upload/cv',
       'POST /api/applications',
@@ -336,7 +337,7 @@ describe('Apply with the structured form: submit', () => {
     expect(await screen.findByText('Try again')).toBeOnTheScreen();
     refuse = false;
     await fireEvent.press(screen.getByTestId('builder.submit'));
-    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    expect(await screen.findByTestId('search.screen')).toBeOnTheScreen();
     expect(apps.calls.filter((c) => c === 'POST /api/upload/cv')).toHaveLength(1);
   });
 });

@@ -6,6 +6,7 @@ import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-lib
 import { delay, http, HttpResponse } from 'msw';
 import { AccessibilityInfo, ScrollView, StyleSheet } from 'react-native';
 
+import { useFilterStore } from '@/features/jobs/filterStore';
 import { haptic } from '@/lib/haptics';
 import { applicantMe, applied, jobQuestions } from '@/test/fixtures/applications';
 import { installApplicationsBackend } from '@/test/msw/applications';
@@ -54,33 +55,18 @@ afterEach(() => {
 
 const open = (id = 'job-1') => startSignedIn(`/apply/${id}`, 'apply.screen');
 
-type JsonNode = { type?: string; props?: Record<string, unknown>; children?: unknown[] | null };
-/** The rendered tree under the node with this testID (host JSON, so icons show their `name`). */
-function subtree(testID: string): JsonNode[] {
-  const all: JsonNode[] = [];
-  let inside = false;
-  const walk = (n: unknown, under: boolean) => {
-    if (!n || typeof n !== 'object') return;
-    if (Array.isArray(n)) return n.forEach((c) => walk(c, under));
-    const node = n as JsonNode;
-    const here = under || node.props?.testID === testID;
-    if (here) {
-      inside = true;
-      all.push(node);
-    }
-    node.children?.forEach((c) => walk(c, here));
-  };
-  walk(screen.toJSON(), false);
-  return inside ? all : [];
-}
 const setup = (over: { jobs?: unknown[]; me?: unknown; apps?: unknown[] } = {}) => {
   const jobs = installJobsBackend({ jobs: (over.jobs ?? [job]) as never, me: over.me ?? applicantMe });
   const apps = installApplicationsBackend({ apps: (over.apps ?? []) as never });
   return { jobs, apps };
 };
 
-describe('Apply chooser: content (website wording)', () => {
-  it('shows what you are applying for and the choice sentence', async () => {
+// D36 item 13 (client approved): one simple Apply. With a profile: one main button "Apply with my profile", a smaller
+// "Use a different CV", then the job questions. Without one: the form is the only way (the website locks CV upload
+// until the form is done once), so the screen offers "Start form". The website's three method cards and long
+// explanations are gone.
+describe('Apply chooser: one simple Apply (D36 item 13)', () => {
+  it('shows what you are applying for', async () => {
     setup();
     await open();
     expect(await screen.findByText('Applying for')).toBeOnTheScreen();
@@ -91,148 +77,70 @@ describe('Apply chooser: content (website wording)', () => {
     expect(card.getByText(/Seed Valley Care Centre/).props.children).toBe(
       'Seed Valley Care Centre ·\u00A0Bengaluru, Karnataka',
     );
-    // Website apply.$jobId.index.tsx:87-90: the Verified badge sits beside the role in one wrapping row.
     const titleRow = screen.getByTestId('apply.job.titleRow');
-    expect(StyleSheet.flatten(titleRow.props.style)).toMatchObject({
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-    });
-    expect(within(titleRow).getByText('Radiology Technician')).toBeOnTheScreen();
+    expect(StyleSheet.flatten(titleRow.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
     expect(within(titleRow).getByTestId('apply.job.verified')).toBeOnTheScreen();
-    expect(screen.getByText('Choose one way to apply')).toBeOnTheScreen();
-    expect(screen.getByText(/Use the structured form/)).toBeOnTheScreen();
-    expect(screen.getByText(/not both for the same application/)).toBeOnTheScreen();
   });
 
-  it('with a saved form CV: Edit & apply, Upload & apply, and Quick Apply in the sticky bar', async () => {
+  it('with a profile: "Apply with my profile", then a smaller "Use a different CV", both in the sticky bar', async () => {
     setup();
     await open();
-    expect(await screen.findByText('Structured form')).toBeOnTheScreen();
-    expect(
-      screen.getByText('15-step form that builds your professional CV and syncs to recruiters.'),
-    ).toBeOnTheScreen();
-    expect(within(screen.getByTestId('apply.choice.form')).getByText('Edit & apply')).toBeOnTheScreen();
-    expect(screen.queryByTestId('apply.recommended')).not.toBeOnTheScreen();
-    expect(screen.getByText('Upload CV')).toBeOnTheScreen();
-    expect(
-      screen.getByText("Submit a PDF or DOCX only. Your portal form CV won't be used for this application."),
-    ).toBeOnTheScreen();
-    expect(screen.getByTestId('apply.choice.upload')).toBeEnabled();
-    expect(screen.getAllByText('Quick Apply').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('One tap with your saved form CV')).toBeOnTheScreen();
-    expect(screen.getByTestId('apply.quick')).toBeEnabled();
-    // D32: the Quick Apply CTA is the sticky bar at the bottom (apply.quick.card keeps its testID), not the last card.
-    const bar = screen.getByTestId('apply.quick.card');
-    expect(bar.props.accessibilityRole).toBe('toolbar');
-    expect(within(bar).getByTestId('apply.quick')).toBeOnTheScreen();
-    expect(within(bar).getByText('One tap with your saved form CV')).toBeOnTheScreen();
+    const bar = within(await screen.findByTestId('apply.quick.card'));
+    const main = bar.getByTestId('apply.quick');
+    expect(main).toHaveTextContent('Apply with my profile');
+    expect(main.props.accessibilityLabel).toBe('Apply with my profile');
+    expect(main).toBeEnabled();
+    expect(bar.getByTestId('apply.quick.icon')).toBeOnTheScreen();
+    const other = bar.getByTestId('apply.choice.upload');
+    expect(other).toHaveTextContent('Use a different CV');
+    expect(other.props.accessibilityLabel).toBe('Use a different CV');
+    // The main action is the filled one; the other is a quiet text button under it.
+    expect(StyleSheet.flatten(main.props.style).backgroundColor).toBe(colors.primary);
+    expect(StyleSheet.flatten(other.props.style).backgroundColor).toBe('transparent');
+    expect(bar.getByTestId('apply.bar.stack')).toBeOnTheScreen();
     expect(within(screen.getByTestId('apply.screen.scroll')).queryByTestId('apply.quick')).toBeNull();
   });
 
-  it('D32: the apply methods are pressable rows with an icon tile and a Recommended pill', async () => {
-    setup({ me: noProfile });
+  it('the website method cards and long explanations are gone', async () => {
+    setup();
     await open();
-    const form = await screen.findByTestId('apply.choice.form');
-    expect(form.props.accessibilityRole).toBe('button');
-    expect(within(form).getByTestId('apply.choice.form.icon')).toBeOnTheScreen();
-    expect(within(form).getByTestId('apply.recommended')).toHaveTextContent('Recommended');
-    expect(within(form).getByText('Structured form')).toBeOnTheScreen();
-    const upload = screen.getByTestId('apply.choice.upload');
-    expect(upload).toBeDisabled();
-    expect(within(upload).getByTestId('apply.choice.upload.icon')).toBeOnTheScreen();
-    expect(within(upload).getByText('Upload & apply')).toBeOnTheScreen();
-    // Applying-for row: a logo tile with the hospital's initials when there is no logo.
-    expect(within(screen.getByTestId('apply.job')).getByTestId('apply.job.logo')).toBeOnTheScreen();
+    await screen.findByTestId('apply.quick');
+    for (const text of [
+      'Choose one way to apply',
+      'Structured form',
+      '15-step form that builds your professional CV and syncs to recruiters.',
+      "Submit a PDF or DOCX only. Your portal form CV won't be used for this application.",
+      'One tap with your saved form CV',
+    ]) {
+      expect(screen.queryByText(text)).not.toBeOnTheScreen();
+    }
+    expect(screen.queryByTestId('apply.choice.form')).toBeNull();
+    expect(screen.queryByTestId('apply.recommended')).toBeNull();
   });
 
-  it('without a form CV: Start form is Recommended, CV upload is locked with the reason, Quick Apply is locked', async () => {
-    setup({ me: noProfile });
+  it('"Use a different CV" opens the CV upload for this job', async () => {
+    setup();
     await open();
-    expect(await screen.findByText('Structured form')).toBeOnTheScreen();
-    expect(within(screen.getByTestId('apply.choice.form')).getByText('Start form')).toBeOnTheScreen();
-    expect(screen.getByTestId('apply.recommended')).toHaveTextContent('Recommended');
-    expect(
-      screen.getByText('You must complete the structured form once before you can use CV upload.'),
-    ).toBeOnTheScreen();
-    expect(screen.getByTestId('apply.choice.upload')).toBeDisabled();
-    expect(
-      screen.getByText('Quick Apply unlocks after you complete the structured form once.'),
-    ).toBeOnTheScreen();
-    expect(screen.queryByTestId('apply.quick')).not.toBeOnTheScreen();
+    await fireEvent.press(await screen.findByTestId('apply.choice.upload'));
+    expect(await screen.findByTestId('apply.upload.screen')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/apply/job-1/upload');
   });
 
-  it('a profile below 30 percent counts as no form CV', async () => {
+  it('without a profile: "Start form" is the one action, with a short reason; no Quick Apply, no CV upload', async () => {
+    setup({ me: noProfile });
+    await open();
+    const bar = within(await screen.findByTestId('apply.start.card'));
+    expect(bar.getByTestId('apply.choice.form')).toHaveTextContent('Start form');
+    expect(screen.getByText('Fill in your profile once. After that you can apply with one tap.')).toBeOnTheScreen();
+    expect(screen.queryByTestId('apply.quick')).toBeNull();
+    expect(screen.queryByTestId('apply.choice.upload')).toBeNull();
+  });
+
+  it('a profile below 30 percent counts as no profile', async () => {
     setup({ me: { ...applicantMe, profile: { ...applicantMe.profile, completeness: 29 } } });
     await open();
-    expect(
-      await screen.findByText('Quick Apply unlocks after you complete the structured form once.'),
-    ).toBeOnTheScreen();
-  });
-
-  // D32 round 2: a row has one affordance (the CTA line, which is also its spoken name), not a link and a chevron;
-  // the description wraps instead of being cut mid-sentence.
-  it('a method row has its CTA line and no chevron, and its description is never cut', async () => {
-    setup();
-    await open();
-    await screen.findByText('Structured form');
-    for (const id of ['apply.choice.form', 'apply.choice.upload']) {
-      const nodes = subtree(id);
-      expect(nodes.length).toBeGreaterThan(0);
-      const chevrons = nodes.filter((n) => JSON.stringify(n.props?.name ?? '').includes('chevron'));
-      expect(chevrons).toHaveLength(0);
-    }
-    expect(
-      screen.getByText("Submit a PDF or DOCX only. Your portal form CV won't be used for this application.")
-        .props.numberOfLines,
-    ).toBeUndefined();
-    expect(within(screen.getByTestId('apply.choice.upload')).getByText('Upload & apply')).toBeOnTheScreen();
-  });
-
-  // Review D35 (#3): "Apply" four times on one screen hid which one was the real action. The bar's button says
-  // "Quick Apply" with a bolt (website apply.$jobId.index.tsx:160), next to the sub-line; no second "Quick Apply" title.
-  it('the Quick Apply bar: the 12-pt sub-line, then a "Quick Apply" button with a bolt', async () => {
-    setup();
-    await open();
-    const text = await screen.findByTestId('apply.quick.text');
-    expect(StyleSheet.flatten(text.props.style).flex).toBe(1);
-    const subtitle = within(text).getByText('One tap with your saved form CV');
-    expect(subtitle.props.numberOfLines).toBe(2);
-    expect(StyleSheet.flatten(subtitle.props.style).fontSize).toBe(12);
-    const bar = within(screen.getByTestId('apply.quick.card'));
-    expect(bar.getAllByText('Quick Apply')).toHaveLength(1);
-    expect(within(screen.getByTestId('apply.quick')).getByText('Quick Apply')).toBeOnTheScreen();
-    expect(screen.getByTestId('apply.quick.icon')).toBeOnTheScreen();
-    expect(bar.queryByText('Apply')).not.toBeOnTheScreen();
-    // The button keeps its width; the text, not the button, gives way.
-    expect(StyleSheet.flatten(screen.getByTestId('apply.quick.button').props.style).flexShrink).toBe(0);
-  });
-
-  // Client review 2026-12-12: the method rows looked flat; the website ChoiceCard is a raised card with a real button.
-  it('each method is a raised card with a button-style CTA and an arrow; the recommended one has a brand ring', async () => {
-    setup({ me: noProfile });
-    await open();
-    const form = StyleSheet.flatten((await screen.findByTestId('apply.choice.form')).props.style);
-    expect(form).toMatchObject({
-      backgroundColor: colors.surface,
-      borderRadius: radius.card,
-      boxShadow: shadows.card,
-      borderWidth: 2,
-      borderColor: colors.brand,
-    });
-    const upload = StyleSheet.flatten(screen.getByTestId('apply.choice.upload').props.style);
-    expect(upload).toMatchObject({
-      borderRadius: radius.card,
-      boxShadow: shadows.card,
-      borderColor: colors.cardEdge,
-    });
-    const startForm = StyleSheet.flatten(screen.getByTestId('apply.choice.form.cta').props.style);
-    expect(startForm.backgroundColor).toBe(colors.primary);
-    expect(screen.getByTestId('apply.choice.form.cta.icon')).toBeOnTheScreen();
-    const uploadCta = StyleSheet.flatten(screen.getByTestId('apply.choice.upload.cta').props.style);
-    expect(uploadCta).toMatchObject({ backgroundColor: colors.surface, borderColor: colors.border });
-    // Review D35 (#25): the CTAs had different widths; both span the text column, label centred.
-    for (const cta of [startForm, uploadCta])
-      expect(cta).toMatchObject({ alignSelf: 'stretch', justifyContent: 'center' });
+    expect(await screen.findByTestId('apply.choice.form')).toBeOnTheScreen();
+    expect(screen.queryByTestId('apply.quick')).toBeNull();
   });
 
   it('"Applying for" is a white bordered card with the label in small capitals (website)', async () => {
@@ -246,30 +154,6 @@ describe('Apply chooser: content (website wording)', () => {
     });
     expect(StyleSheet.flatten(screen.getByText('Applying for').props.style).textTransform).toBe('uppercase');
   });
-
-  it('every button has a spoken label', async () => {
-    setup();
-    await open();
-    await screen.findByText('Structured form');
-    expect(screen.getByLabelText('Structured form, Edit & apply')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Upload CV, Upload & apply')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Quick Apply')).toBeOnTheScreen();
-  });
-
-  it('R3 #12: a method row speaks its title, the Recommended pill and the CTA; the description is the hint', async () => {
-    setup({ me: noProfile });
-    await open();
-    const form = await screen.findByTestId('apply.choice.form');
-    expect(form.props.accessibilityLabel).toBe('Structured form, Recommended, Start form');
-    expect(form.props.accessibilityHint).toBe(
-      '15-step form that builds your professional CV and syncs to recruiters.',
-    );
-    const upload = screen.getByTestId('apply.choice.upload');
-    expect(upload.props.accessibilityLabel).toBe('Upload CV, Upload & apply');
-    expect(upload.props.accessibilityHint).toBe(
-      'You must complete the structured form once before you can use CV upload.',
-    );
-  });
 });
 
 describe('Apply chooser: already applied', () => {
@@ -282,7 +166,7 @@ describe('Apply chooser: already applied', () => {
         'You have already submitted an application for Radiology Technician at Seed Valley Care Centre.',
       ),
     ).toBeOnTheScreen();
-    expect(screen.queryByText('Choose one way to apply')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('apply.quick')).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('apply.applied.view'));
     expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
   });
@@ -293,7 +177,7 @@ describe('Apply chooser: already applied', () => {
       http.get(`${API}/api/applications`, () => HttpResponse.json({ error: 'boom' }, { status: 500 })),
     );
     await open();
-    expect(await screen.findByText('Choose one way to apply')).toBeOnTheScreen();
+    expect(await screen.findByTestId('apply.quick')).toBeOnTheScreen();
   });
 });
 
@@ -340,9 +224,7 @@ describe('Apply chooser: loading, offline, error, not found', () => {
     );
     await open();
     expect(await screen.findByTestId('apply.error')).toBeOnTheScreen();
-    expect(
-      screen.queryByText('Quick Apply unlocks after you complete the structured form once.'),
-    ).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('apply.choice.form')).not.toBeOnTheScreen();
   });
 
   it('offline: a clear message instead of a spinner for ever', async () => {
@@ -357,12 +239,26 @@ describe('Apply chooser: loading, offline, error, not found', () => {
 });
 
 describe('Quick Apply', () => {
-  it('applies with the saved profile, says "Application submitted!" and goes to My Applications', async () => {
+  // D36 item 7 (client, like Naukri): after applying the user lands on Search with the search he had chosen, and keeps
+  // applying from there. The toast links to the new application.
+  it('after applying: Search keeps the chosen search, and the toast "View" opens the new application', async () => {
+    setup();
+    await open();
+    useFilterStore.getState().setQuery('Radiology');
+    await fireEvent.press(await screen.findByTestId('apply.quick'));
+    expect(await screen.findByTestId('search.screen')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/search');
+    expect(useFilterStore.getState().query).toBe('Radiology');
+    await fireEvent.press(screen.getByTestId('toast.action'));
+    expect(screen).toHavePathname('/application/new-1');
+  }, 20_000);
+
+  it('applies with the saved profile, says "Application submitted!" and goes to Search (D36 item 7)', async () => {
     const { apps } = setup();
     await open();
     await fireEvent.press(await screen.findByTestId('apply.quick'));
     expect(await screen.findByText('Application submitted!')).toBeOnTheScreen();
-    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    expect(await screen.findByTestId('search.screen')).toBeOnTheScreen();
     // D32: medium impact when the primary action lands, success notification on the outcome.
     expect(haptic).toHaveBeenCalledWith('medium');
     // R3 #7: one success haptic (the toast's), not two.
@@ -377,7 +273,7 @@ describe('Quick Apply', () => {
 
   // Button to progress (client list 2026-12-18), as Upload & apply and Accept already do: while the request runs the
   // button becomes a sweeping bar, then a check, then My Applications opens.
-  it('the Quick Apply button becomes a progress bar, then a check, then My Applications', async () => {
+  it('the Quick Apply button becomes a progress bar, then a check, then Search (D36 item 7)', async () => {
     const { apps } = setup();
     server.use(
       http.post(`${API}/api/applications`, async ({ request }) => {
@@ -392,7 +288,7 @@ describe('Quick Apply', () => {
     expect(await screen.findByTestId('apply.quick.success')).toBeOnTheScreen();
     // The refreshed applications now hold this job: the chooser must not swap to the "Already applied" page.
     expect(screen.queryByTestId('apply.applied')).toBeNull();
-    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    expect(await screen.findByTestId('search.screen')).toBeOnTheScreen();
   });
 
   it('shows "Submitting…" and ignores a second tap while the request runs', async () => {
@@ -409,7 +305,7 @@ describe('Quick Apply', () => {
     await fireEvent.press(button);
     await fireEvent.press(button);
     expect(await within(screen.getByTestId('apply.quick')).findByText('Submitting…')).toBeOnTheScreen();
-    await waitFor(() => expect(screen.getByTestId('applications.screen')).toBeOnTheScreen());
+    await waitFor(() => expect(screen.getByTestId('search.screen')).toBeOnTheScreen());
     expect(apps.bodies).toHaveLength(1);
   });
 
@@ -455,13 +351,18 @@ describe('Quick Apply', () => {
 });
 
 describe('Job questions on the chooser', () => {
-  it('are shown with the website sentence under them', async () => {
+  it('are shown under "Applying for" (D36 item 13: without the long website sentence)', async () => {
     setup({ jobs: [jobWithQuestions] });
     await open();
     expect(await screen.findByText('Answer these job-specific questions')).toBeOnTheScreen();
-    expect(
-      screen.getByText('Required for all application methods (form, upload, or quick apply).'),
-    ).toBeOnTheScreen();
+    expect(screen.queryByText(/Required for all application methods/)).not.toBeOnTheScreen();
+  });
+
+  it('without a profile the questions are asked in the form, not here', async () => {
+    setup({ jobs: [jobWithQuestions], me: noProfile });
+    await open();
+    await screen.findByTestId('apply.choice.form');
+    expect(screen.queryByText('Answer these job-specific questions')).not.toBeOnTheScreen();
   });
 
   it('Quick Apply is refused until the required ones are answered, with the website message and no request', async () => {
@@ -529,7 +430,7 @@ describe('Job questions on the chooser', () => {
     await fireEvent.press(screen.getByTestId('apply.quick'));
     await waitFor(() => expect(screen.getByTestId('apply.questions.q_license.yes')).toBeDisabled());
     expect(screen.getByTestId('apply.questions.q_shift.option.0')).toBeDisabled();
-    await screen.findByTestId('applications.screen');
+    await screen.findByTestId('search.screen');
   });
 
   it('sends the answers: numbers as numbers, yes/no as true or false, empty optional ones left out', async () => {
@@ -540,7 +441,7 @@ describe('Job questions on the chooser', () => {
     await fireEvent.press(screen.getByTestId('apply.questions.q_shift.option.1'));
     await fireEvent.press(screen.getByTestId('apply.questions.q_license.no'));
     await fireEvent.press(screen.getByTestId('apply.quick'));
-    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    expect(await screen.findByTestId('search.screen')).toBeOnTheScreen();
     expect(apps.bodies[0]).toMatchObject({
       customFieldResponses: { q_modality: '128-slice CT', q_scans: 12, q_shift: 'Evening', q_license: false },
     });
@@ -550,9 +451,9 @@ describe('Job questions on the chooser', () => {
   });
 });
 
-describe('Structured form card', () => {
+describe('Start form (no profile yet)', () => {
   it('opens the profile form for this job (website: the wizard in apply mode)', async () => {
-    setup();
+    setup({ me: noProfile });
     await open();
     await fireEvent.press(await screen.findByTestId('apply.choice.form'));
     expect(await screen.findByTestId('apply.form.screen')).toBeOnTheScreen();
@@ -561,7 +462,7 @@ describe('Structured form card', () => {
   });
 
   it('the form page leads back to the chooser', async () => {
-    setup();
+    setup({ me: noProfile });
     await open();
     await fireEvent.press(await screen.findByTestId('apply.choice.form'));
     await screen.findByTestId('apply.form.screen');

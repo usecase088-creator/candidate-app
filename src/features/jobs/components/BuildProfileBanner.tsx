@@ -129,7 +129,13 @@ function StripButton({
         />
       )}
       {leading && <Icon testID={`${testID}.icon`} name={leading} size={14} tintColor={colors.warning} />}
-      <AppText variant="secondary" weight="semibold" numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ color: fg }}>
+      <AppText
+        variant="secondary"
+        weight="semibold"
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.3}
+        style={{ color: fg }}
+      >
         {label}
       </AppText>
       {trailing && <Icon testID={`${testID}.arrow`} name={ARROW} size={14} tintColor={fg} />}

@@ -1,8 +1,10 @@
-// Client 2026-12-19: the three cross-fading photos become a living hero: a navy aurora (slow drifting blobs and a
-// faint light sweep), a tilt parallax from the phone's motion sensor, and the content on top. Everything that moves
-// stops while Home is not on screen or the app is in the background; Reduce Motion keeps it still.
-import { act } from '@testing-library/react-native';
-import { AppState, type AppStateStatus, StyleSheet, Text } from 'react-native';
+// Client 2026-12-19: the three cross-fading photos become a living hero: a navy aurora, a tilt parallax from the
+// phone's motion sensor, and the content on top. Raj 2026-12-20 ("more crazy animations"): the aurora is now a GPU
+// shader (React Native Skia) with rising medical crosses and a glow under the finger, a heartbeat trace runs along the
+// top row, and the content staggers in. Everything that moves stops while Home is not on screen or the app is in the
+// background; Reduce Motion keeps it still.
+import { act, fireEvent } from '@testing-library/react-native';
+import { AppState, type AppStateStatus, Pressable, StyleSheet, Text } from 'react-native';
 
 import { fakeDeviceMotion } from '@/test/fakeSensors';
 import { renderWithProviders, screen } from '@/test/render';
@@ -30,26 +32,60 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
+const onPress = jest.fn();
 const show = (paused = false) =>
   renderWithProviders(
     <HeroAurora testID="home.hero" paused={paused}>
       <Text>content</Text>
+      <Pressable testID="hero.button" accessibilityRole="button" accessibilityLabel="Go" onPress={onPress}>
+        <Text>Go</Text>
+      </Pressable>
     </HeroAurora>,
   );
+
+const hidden = { includeHiddenElements: true };
+/** Paths drawn on the canvas: the faint full trace, plus the glow and the bright core while it runs. */
+const paths = () => screen.queryAllByTestId('skia.Path', hidden);
 
 /** Lets the async isAvailableAsync() check settle. */
 const settle = () => act(async () => undefined);
 
 describe('HeroAurora', () => {
-  it('draws the navy base, three aurora blobs, the light sweep and the content over them', async () => {
+  it('draws the navy base, the GPU aurora shader, the heartbeat trace and the content over them', async () => {
     await show();
-    const hidden = { includeHiddenElements: true };
+    // The base gradient stays under the canvas, so there is never a blank frame before the GPU draws.
     expect(screen.getByTestId('home.hero.base', hidden)).toBeOnTheScreen();
-    for (const i of [0, 1, 2]) expect(screen.getByTestId(`home.hero.blob.${i}`, hidden)).toBeOnTheScreen();
-    expect(screen.getByTestId('home.hero.sweep', hidden)).toBeOnTheScreen();
+    expect(screen.getByTestId('home.hero.canvas', hidden)).toBeOnTheScreen();
+    expect(screen.getByTestId('skia.Shader', hidden)).toBeOnTheScreen();
+    expect(paths()).toHaveLength(3);
     expect(screen.getByText('content')).toBeOnTheScreen();
     // The decoration is invisible to screen readers.
     expect(screen.getByTestId('home.hero.aurora', hidden).props.importantForAccessibility).toBe('no-hide-descendants');
+  });
+
+  it('the content staggers in, each block in its own wrapper, in order', async () => {
+    await show();
+    expect(screen.getByTestId('home.hero.item.0')).toHaveTextContent('content');
+    expect(screen.getByTestId('home.hero.item.1')).toHaveTextContent('Go');
+  });
+
+  it('a finger on the hero lights the aurora but never blocks the buttons in it', async () => {
+    await show();
+    const heroView = screen.getByTestId('home.hero');
+    expect(typeof heroView.props.onTouchStart).toBe('function');
+    expect(typeof heroView.props.onTouchEnd).toBe('function');
+    // The hero only listens; it never becomes the touch responder.
+    expect(heroView.props.onStartShouldSetResponder).toBeUndefined();
+    await act(async () => {
+      heroView.props.onTouchStart({ nativeEvent: { pageX: 50, pageY: 60 } });
+    });
+    await fireEvent.press(screen.getByTestId('hero.button'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('the heartbeat only runs while Home is on screen: off screen just the faint trace stays', async () => {
+    await show(true);
+    expect(paths()).toHaveLength(1);
   });
 
   // Phone check 2026-12-19: the 28-pt fade left a blue haze under the white search pill. A rounded bottom edge
@@ -99,13 +135,13 @@ describe('HeroAurora', () => {
     expect(fakeDeviceMotion.addListener).not.toHaveBeenCalled();
   });
 
-  it('Reduce Motion: no sweep, no tilt; the blobs stay still', async () => {
+  it('Reduce Motion: the aurora is a still frame, no running heartbeat, no tilt', async () => {
     mockReduceMotion = true;
     fakeDeviceMotion.available = true;
     await show();
     await settle();
-    expect(screen.queryByTestId('home.hero.sweep', { includeHiddenElements: true })).toBeNull();
-    expect(screen.getByTestId('home.hero.blob.0', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByTestId('skia.Shader', hidden)).toBeOnTheScreen();
+    expect(paths()).toHaveLength(1);
     expect(fakeDeviceMotion.addListener).not.toHaveBeenCalled();
   });
 });

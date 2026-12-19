@@ -7,11 +7,13 @@ import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
 
 import { useSession } from '@/features/auth/sessionStore';
+import { useNotificationRoute } from '@/features/notifications/hooks/useNotificationRoute';
 import { resolvePushData } from '@/lib/linking';
 
 import { setupPushChannel, syncPushToken } from './pushService';
 
-type Response = { notification?: { request?: { content?: { data?: unknown } } } } | null;
+type Content = { data?: unknown; title?: string | null; body?: string | null };
+type Response = { notification?: { request?: { content?: Content } } } | null;
 
 // R3 #8: a notification that arrives while the app is open shows and plays its sound (it was silent before).
 Notifications.setNotificationHandler({
@@ -34,6 +36,7 @@ export function resetPushListenerForTests() {
 export function PushListener() {
   const router = useRouter();
   const signedIn = useSession((s) => s.status === 'signedIn');
+  const routeFor = useNotificationRoute();
 
   // At app start, signed in or not: pushes that arrive before push is switched on in the app still get the channel
   // with sound, and Android 13+ needs a channel before it can show the permission prompt.
@@ -44,8 +47,16 @@ export function PushListener() {
   useEffect(() => {
     if (!signedIn) return;
     const open = (response: Response) => {
-      const route = resolvePushData(response?.notification?.request?.content?.data);
-      if (route) router.push(route as never);
+      const content = response?.notification?.request?.content;
+      const route = resolvePushData(content?.data);
+      if (route !== '/applications') {
+        if (route) router.push(route as never);
+        return;
+      }
+      // D36 item 23: the backend's generic "/applications" link: open the application the notification names.
+      void routeFor({ title: content?.title ?? '', message: content?.body ?? '', link: route }).then((r) => {
+        if (r) router.push(r as never);
+      });
     };
     void syncPushToken();
     const subscription = Notifications.addNotificationResponseReceivedListener(open);
@@ -56,7 +67,7 @@ export function PushListener() {
         .catch(() => undefined);
     }
     return () => subscription.remove();
-  }, [signedIn, router]);
+  }, [signedIn, router, routeFor]);
 
   return null;
 }

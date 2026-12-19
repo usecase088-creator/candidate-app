@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { http, HttpResponse } from 'msw';
 
+import { AUTH_SCREEN_OPTIONS } from '@/features/auth/authPresentation';
 import { useSession } from '@/features/auth/sessionStore';
 import { appRoutes } from '@/test/appRoutes';
 import { loginResponse, meResponse } from '@/test/fixtures/auth';
@@ -235,14 +236,73 @@ describe('review findings (independent review, 2026-11-01)', () => {
     );
   });
 
-  it('"Browse jobs without signing in" after signing out of Settings leaves one tabs screen, not two', async () => {
+  // D36 item 6: the ✕ replaces "Browse jobs without signing in" (same job: end the signed-out state, go to the jobs).
+  it('the ✕ after signing out of Settings leaves one tabs screen, not two', async () => {
     await openApp();
     await act(async () => useSession.setState({ status: 'signedIn', user: null as never }));
     await act(async () => router.push('/settings'));
     await fireEvent.press(await screen.findByTestId('settings.signout'));
     await screen.findByTestId('login.screen');
-    await fireEvent.press(screen.getByTestId('login.browse'));
+    await fireEvent.press(screen.getByTestId('login.close'));
     expect(await screen.findByTestId('home.screen')).toBeOnTheScreen();
     expect(router.canGoBack()).toBe(false);
+    expect(screen.queryByTestId('login.screen')).toBeNull();
+  });
+});
+
+// D36 item 6 (client approved 2026-12-20): sign-in slides up over the screen with a ✕; closing it returns to the job.
+describe('sign-in as a pop-up with a close button', () => {
+  it('the sign-in screens are presented as a modal that slides up', () => {
+    expect(AUTH_SCREEN_OPTIONS).toMatchObject({ presentation: 'modal', headerShown: false });
+  });
+
+  it('Sign in, Create account and Forgot password each have a ✕ labelled "Close"', async () => {
+    await openApp();
+    await fireEvent.press(screen.getByTestId('topbar.signin'));
+    expect(await screen.findByTestId('login.close')).toHaveProp('accessibilityLabel', 'Close');
+    await fireEvent.press(screen.getByTestId('login.forgot'));
+    expect(await screen.findByTestId('forgot.close')).toHaveProp('accessibilityLabel', 'Close');
+    await act(async () => router.back());
+    await fireEvent.press(await screen.findByTestId('login.signup'));
+    expect(await screen.findByTestId('signup.close')).toHaveProp('accessibilityLabel', 'Close');
+  });
+
+  it('closing sign-in returns to the job the visitor was on', async () => {
+    const app = await openApp();
+    await fireEvent.press(await screen.findByTestId('job.open.j1'));
+    await fireEvent.press(await screen.findByTestId('job.savebutton'));
+    await fireEvent.press(await screen.findByTestId('login.close'));
+    expect(await screen.findByTestId('job.header')).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/job/j1');
+    expect(screen.queryByTestId('login.screen')).toBeNull();
+  });
+
+  it('closing from Create account or Forgot password also returns to the job, not to Sign in', async () => {
+    const app = await openApp();
+    await fireEvent.press(await screen.findByTestId('job.open.j1'));
+    await fireEvent.press(await screen.findByTestId('job.savebutton'));
+    await fireEvent.press(await screen.findByTestId('login.signup'));
+    await fireEvent.press(await screen.findByTestId('signup.close'));
+    expect(await screen.findByTestId('job.header')).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/job/j1');
+
+    await fireEvent.press(await screen.findByTestId('job.savebutton'));
+    await fireEvent.press(await screen.findByTestId('login.forgot'));
+    await fireEvent.press(await screen.findByTestId('forgot.close'));
+    expect(await screen.findByTestId('job.header')).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/job/j1');
+    expect(screen.queryByTestId('login.screen')).toBeNull();
+  });
+
+  it('closing forgets where sign-in would have gone: a later sign-in from the top bar lands on Home', async () => {
+    const app = await openApp();
+    await fireEvent.press(await screen.findByTestId('job.open.j1'));
+    await fireEvent.press(await screen.findByTestId('job.savebutton'));
+    await fireEvent.press(await screen.findByTestId('login.close'));
+    await act(async () => router.back());
+    await fireEvent.press(await screen.findByTestId('topbar.signin'));
+    await signInNow();
+    expect(await screen.findByTestId('home.screen')).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/');
   });
 });

@@ -24,13 +24,28 @@ const SPOKEN_STATE: Record<NodeState, string> = {
   todo: 'not reached',
 };
 
-/** The date line of a stage, when the application has that date (the applied date is bare: the header says "Applied"). */
-function stageDate(i: number, a: Application): string | undefined {
-  if (i === 0 && a.appliedOn) return formatIndianDate(a.appliedOn) || undefined;
-  // Labelled: unlabelled under "Status updated to …" it read as the time of the change (client review round 3).
-  if (i === 2 && a.interviewDate) return `Scheduled for ${formatIstDateTime(a.interviewDate)}`;
-  if (i === 4 && a.joiningDate) return `Joining ${formatIndianDate(a.joiningDate)}`;
-  return undefined;
+/**
+ * The date lines of a stage, from the dates the application has (D36 item 19). The applied date is bare: the header
+ * says "Applied". Labelled where a bare date would read as the time of the change (client review round 3).
+ */
+function stageDates(i: number, a: Application): string[] {
+  const day = (iso: string | null | undefined) => (iso ? formatIndianDate(iso) || undefined : undefined);
+  const lines: (string | undefined)[] = [];
+  if (i === 0) lines.push(day(a.appliedOn));
+  if (i === 1) lines.push(day(a.reviewedAt));
+  if (i === 2) {
+    if (a.interviewDate) lines.push(`Scheduled for ${formatIstDateTime(a.interviewDate)}`);
+    for (const slot of a.interviewHistory?.history ?? []) {
+      if (slot.interviewDate) lines.push(`Moved from ${formatIstDateTime(slot.interviewDate)}`);
+    }
+  }
+  if (i === 4) {
+    const sent = day(a.offerSentAt);
+    if (sent) lines.push(`Offer sent ${sent}`);
+    const joining = day(a.joiningDate);
+    if (joining) lines.push(`Joining ${joining}`);
+  }
+  return lines.filter((l): l is string => Boolean(l));
 }
 
 export function VerticalTimeline({ testID, application: a }: { testID: string; application: Application }) {
@@ -46,9 +61,9 @@ export function VerticalTimeline({ testID, application: a }: { testID: string; a
       {TIMELINE_STEPS.slice(0, rows).map((name, i) => {
         const state: NodeState =
           view.kind === 'message' ? 'done' : i < current ? 'done' : i === current ? 'current' : 'todo';
-        const date = stageDate(i, a);
+        const dates = stageDates(i, a);
         const last = view.kind === 'steps' && i === rows - 1;
-        const spoken = [name, SPOKEN_STATE[state], date].filter(Boolean).join(', ');
+        const spoken = [name, SPOKEN_STATE[state], ...dates].join(', ');
         return (
           <View
             key={name}
@@ -71,11 +86,11 @@ export function VerticalTimeline({ testID, application: a }: { testID: string; a
               <AppText variant="label" color={state === 'todo' ? 'mutedForeground' : 'foreground'}>
                 {name}
               </AppText>
-              {date ? (
-                <AppText variant="secondary" color="mutedForeground" tabular>
-                  {date}
+              {dates.map((line) => (
+                <AppText key={line} variant="secondary" color="mutedForeground" tabular>
+                  {line}
                 </AppText>
-              ) : null}
+              ))}
               {state === 'current' ? (
                 <AppText variant="secondary" color="mutedForeground">
                   {lastUpdateText(a.status)}

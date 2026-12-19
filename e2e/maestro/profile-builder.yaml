@@ -11,14 +11,15 @@ appId: work.apronhanger.candidate.dev
     visible:
       id: profile.screen
     timeout: 20000
-# The Profile page is long (website sections). Scroll to the last row (Sign out): the row above is then fully on screen.
-# (Scrolling to the row itself can stop with it a few pixels under the tab bar, which Maestro never counts as visible.)
-- scrollUntilVisible:
-    element:
-      id: profile.signout
-    timeout: 30000
+# D36 item 3: the Profile tab is a hub; "View / edit profile" opens My profile, whose "Edit profile" opens the builder.
 - tapOn:
-    id: profile.edit
+    id: profile.view
+- extendedWaitUntil:
+    visible:
+      id: profile.hero.edit
+    timeout: 20000
+- tapOn:
+    id: profile.hero.edit
 - extendedWaitUntil:
     visible:
       id: builder.screen
@@ -60,14 +61,15 @@ appId: work.apronhanger.candidate.dev
     visible:
       id: profile.screen
     timeout: 15000
-# The Profile page is long (website sections). Scroll to the last row (Sign out): the row above is then fully on screen.
-# (Scrolling to the row itself can stop with it a few pixels under the tab bar, which Maestro never counts as visible.)
-- scrollUntilVisible:
-    element:
-      id: profile.signout
-    timeout: 30000
+# D36 item 3: the Profile tab is a hub; "View / edit profile" opens My profile, whose "Edit profile" opens the builder.
 - tapOn:
-    id: profile.edit
+    id: profile.view
+- extendedWaitUntil:
+    visible:
+      id: profile.hero.edit
+    timeout: 20000
+- tapOn:
+    id: profile.hero.edit
 - extendedWaitUntil:
     visible: 'Step 2 of 16'
     timeout: 20000

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { isApiError } from '@/api/errors';
+import { AuthClose } from '@/features/auth/components/AuthClose';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
@@ -135,6 +136,7 @@ export default function ForgotPassword() {
     <Screen testID="forgot.screen" scroll>
       <View style={styles.outer}>
         {/* Website auth mobile brand header, at the top; the reset block stays centred below it (client point 10). */}
+        <AuthClose testID="forgot.close" />
         <BrandMark testID="forgot.brand" />
         <View testID="forgot.page" style={styles.page}>
           {/* Round 3 review: the website shows nothing above the title on the phone step (no icon tile, no empty

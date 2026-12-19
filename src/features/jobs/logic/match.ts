@@ -132,3 +132,24 @@ export function toMatchProfile(me: CandidateMe | undefined): MatchProfile | null
   }
   return null;
 }
+
+export type MatchBreakdown = { role: boolean; experience: boolean; city: boolean; skills: boolean };
+
+/**
+ * D36 item 15: which parts of `scoreJobMatch` the candidate meets, so the job page can say why the score is high or
+ * low. Same rules as the score (experience = the full 20 points; city = the 15 location points).
+ */
+export function matchBreakdown(job: Job, profile: MatchProfile | null | undefined): MatchBreakdown | null {
+  if (!profile) return null;
+  const role = (profile.role ?? '').toLowerCase();
+  const years = profile.yearsExperience ?? 0;
+  const min = job.experienceMin ?? 0;
+  const max = job.experienceMax ?? 20;
+  const skills = [...profile.clinicalSkills, ...profile.technicalSkills].map((s) => s.toLowerCase());
+  return {
+    role: Boolean(role) && rolesMatch(role, job.role.toLowerCase(), job.specialty.toLowerCase()),
+    experience: years >= min && years <= max + 2,
+    city: locationMatched(job, profile),
+    skills: job.tags.some((t) => skills.some((s) => s.includes(t.toLowerCase()))),
+  };
+}

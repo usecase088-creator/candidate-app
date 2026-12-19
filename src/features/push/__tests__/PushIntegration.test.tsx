@@ -10,7 +10,7 @@ import { TOKEN_KEY } from '@/features/auth/sessionStore';
 import { secureStorage } from '@/lib/secureStorage';
 import { appRoutes } from '@/test/appRoutes';
 import { meResponse } from '@/test/fixtures/auth';
-import { applicantMe } from '@/test/fixtures/applications';
+import { applicantMe, application } from '@/test/fixtures/applications';
 import { API } from '@/test/msw/handlers';
 import { installJobsBackend } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
@@ -28,10 +28,12 @@ jest.mock('expo-splash-screen', () => ({
 jest.mock('expo-device', () => ({ isDevice: true }));
 
 // The shared Jest stand-in (__mocks__/expo-notifications.ts) has one more export than the real module.
-const emit = (data: Record<string, unknown>) =>
+const emit = (data: Record<string, unknown>, content?: { title?: string; body?: string }) =>
   (
-    Notifications as unknown as { emitNotificationResponse: (d: Record<string, unknown>) => void }
-  ).emitNotificationResponse(data);
+    Notifications as unknown as {
+      emitNotificationResponse: (d: Record<string, unknown>, c?: { title?: string; body?: string }) => void;
+    }
+  ).emitNotificationResponse(data, content);
 
 let calls: string[];
 beforeEach(() => {
@@ -96,6 +98,31 @@ describe('tapping a notification', () => {
     await startSignedIn('/profile', 'profile.screen');
     await act(async () => emit({ link: '/applications' }));
     expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+  });
+
+  // D36 item 23: the backend links every candidate notification to "/applications"; the app opens the application the
+  // notification names.
+  it('a notification about one application opens that application, not the list', async () => {
+    server.use(
+      http.get(`${API}/api/applications`, () =>
+        HttpResponse.json([
+          application({ id: 'app-icu', job: { id: 'j-icu', role: 'ICU Nurse', hospital: 'Seed City Hospital' } }),
+          application({ id: 'app-cardio', job: { id: 'j-c', role: 'Cardiologist', hospital: 'Seed City Hospital' } }),
+        ]),
+      ),
+    );
+    await startSignedIn('/profile', 'profile.screen');
+    await act(async () =>
+      emit(
+        { link: '/applications' },
+        {
+          title: 'Offer Letter Received',
+          body: 'You have received an offer letter from Seed City Hospital for ICU Nurse. Please review and respond.',
+        },
+      ),
+    );
+    expect(await screen.findByTestId('application.screen')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/application/app-icu');
   });
 
   it('opens an application from its id', async () => {

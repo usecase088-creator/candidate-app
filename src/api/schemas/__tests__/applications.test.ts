@@ -172,3 +172,26 @@ describe('GET /api/candidates/me for applying', () => {
     expect(CandidateMeSchema.parse({ id: 'c1', profile: null, cvSource: null }).profile).toBeNull();
   });
 });
+
+describe('ApplicationSchema: milestone dates and interview history (D36 item 19)', () => {
+  const row = ApplicationListSchema.parse([interviewVirtual])[0];
+
+  it('keeps the milestone timestamps', () => {
+    expect(row?.reviewedAt).toBe('2026-10-23T14:03:43.538Z');
+    expect(row?.interviewScheduledAt).toBe('2026-10-26T14:03:43.538Z');
+  });
+
+  it('reads the interview history and fills a missing list', () => {
+    const [a] = ApplicationListSchema.parse([
+      { ...interviewVirtual, interviewHistory: { rescheduleCount: 2, history: [{ interviewDate: '2026-10-28T09:00:00Z' }] } },
+      { ...interviewVirtual, interviewHistory: { rescheduleCount: 0 } },
+    ]);
+    expect(a?.interviewHistory?.history).toHaveLength(1);
+    expect(ApplicationListSchema.parse([{ ...interviewVirtual, interviewHistory: {} }])[0]?.interviewHistory?.history).toEqual([]);
+  });
+
+  it('an unreadable history becomes null instead of failing the list', () => {
+    expect(ApplicationListSchema.parse([{ ...interviewVirtual, interviewHistory: 'oops' }])[0]?.interviewHistory).toBeNull();
+    expect(ApplicationListSchema.parse([{ ...interviewVirtual, interviewHistory: null }])[0]?.interviewHistory).toBeNull();
+  });
+});

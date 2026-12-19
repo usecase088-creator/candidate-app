@@ -54,6 +54,7 @@ describe('pushed screens: stack header', () => {
         'notifications',
         'settings',
         'delete-account',
+        'my-profile',
         'profile-builder',
         'cv-preview',
         'application/[id]',

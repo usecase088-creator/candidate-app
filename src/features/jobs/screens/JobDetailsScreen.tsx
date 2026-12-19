@@ -1,7 +1,17 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { SymbolViewProps } from 'expo-symbols';
-import { type ReactNode } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
+import {
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { ERROR_MESSAGES, isApiError } from '@/api/errors';
 import type { Job } from '@/api/schemas/jobs';
@@ -12,22 +22,24 @@ import { Icon } from '@/components/ui/Icon';
 import { LogoTile } from '@/components/ui/LogoTile';
 import { hospitalLine } from '@/lib/hospitalLine';
 import { Pill } from '@/components/ui/Pill';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { StickyActionBar } from '@/components/ui/StickyActionBar';
 import { AppText } from '@/components/ui/Text';
 import { useIsSignedIn } from '@/features/auth/sessionStore';
 import { goToSignIn } from '@/features/auth/signInGate';
-import { colors, fontSizes, radius, spacing } from '@/theme/tokens';
+import { colors, radius, spacing } from '@/theme/tokens';
 
 import { JobRow } from '../components/JobRow';
 import { MatchRing } from '../components/MatchRing';
 import { SaveButton } from '../components/SaveButton';
 import { queryView } from '../hooks/queryView';
-import { useJob, useSimilarJobs } from '../hooks/useJobsData';
+import { useJob, useMatchProfile, useSimilarJobs } from '../hooks/useJobsData';
 import { useSavedIdSet, useToggleSave } from '../hooks/useSavedJobs';
 import { applicantsLine, experienceStat, htmlToText, jobAgeDays, postedLabel } from '../logic/format';
 import { salaryFitsActionBar } from '../logic/layout';
+import { matchBreakdown, type MatchBreakdown } from '../logic/match';
 import { useOpenJob } from '../useOpenJob';
 
 /** Website jobs.$jobId.tsx prints the raw numbers on the details page (cards use formatLPA). */
@@ -39,16 +51,36 @@ const ICONS = {
   location: { ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' },
   briefcase: { ios: 'briefcase', android: 'work', web: 'work' },
   calendar: { ios: 'calendar', android: 'calendar_today', web: 'calendar_today' },
+  shift: { ios: 'clock', android: 'schedule', web: 'schedule' },
+  subSpecialty: { ios: 'cross.case', android: 'medical_services', web: 'medical_services' },
+  share: { ios: 'square.and.arrow.up', android: 'share', web: 'share' },
+  yes: { ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' },
+  no: { ios: 'xmark.circle', android: 'cancel', web: 'cancel' },
 } as const;
 
-/** Website `tracking-wider` (0.05em) on 12-pt labels, rounded to the D33 ~0.06em. */
-const LABEL_TRACKING = 0.06 * fontSizes.sm.fontSize;
+/** The website's public job page (candidates routes/jobs.$jobId.tsx): what "Share job" sends. */
+const WEBSITE_JOB_URL = 'https://apronhanger.work/jobs/';
+/** The pushed screen's short title (pushedScreens.ts) until the role scrolls into the top bar. */
+const SHORT_TITLE = 'Job details';
+/** Height of the quick tabs strip; a tab scrolls its section to just under it. */
+const TABS_HEIGHT = 44;
+
+type TabId = 'overview' | 'salary' | 'hospital' | 'match';
+const TAB_LABEL: Record<TabId, string> = {
+  overview: 'Overview',
+  salary: 'Salary',
+  hospital: 'Hospital',
+  match: 'Match',
+};
+/** Where each section starts, in the scroll content (from onLayout). */
+type Anchors = Partial<Record<TabId, number>>;
 
 /**
- * Website jobs.$jobId.tsx on a phone, in its order and wording (D33, client issue #6 "too filled"): header card, tag
- * chips, one white card per section with a small uppercase label, the Compensation card (2x2 stat tiles) and Match
- * insights. Native header titled "Job details" (the role is in the header card, not repeated); Apply + Save in a sticky bar under the scroll view
- * (so it never covers the content).
+ * Website jobs.$jobId.tsx on a phone, cleaned up for the app (D36 item 11, client approved): header card with every
+ * fact once (location, type, posted, shift, sub-speciality), then one white card per section with a plain heading,
+ * Compensation (salary and experience only) and Match insights with why the score is what it is (item 15). Past the
+ * header card the role moves into the top bar and quick tabs (Overview · Salary · Hospital · Match) appear. Share in
+ * the top bar (item 24). Apply + Save in a sticky bar under the scroll view (so it never covers the content).
  */
 export function JobDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -56,13 +88,74 @@ export function JobDetailsScreen() {
   const query = useJob(id);
   const view = queryView(query);
   const job = query.data;
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [headerBottom, setHeaderBottom] = useState(0);
+  const [cardsTop, setCardsTop] = useState(0);
+  const [anchors, setAnchors] = useState<Anchors>({});
+  const [past, setPast] = useState(false);
+  const [active, setActive] = useState<TabId>('overview');
 
   const notFound = isApiError(query.error) && query.error.status === 404;
+  const tabs = (Object.keys(TAB_LABEL) as TabId[]).filter(
+    (t) => anchors[t] !== undefined || defaultTab(t, job),
+  );
+
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y;
+    setPast(headerBottom > 0 && y > cardsTop + headerBottom);
+    const reached = tabs.filter((t) => (anchors[t] ?? Infinity) + cardsTop - TABS_HEIGHT <= y + 1);
+    const last = reached.at(-1);
+    if (last) setActive(last);
+  };
+
+  const anchor = (tab: TabId) => (e: LayoutChangeEvent) => {
+    const y = e.nativeEvent.layout.y;
+    setAnchors((a) => (a[tab] === y ? a : { ...a, [tab]: y }));
+  };
+
+  const goTo = (tab: TabId) => {
+    setActive(tab);
+    const y = anchors[tab];
+    if (y !== undefined)
+      scrollRef.current?.scrollTo({ y: Math.max(0, cardsTop + y - TABS_HEIGHT), animated: true });
+  };
+
+  const share = (j: NonNullable<typeof job>) =>
+    void Share.share({
+      message: `${j.role} at ${j.hospital}\n${WEBSITE_JOB_URL}${j.id}`,
+      title: j.role,
+    }).catch(() => undefined);
 
   return (
     // The bar pads the bottom inset itself; the native header takes the top.
     <Screen testID="job.screen" edges={['top']} padded={false}>
-      <ScrollView testID="job.screen.scroll" contentContainerStyle={styles.content}>
+      <Stack.Screen
+        options={{
+          title: past && job ? job.role : SHORT_TITLE,
+          headerRight: job
+            ? () => (
+                <PressableScale
+                  testID="job.share"
+                  accessibilityRole="button"
+                  accessibilityLabel="Share job"
+                  pressScale={0.9}
+                  hitSlop={8}
+                  onPress={() => share(job)}
+                  style={styles.headerButton}
+                >
+                  <Icon name={ICONS.share} size={22} tintColor={colors.brand} />
+                </PressableScale>
+              )
+            : undefined,
+        }}
+      />
+      <ScrollView
+        ref={scrollRef}
+        testID="job.screen.scroll"
+        contentContainerStyle={styles.content}
+        onScroll={onScroll}
+        scrollEventThrottle={32}
+      >
         {view === 'loading' && <DetailsSkeleton />}
 
         {view === 'offline' && (
@@ -97,24 +190,88 @@ export function JobDetailsScreen() {
             />
           ))}
 
-        {job && <Details job={job} />}
+        {job && (
+          <Details
+            job={job}
+            onCardsLayout={(e) => setCardsTop(e.nativeEvent.layout.y)}
+            onHeaderLayout={(e) => setHeaderBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+            anchor={anchor}
+          />
+        )}
       </ScrollView>
+      {job && past ? (
+        <View testID="job.tabs" accessibilityRole="tablist" style={styles.tabs}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tabsRow}
+          >
+            {tabs.map((t) => (
+              <Pressable
+                key={t}
+                testID={`job.tab.${t}`}
+                accessibilityRole="tab"
+                accessibilityLabel={TAB_LABEL[t]}
+                accessibilityState={{ selected: active === t }}
+                onPress={() => goTo(t)}
+                style={[styles.tab, active === t && styles.tabActive]}
+              >
+                <AppText
+                  variant="label"
+                  weight="semibold"
+                  color={active === t ? 'brand' : 'mutedForeground'}
+                  numberOfLines={1}
+                >
+                  {TAB_LABEL[t]}
+                </AppText>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
       {job && <ActionBar job={job} />}
     </Screen>
   );
 }
 
-function Details({ job }: { job: Job }) {
+/** Which tabs exist before their section has been laid out (so the strip does not grow while it settles). */
+function defaultTab(tab: TabId, job: Job | undefined): boolean {
+  if (!job) return false;
+  if (tab === 'overview') return hasOverview(job);
+  if (tab === 'hospital') return Boolean(job.hospitalAbout);
+  return true;
+}
+
+const hasOverview = (job: Job) =>
+  Boolean(job.description) ||
+  job.responsibilities.length > 0 ||
+  job.requirements.length > 0 ||
+  job.perks.length > 0;
+
+function Details({
+  job,
+  onCardsLayout,
+  onHeaderLayout,
+  anchor,
+}: {
+  job: Job;
+  onCardsLayout: (e: LayoutChangeEvent) => void;
+  onHeaderLayout: (e: LayoutChangeEvent) => void;
+  anchor: (tab: TabId) => (e: LayoutChangeEvent) => void;
+}) {
   const savedIds = useSavedIdSet();
   const { toggle } = useToggleSave();
   const openJob = useOpenJob();
   const similar = useSimilarJobs(job);
+  const { data: profile } = useMatchProfile();
   const applicants = applicantsLine(job.applicants);
+  const experience = experienceStat(job);
+  const why = job.matchPercent ? matchBreakdown(job, profile) : null;
 
   return (
     <>
-      <View style={styles.cards}>
-        <Card testID="job.header" style={styles.headerCard}>
+      <View style={styles.cards} onLayout={onCardsLayout}>
+        <Card testID="job.header" style={styles.headerCard} onLayout={onHeaderLayout}>
           <View style={styles.headerRow}>
             <LogoTile testID="job.logo" name={job.hospital} uri={job.hospitalLogoUrl} size={48} />
             <View testID="job.header.text" style={styles.headerText}>
@@ -135,6 +292,11 @@ function Details({ job }: { job: Job }) {
                   icon={ICONS.calendar}
                   text={`Posted ${postedLabel(jobAgeDays(job), { sentence: true })}`}
                 />
+                {/* D36 item 20: only when the hospital filled them in. */}
+                {job.shift ? <Meta id="shift" icon={ICONS.shift} text={job.shift} /> : null}
+                {job.subSpecialty ? (
+                  <Meta id="subSpecialty" icon={ICONS.subSpecialty} text={job.subSpecialty} />
+                ) : null}
               </View>
             </View>
           </View>
@@ -147,6 +309,9 @@ function Details({ job }: { job: Job }) {
             </View>
           )}
         </Card>
+
+        {/* The Overview tab scrolls to the first overview card. */}
+        {hasOverview(job) ? <View onLayout={anchor('overview')} /> : null}
 
         {job.description ? (
           <Section id="description" title="About the role">
@@ -179,12 +344,13 @@ function Details({ job }: { job: Job }) {
         )}
 
         {job.hospitalAbout ? (
-          <Section id="hospital" title={`About ${job.hospital}`}>
+          <Section id="hospital" title={`About ${job.hospital}`} onLayout={anchor('hospital')}>
             <AppText style={styles.prose}>{job.hospitalAbout}</AppText>
           </Section>
         ) : null}
 
-        <Card testID="job.compensation" style={styles.sectionCard}>
+        {/* D36 item 11: job type, location and posted are in the header; the website repeats them here in tiles. */}
+        <Card testID="job.compensation" style={styles.sectionCard} onLayout={anchor('salary')}>
           <SectionLabel>Compensation</SectionLabel>
           <AppText testID="job.salary" variant="title" accessibilityRole="text" tabular>
             {`₹${job.salaryMin}–${job.salaryMax}`}
@@ -192,12 +358,11 @@ function Details({ job }: { job: Job }) {
               {' LPA'}
             </AppText>
           </AppText>
-          <View testID="job.stats" style={styles.stats}>
-            <Stat id="experience" label="Experience" value={experienceStat(job)} />
-            <Stat id="type" label="Job type" value={job.type || '—'} />
-            <Stat id="location" label="Location" value={job.city || '—'} />
-            <Stat id="posted" label="Posted" value={postedLabel(jobAgeDays(job))} />
-          </View>
+          {experience !== '—' ? (
+            <AppText testID="job.experience" weight="medium" tabular={/\d/.test(experience)}>
+              {`Experience: ${experience}`}
+            </AppText>
+          ) : null}
           <AppText variant="secondary" color="mutedForeground">
             Salary disclosed by hospital · Verified
           </AppText>
@@ -208,16 +373,19 @@ function Details({ job }: { job: Job }) {
           ) : null}
         </Card>
 
-        <Card testID="job.match" style={styles.sectionCard}>
+        <Card testID="job.match" style={styles.sectionCard} onLayout={anchor('match')}>
           <SectionLabel>Match insights</SectionLabel>
           {job.matchPercent ? (
             // D32 signature touch: the score as a 44-pt ring that fills on first view, beside the website sentence.
-            <View style={styles.matchRow}>
-              <MatchRing testID="job.match.ring" value={job.matchPercent} size={44} />
-              <AppText style={styles.matchText}>
-                {`Your profile matches ${job.matchPercent}% of this role's criteria.`}
-              </AppText>
-            </View>
+            <>
+              <View style={styles.matchRow}>
+                <MatchRing testID="job.match.ring" value={job.matchPercent} size={44} />
+                <AppText style={styles.matchText}>
+                  {`Your profile matches ${job.matchPercent}% of this role's criteria.`}
+                </AppText>
+              </View>
+              {why ? <WhyMatch why={why} /> : null}
+            </>
           ) : (
             <AppText>Complete your profile for a personalized match.</AppText>
           )}
@@ -289,31 +457,69 @@ function ActionBar({ job }: { job: Job }) {
   );
 }
 
-/** Website Section: a white card with a small uppercase muted label and the content 8 under it. */
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+/** A white card with a plain heading and the content 8 under it. */
+function Section({
+  id,
+  title,
+  children,
+  onLayout,
+}: {
+  id: string;
+  title: string;
+  children: ReactNode;
+  onLayout?: (e: LayoutChangeEvent) => void;
+}) {
   return (
-    <Card testID={`job.section.${id}`} style={styles.sectionCard}>
+    <Card testID={`job.section.${id}`} style={styles.sectionCard} onLayout={onLayout}>
       <SectionLabel>{title}</SectionLabel>
       {children}
     </Card>
   );
 }
 
-/** Website "text-xs/sm font-semibold uppercase tracking-wider text-muted-foreground" (12/600, ~0.06em). */
+/** D36 item 11: a plain 16/600 heading (was the website's 12-pt uppercase muted label). */
 function SectionLabel({ children }: { children: string }) {
   return (
-    <AppText
-      variant="secondary"
-      weight="semibold"
-      color="mutedForeground"
-      accessibilityRole="header"
-      // Spoken (and matched by Maestro) as words; some screen readers spell out all-caps text.
-      accessibilityLabel={children}
-      maxFontSizeMultiplier={1.5}
-      style={styles.label}
-    >
+    <AppText variant="rowTitle" accessibilityRole="header">
       {children}
     </AppText>
+  );
+}
+
+const WHY: { key: keyof MatchBreakdown; label: string; plural?: boolean }[] = [
+  { key: 'role', label: 'Role' },
+  { key: 'experience', label: 'Experience' },
+  { key: 'city', label: 'City' },
+  { key: 'skills', label: 'Skills', plural: true },
+];
+
+/** D36 item 15: Role ✓ · Experience ✓ · City ✓ · Skills, from the same rules as the score. */
+function WhyMatch({ why }: { why: MatchBreakdown }) {
+  return (
+    <View testID="job.match.why" style={styles.why}>
+      {WHY.map(({ key, label, plural }) => {
+        const met = why[key];
+        const verb = plural ? (met ? 'match' : 'do not match') : met ? 'matches' : 'does not match';
+        return (
+          <View
+            key={key}
+            testID={`job.match.why.${key}`}
+            accessible
+            accessibilityLabel={`${label} ${verb}`}
+            style={styles.whyItem}
+          >
+            <Icon
+              name={met ? ICONS.yes : ICONS.no}
+              size={16}
+              tintColor={met ? colors.successText : colors.mutedForeground}
+            />
+            <AppText variant="secondary" weight="medium" color={met ? 'foreground' : 'mutedForeground'}>
+              {label}
+            </AppText>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -373,23 +579,6 @@ function Chip({
   );
 }
 
-/** One tile of the 2x2 stats grid (website Stat: surface-2 tile, 10-11 uppercase label over a 14/500 value). */
-function Stat({ id, label, value }: { id: string; label: string; value: string }) {
-  // Large text: one tile per row, so "EXPERIENCE" and "Full-time" never split mid-word (phone, 2026-12-20).
-  const large = useWindowDimensions().fontScale > 1.3;
-  return (
-    <View testID={`job.stats.${id}`} style={[styles.stat, large && styles.statFull]}>
-      <AppText variant="caption" color="mutedForeground" accessibilityLabel={label} style={styles.statLabel}>
-        {label}
-      </AppText>
-      {/* Tabular figures only for numbers: they widen a hyphen ("Full - time"). */}
-      <AppText weight="medium" tabular={/\d/.test(value)} numberOfLines={2}>
-        {value}
-      </AppText>
-    </View>
-  );
-}
-
 /** Shaped like the header card and the first section card. */
 function DetailsSkeleton() {
   return (
@@ -443,7 +632,6 @@ const styles = StyleSheet.create({
   chipMuted: { backgroundColor: colors.surface },
   chipSurface: { backgroundColor: colors.surface2 },
   sectionCard: { gap: spacing['2'] },
-  label: { textTransform: 'uppercase', letterSpacing: LABEL_TRACKING },
   // Website body copy: 14 with relaxed leading (22.75).
   prose: { lineHeight: 22, color: colors.prose },
   matchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['3'] },
@@ -456,20 +644,27 @@ const styles = StyleSheet.create({
   listItem: { flexDirection: 'row', gap: spacing['2'], alignItems: 'flex-start' },
   // Centres a 16-pt icon on the 22-pt first line.
   listIcon: { marginTop: 3 },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'], paddingVertical: spacing['1'] },
-  statFull: { flexBasis: '100%' },
-  stat: {
-    flexGrow: 1,
-    flexBasis: '40%',
-    gap: spacing['0.5'],
-    backgroundColor: colors.surface2,
-    borderWidth: 1,
-    borderColor: colors.separator,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing['3'],
-    paddingVertical: spacing['2'],
+  why: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing['4'], rowGap: spacing['2'] },
+  whyItem: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
+  headerButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  tabs: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: TABS_HEIGHT,
+    backgroundColor: colors.surface,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.separator,
   },
-  statLabel: { textTransform: 'uppercase', letterSpacing: 0.06 * fontSizes.xs.fontSize },
+  tabsRow: { paddingHorizontal: spacing['4'], gap: spacing['4'], alignItems: 'stretch' },
+  tab: {
+    justifyContent: 'center',
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+    paddingHorizontal: spacing['1'],
+  },
+  tabActive: { borderBottomColor: colors.brand },
   similar: { gap: 0 },
   similarTitle: { paddingHorizontal: spacing['4'], paddingBottom: spacing['2'] },
 });

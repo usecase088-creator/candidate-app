@@ -23,12 +23,13 @@ appId: work.apronhanger.candidate.dev
 - tapOn:
     id: job.apply
 
-# The chooser: with a form CV, Quick Apply and CV upload are open.
+# One simple Apply (D36 item 13): with a form CV, "Apply with my profile" and "Use a different CV" are in the bar.
 - extendedWaitUntil:
     visible:
       id: apply.screen
     timeout: 20000
-- assertVisible: Choose one way to apply
+- assertVisible: Apply with my profile
+- assertVisible: Use a different CV
 # Below the fold on a small iPhone: scroll to it (assertVisible does not scroll).
 - scrollUntilVisible:
     element: Answer these job-specific questions
@@ -117,7 +118,8 @@ appId: work.apronhanger.candidate.dev
 - tapOn:
     id: apply.questions.q_license.yes
 
-# Quick Apply -> "Application submitted!" -> My Applications with the new row.
+# Apply with my profile -> "Application submitted!" -> Search (D36 item 7, like Naukri); the toast's "View" opens the
+# new application.
 - scrollUntilVisible:
     element:
       id: apply.quick
@@ -129,12 +131,12 @@ appId: work.apronhanger.candidate.dev
     timeout: 20000
 - extendedWaitUntil:
     visible:
-      id: applications.screen
+      id: search.screen
     timeout: 20000
-# The list is loaded from the server again: wait for the new row. On an iPhone the card is one element whose text
-# continues with the hospital and date, so match the start of it.
+- tapOn:
+    id: toast.action
 - extendedWaitUntil:
-    visible: 'Radiology Technician.*'
-    timeout: 90000
-# The seed has 8; this adds one. apply-form (run before this in a full run) may have added another.
-- assertVisible: '(9|10) applications.*'
+    visible:
+      id: application.screen
+    timeout: 20000
+- assertVisible: 'Radiology Technician.*'

@@ -2,6 +2,8 @@
 // (PLAN.md Phase 2). Reset on sign-out by the root layout, so the next user starts clean.
 import { create } from 'zustand';
 
+import { useHistoryStore } from './historyStore';
+
 import {
   type ActiveFilterChip,
   DEFAULT_FILTERS,
@@ -12,7 +14,10 @@ import {
   withoutFilter,
 } from './logic/filter';
 
-type State = FilterState;
+/** D36 item 5: the tabs at the top of Search. */
+export type Listing = 'all' | 'gov' | 'intl';
+
+type State = FilterState & { listing: Listing };
 
 type Actions = {
   setQuery: (query: string) => void;
@@ -23,15 +28,16 @@ type Actions = {
   setMinExp: (years: number) => void;
   setMinSalary: (lpa: number) => void;
   setSort: (sort: SortKey) => void;
+  setListing: (listing: Listing) => void;
   /** One active-filter chip on the Search screen: that filter back to its default. */
   removeFilter: (chip: ActiveFilterChip) => void;
   /** The reset icon of the website's filter panel: filters and sort only. */
   resetFilters: () => void;
-  /** Sign-out. */
+  /** Sign-out: also clears the recent searches and recently viewed jobs. */
   resetAll: () => void;
 };
 
-const INITIAL: State = { query: '', city: '', category: null, ...DEFAULT_FILTERS };
+const INITIAL: State = { query: '', city: '', category: null, ...DEFAULT_FILTERS, listing: 'all' };
 
 const toggle = (list: string[], value: string) =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
@@ -48,9 +54,13 @@ export const useFilterStore = create<State & Actions>()((set) => ({
   setMinExp: (years) => set({ minExp: clamp(years, EXP_RANGE) }),
   setMinSalary: (lpa) => set({ minSalary: clamp(lpa, SALARY_RANGE) }),
   setSort: (sort) => set({ sort }),
+  setListing: (listing) => set({ listing }),
   removeFilter: (chip) => set((s) => withoutFilter(selectFilterState(s), chip)),
   resetFilters: () => set({ ...DEFAULT_FILTERS }),
-  resetAll: () => set({ ...INITIAL }),
+  resetAll: () => {
+    set({ ...INITIAL });
+    useHistoryStore.getState().clear();
+  },
 }));
 
 /** The data part of the store, for `applyFilters`. */

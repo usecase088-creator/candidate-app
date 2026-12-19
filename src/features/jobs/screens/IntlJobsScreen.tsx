@@ -3,7 +3,6 @@ import { memo, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import type { IntlJob } from '@/api/schemas/jobs';
-import { AppFooter } from '@/components/ui/AppFooter';
 import { RefreshStrip, useBrandRefresh } from '@/components/ui/RefreshStrip';
 import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -16,7 +15,6 @@ import { QueryStatus } from '../components/QueryStatus';
 import {
   DeadlinePill,
   ListingApplyButton,
-  ListingFooter,
   ListingHero,
   ListingSearch,
   ListingSkeleton,
@@ -33,9 +31,23 @@ const GLOBE_ICON = { ios: 'globe', android: 'public', web: 'public' } as const;
 
 /**
  * Website foreign-jobs.tsx: the 11-column table becomes one 5-line row per listing (D32). The native stack header
- * carries the title "International jobs"; the content starts with the subtitle, the stats strip, search and country chips.
+ * carries the title "International jobs"; the content starts with the subtitle, search and country chips.
  */
+/** The intl page as a route (pushed screen with the stack header). */
 export function IntlJobsScreen() {
+  return (
+    <Screen testID="intl.screen" padded={false}>
+      <IntlJobsList />
+    </Screen>
+  );
+}
+
+/**
+ * The listings with their notice / search, as a list. D36 item 5: Search embeds it under its All · Govt ·
+ * International tabs (`embedded`: no hero band, the tabs sit above it). D36 items 5 and 28: no stats strip, no "Showing n of m"
+ * counter, no website footer.
+ */
+export function IntlJobsList({ embedded = false }: { embedded?: boolean }) {
   const query = useIntlJobs();
   const openLink = useOpenLink();
   const [search, setSearch] = useState('');
@@ -48,28 +60,16 @@ export function IntlJobsScreen() {
   const flagOf = (c: string) =>
     c === ALL_COUNTRIES ? '🌍' : (jobs.find((j) => j.country === c)?.countryFlag ?? '');
 
-  const stats =
-    view === 'ready' && jobs.length > 0
-      ? [
-          { id: 'total', label: 'Total Listings', value: jobs.length },
-          { id: 'countries', label: 'Countries', value: new Set(jobs.map((j) => j.country)).size },
-          {
-            id: 'sponsorship',
-            label: 'With Sponsorship',
-            value: jobs.filter((j) => j.visaSponsorship === 'Sponsorship').length,
-          },
-        ]
-      : null;
-
   const header = (
     <View>
-      <ListingHero
-        testID="intl"
-        tone="intl"
-        icon={GLOBE_ICON}
-        subtitle="Verified international listings — salary disclosed, visa status included."
-        stats={stats}
-      />
+      {embedded ? null : (
+        <ListingHero
+          testID="intl"
+          tone="intl"
+          icon={GLOBE_ICON}
+          subtitle="Verified international listings — salary disclosed, visa status included."
+        />
+      )}
       <View style={styles.header}>
         <ListingSearch
           testID="intl.search"
@@ -131,31 +131,22 @@ export function IntlJobsScreen() {
         icon={SEARCH_ICON}
       />
     );
-  } else {
-    footer = (
-      <ListingFooter testID="intl.footer" shown={visible.length} total={jobs.length} noun="international" />
-    );
   }
 
   return (
-    <Screen testID="intl.screen" padded={false}>
+    <View testID={`intl.list.wrap`} style={listStyles.fill}>
       <FlashList
         testID="intl.list"
         data={view === 'ready' ? visible : []}
         keyExtractor={(j) => j.id}
         renderItem={({ item }) => <IntlRow job={item} onOpen={openLink} />}
         ListHeaderComponent={header}
-        ListFooterComponent={
-          <>
-            {footer}
-            <AppFooter testID="intl.appFooter" />
-          </>
-        }
+        ListFooterComponent={footer}
         refreshControl={refreshControl}
         keyboardShouldPersistTaps="handled"
       />
       <RefreshStrip testID="intl.refreshStrip" visible={query.isRefetching && !pulled} />
-    </Screen>
+    </View>
   );
 }
 
@@ -239,3 +230,5 @@ const styles = StyleSheet.create({
     paddingVertical: spacing['2'] /* >= the chip hitSlop: Android clips touches outside the rail */,
   },
 });
+
+const listStyles = StyleSheet.create({ fill: { flex: 1 } });
