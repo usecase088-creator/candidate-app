@@ -11,7 +11,7 @@ import { API } from '@/test/msw/handlers';
 import { installJobsBackend, makeJob } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
-import { colors, radius, shadows } from '@/theme/tokens';
+import { colors, hero, radius, shadows } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -74,41 +74,51 @@ afterEach(() => {
   dimensions = undefined;
 });
 
-// D33 (UI-ROUND3.md, client #1): the website hero replaces the R2 navy band: the photo slider (HeroSlider.test covers
-// the timing), a glass "Verified hospitals · Live openings" pill, the navy headline with "curated" in brand blue, the
-// muted subtitle and the website's white search card (role, city, "Search roles"), which opens Search.
-describe('Home: hero slider and tiles (D33)', () => {
-  it('the website hero: photos, live pill, navy headline with "curated" in brand blue, muted subtitle', async () => {
+// Client 2026-12-19: the photo slider becomes a living navy aurora (HeroAurora.test covers the motion), with the glass
+// "Verified hospitals · Live openings" pill, a light headline with "curated" in a sky accent, a light subtitle, a
+// ticker of real openings (JobTicker.test) and the website's white search card (role, city, "Search roles").
+describe('Home: aurora hero and tiles', () => {
+  it('the aurora hero: live pill, light headline with "curated" in the sky accent, light subtitle', async () => {
     installJobsBackend({ jobs: [nurse] });
     await home();
     await screen.findByTestId('job.card.n1');
-    expect(screen.getByTestId('home.hero.slide.0', { includeHiddenElements: true })).toBeOnTheScreen();
-    expect(screen.queryByTestId('home.hero.gradient')).toBeNull(); // the R2 navy band is gone
+    expect(screen.getByTestId('home.hero.aurora', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.queryByTestId('home.hero.slide.0', { includeHiddenElements: true })).toBeNull(); // photos gone
+    expect(screen.queryByTestId('home.hero.dots')).toBeNull();
     expect(screen.getByTestId('home.hero.badge')).toHaveTextContent('Verified hospitals · Live openings');
     const headline = screen.getByRole('header', { name: 'Your next clinical role, curated for you.' });
-    expect(flat(headline.props.style)).toMatchObject({ color: colors.primary, fontSize: 26 });
-    expect(flat(screen.getByText('curated').props.style).color).toBe(colors.brand);
+    expect(flat(headline.props.style)).toMatchObject({ color: hero.ink, fontSize: 26 });
+    expect(flat(screen.getByText('curated').props.style).color).toBe(hero.accent);
     const subtitle = screen.getByText(
       'Browse verified healthcare openings across India — salary disclosed, credentials checked.',
     );
-    // Round 3 review (g01, s01): muted grey was hard to read over the photos' faces; prose (foreground at 80%) reads.
-    expect(flat(subtitle.props.style).color).toBe(colors.prose);
+    expect(flat(subtitle.props.style).color).toBe(hero.inkSoft);
     // No fixed heights on the hero: it grows with the text (font scale 2).
     expect(flat(screen.getByTestId('home.hero').props.style).height).toBeUndefined();
-    expect(screen.getByTestId('home.hero.dots')).toBeOnTheScreen();
   });
 
-  it('the search is the website card: role and city lines and a brand "Search roles" bar, with depth', async () => {
+  it('the hero ticker shows real openings and a tap opens the job', async () => {
+    installJobsBackend({ jobs: [nurse, doctor] });
+    await home();
+    const chip = await screen.findByTestId('home.hero.ticker.d1');
+    expect(chip).toHaveTextContent('Cardiologist · Valley Care');
+    await fireEvent.press(chip);
+    expect(await screen.findByTestId('job.screen')).toBeOnTheScreen();
+  });
+
+  // Raj 2026-12-19: app-friendly, less height. The three-row website card (≈174 pt) became one pill, like the
+  // big consumer apps: magnifier, one prompt, a round brand arrow. Still one button that opens Search.
+  it('the search is one 52-pt pill with a prompt and a round brand arrow, with depth', async () => {
     installJobsBackend({ jobs: [nurse] });
     await home();
     await screen.findByTestId('job.card.n1');
     const search = screen.getByRole('search', { name: 'Search jobs by role, specialty or city' });
     expect(search.props.testID).toBe('home.search');
-    expect(within(search).getByText('Role or specialty')).toBeOnTheScreen();
-    expect(within(search).getByText('City or state')).toBeOnTheScreen();
-    expect(within(search).getByText('Search roles')).toBeOnTheScreen();
-    expect(flat(search.props.style)).toMatchObject({ borderRadius: radius.card, boxShadow: shadows.pop });
-    expect(flat(screen.getByTestId('home.search.cta').props.style).backgroundColor).toBe(colors.brand);
+    expect(within(search).getByText('Search role, specialty or city')).toBeOnTheScreen();
+    expect(within(search).queryByText('Search roles')).toBeNull();
+    expect(flat(search.props.style)).toMatchObject({ minHeight: 52, borderRadius: radius.full, boxShadow: shadows.pop });
+    const cta = flat(screen.getByTestId('home.search.cta').props.style);
+    expect(cta).toMatchObject({ width: 36, height: 36, borderRadius: radius.full, backgroundColor: colors.brand });
   });
 
   it('the footer closes the page (client #5)', async () => {
@@ -117,7 +127,7 @@ describe('Home: hero slider and tiles (D33)', () => {
     await screen.findByTestId('job.card.n1');
     expect(screen.getByTestId('home.footer')).toBeOnTheScreen();
     expect(
-      within(screen.getByTestId('home.footer')).getByText("Made for India's healthcare workforce."),
+      within(screen.getByTestId('home.footer')).getByText(/Made for India's healthcare workforce\./),
     ).toBeOnTheScreen();
   });
 

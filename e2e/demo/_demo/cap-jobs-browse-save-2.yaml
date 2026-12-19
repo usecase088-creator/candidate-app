@@ -1,3 +1,3 @@
 appId: work.apronhanger.candidate.dev
 ---
-- evalScript: ${ output.demoMarker = "Tap the bookmark to save a job" }
+- evalScript: ${ output.demoMarker = "Tap the heart to save a job" }

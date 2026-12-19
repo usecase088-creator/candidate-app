@@ -1,35 +1,35 @@
-// The generated CV as plain data (website components/cv/CvDocument.tsx). The in-app preview and the PDF both draw
-// from this, so they cannot disagree. Everything is read defensively: the profile is loose JSON from the server.
+// The generated CV as plain data. The in-app preview and the PDF both draw from this, so they cannot disagree.
+// Client review 2026-12-18 ("a recruiter-ready resume, not a webpage"): one column in reading order, no figures that
+// are zero, the registration said once. Everything is read defensively: the profile is loose JSON from the server.
 export type CvItem = {
   heading: string;
   sub?: string;
   /** Right-hand label: a period, a citation count, a year. */
   tag?: string;
   body?: string;
+  /** Plain values written as text (job details, skills, role types). */
   chips?: string[];
-  /** Key procedures of a job: the website draws them as dark chips after the details. */
+  /** Key procedures of a job, written after the description. */
   keyChips?: string[];
 };
 export type CvSectionKind =
   | 'experience'
+  | 'education'
+  | 'registration'
   | 'publications'
   | 'procedures'
   | 'highlights'
-  | 'registration'
-  | 'education'
-  | 'skills'
   | 'certifications'
+  | 'skills'
   | 'systems'
   | 'languages'
   | 'availability';
 export type CvSection = {
   title: string;
-  /** What the section holds: the screen and the PDF lay it out by this, not by its (website) title. */
+  /** What the section holds: the screen and the PDF lay it out by this, not by its title. */
   kind: CvSectionKind;
   items: CvItem[];
-  /** Website layout: the wide main column or the sidebar. */
-  column: 'main' | 'side';
-  /** Figures drawn as boxes above the items (publications: citations, h-index, i10-index). */
+  /** Research figures that exist (citations, h-index, i10-index); never zero or missing ones. */
   stats?: [string, string][];
   /** Small lines under the items (Scholar, ORCID). */
   notes?: string[];
@@ -40,11 +40,11 @@ export type Cv = {
   titleLine: string;
   summary: string;
   contact: string[];
-  /** The same lines with what they are, for their icon (website: Mail, Phone, MapPin). */
   contactLines: [CvContactKind, string][];
-  /** The box on the right of the website header. */
-  credentials: [string, string][];
-  metrics: [string, string][];
+  /** "Reg. no. X · Council": the only place the number and council appear. */
+  registrationLine: string;
+  /** The career in plain words ("7+ years experience"); anything zero is left out. */
+  figures: string[];
   sections: CvSection[];
 };
 
@@ -81,7 +81,7 @@ function formatDate(value: unknown): string {
 }
 
 const formatPeriod = (start: unknown, end: unknown, current: unknown) =>
-  [formatDate(start), current ? 'Present' : formatDate(end)].filter(Boolean).join(' - ');
+  [formatDate(start), current ? 'Present' : formatDate(end)].filter(Boolean).join(' – ');
 
 /** Website calculateExperienceYears: overlapping jobs are counted once, rounded to half a year. */
 function experienceYears(experience: Row[]): number {
@@ -123,6 +123,10 @@ function publicationsOf(p: Row): Publication[] {
   return strings(p.publications).map((title) => ({ title, meta: 'Publication', doi: '', citations: 0 }));
 }
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** A research figure worth printing: present and not zero. */
+const shown = (v: string) => v !== '' && v !== '0' && v !== '—';
+
 export function buildCv(profile: Row): Cv {
   const p = profile;
   const experience = rows(p.experience);
@@ -137,125 +141,112 @@ export function buildCv(profile: Row): Cv {
   const clinicalSkills = strings(p.clinicalSkills);
   const technicalSkills = strings(p.technicalSkills);
   const languages = strings(p.languages);
+  const preferred = strings(p.preferredRoleTypes);
   const expMin = num(p.expectedSalaryMin);
   const expMax = num(p.expectedSalaryMax);
   const sections: CvSection[] = [];
+  const add = (s: CvSection) => {
+    if (s.items.length > 0) sections.push(s);
+  };
 
-  if (experience.length > 0) {
-    sections.push({
-      title: 'Clinical Experience',
-      kind: 'experience',
-      column: 'main',
-      items: experience.map((e) => ({
-        heading: text(e.role),
-        sub: join([e.hospital, e.city], ' · '),
-        tag: formatPeriod(e.start, e.end, e.current),
-        body: text(e.summary) || undefined,
-        chips: [e.specialty, e.hospitalType, e.department, e.patientLoad, e.rota].map(text).filter(Boolean),
-        keyChips: strings(e.keyProcedures),
-      })),
-    });
-  }
+  add({
+    title: 'Experience',
+    kind: 'experience',
+    items: experience.map((e) => ({
+      heading: text(e.role),
+      sub: join([e.hospital, e.city], ' · '),
+      tag: formatPeriod(e.start, e.end, e.current),
+      body: text(e.summary) || undefined,
+      chips: [e.specialty, e.hospitalType, e.department, e.patientLoad, e.rota].map(text).filter(Boolean),
+      keyChips: strings(e.keyProcedures),
+    })),
+  });
+  add({
+    title: 'Education & Qualifications',
+    kind: 'education',
+    items: qualifications.map((q) => ({
+      heading: text(q.degree),
+      sub: text(q.institution),
+      tag: text(q.year) || undefined,
+    })),
+  });
+  // The number and council are in the masthead line; the section keeps only the other facts, so nothing repeats.
+  add({
+    title: 'Registration & Licensing',
+    kind: 'registration',
+    items: (
+      [
+        ['Licence status', text(p.licenseStatus)],
+        ['Specialist register', text(p.specialistRegisterStatus)],
+        ['Renewal', formatDate(p.revalidationDate)],
+        ['Indemnity', text(p.indemnityProvider)],
+        ['Work status', text(p.rightToWork)],
+      ] as const
+    )
+      .filter(([, v]) => v)
+      .map(([k, v]) => ({ heading: k, tag: v })),
+  });
   if (publications.length > 0) {
     const notes = [
       text(p.scholarUrl) && `Scholar: ${text(p.scholarUrl)}`,
       text(p.orcid) && `ORCID: ${text(p.orcid)}`,
     ].filter((x): x is string => Boolean(x));
-    sections.push({
-      title: 'Publications & Citations',
+    const stats = (
+      [
+        ['Citations', citations],
+        ['h-index', text(p.hIndex)],
+        ['i10-index', text(p.i10Index)],
+      ] as [string, string][]
+    ).filter(([, v]) => shown(v));
+    add({
+      title: 'Publications & Research',
       kind: 'publications',
-      column: 'main',
-      stats: [
-        ['Total citations', citations || '0'],
-        ['h-index', text(p.hIndex) || '—'],
-        ['i10-index', text(p.i10Index) || '—'],
-      ],
+      stats: stats.length > 0 ? stats : undefined,
       notes: notes.length > 0 ? notes : undefined,
       items: publications.map((x) => ({
         heading: x.title,
         sub: x.meta,
-        tag: `${x.citations} cites`,
+        tag: x.citations > 0 ? plural(x.citations, 'citation', 'citations') : undefined,
         body: x.doi ? `DOI/PMID: ${x.doi}` : undefined,
       })),
     });
   }
-  if (procedures.length > 0) {
-    sections.push({
-      title: 'Procedure Exposure',
-      kind: 'procedures',
-      column: 'main',
-      items: procedures.map((x) => ({ heading: text(x.name), tag: text(x.count) })),
-    });
-  }
-  if (highlights.length > 0) {
-    sections.push({
-      title: 'Audit, Teaching & Leadership',
-      kind: 'highlights',
-      column: 'main',
-      items: highlights.map((h) => ({
-        heading: text(h.title),
-        sub: text(h.category),
-        tag: text(h.year) || undefined,
-        body: text(h.detail) || undefined,
-      })),
-    });
-  }
-  if (p.verified || text(p.registrationNumber) || text(p.registrationCouncil)) {
-    sections.push({
-      title: 'Registration',
-      kind: 'registration',
-      column: 'side',
-      items: (
-        [
-          ['Number', text(p.registrationNumber)],
-          ['Council', text(p.registrationCouncil)],
-          ['Status', text(p.licenseStatus)],
-          ['Renewal', formatDate(p.revalidationDate)],
-          ['Indemnity', text(p.indemnityProvider)],
-          ['Work status', text(p.rightToWork)],
-        ] as const
-      )
-        .filter(([, v]) => v)
-        .map(([k, v]) => ({ heading: k, tag: v })),
-    });
-  }
-  if (qualifications.length > 0) {
-    sections.push({
-      title: 'Education',
-      kind: 'education',
-      column: 'side',
-      items: qualifications.map((q) => ({
-        heading: text(q.degree),
-        sub: text(q.institution),
-        tag: text(q.year),
-      })),
-    });
-  }
-  if (clinicalSkills.length > 0) {
-    sections.push({ title: 'Clinical Skills',
-      kind: 'skills', column: 'side', items: [{ heading: '', chips: clinicalSkills }] });
-  }
-  if (certifications.length > 0) {
-    sections.push({
-      title: 'Certifications',
-      kind: 'certifications',
-      column: 'side',
-      items: certifications.map((c) => ({ heading: text(c.name), sub: text(c.issuer), tag: text(c.year) })),
-    });
-  }
-  if (technicalSkills.length > 0) {
-    sections.push({ title: 'Systems',
-      kind: 'systems', column: 'side', items: [{ heading: '', chips: technicalSkills }] });
-  }
-  if (languages.length > 0) {
-    sections.push({ title: 'Languages',
-      kind: 'languages', column: 'side', items: [{ heading: '', chips: languages }] });
-  }
-  const preferred = strings(p.preferredRoleTypes);
-  sections.push({
+  add({
+    title: 'Procedures',
+    kind: 'procedures',
+    items: procedures.map((x) => ({
+      heading: text(x.name),
+      tag: num(x.count) > 0 ? text(x.count) : undefined,
+    })),
+  });
+  add({
+    title: 'Audit, Teaching & Leadership',
+    kind: 'highlights',
+    items: highlights.map((h) => ({
+      heading: text(h.title),
+      sub: text(h.category) || undefined,
+      tag: text(h.year) || undefined,
+      body: text(h.detail) || undefined,
+    })),
+  });
+  add({
+    title: 'Certifications',
+    kind: 'certifications',
+    items: certifications.map((c) => ({
+      heading: text(c.name),
+      sub: text(c.issuer) || undefined,
+      tag: text(c.year) || undefined,
+    })),
+  });
+  if (clinicalSkills.length > 0)
+    add({ title: 'Clinical Skills', kind: 'skills', items: [{ heading: '', chips: clinicalSkills }] });
+  if (technicalSkills.length > 0)
+    add({ title: 'Technical Skills', kind: 'systems', items: [{ heading: '', chips: technicalSkills }] });
+  if (languages.length > 0)
+    add({ title: 'Languages', kind: 'languages', items: [{ heading: '', chips: languages }] });
+  add({
     title: 'Availability',
-      kind: 'availability',
-    column: 'side',
+    kind: 'availability',
     // Website order: the availability, the expected salary, then the preferred role types.
     items: [
       { heading: text(p.availability) } as CvItem,
@@ -271,6 +262,8 @@ export function buildCv(profile: Row): Cv {
       ['location', text(p.state) || text(p.city)],
     ] as [CvContactKind, string][]
   ).filter(([, v]) => v);
+  const regNumber = text(p.registrationNumber);
+  const procedureFigure = procedureVolume > 0 ? `${procedureVolume}+ procedures` : '';
 
   return {
     name: text(p.name),
@@ -278,20 +271,13 @@ export function buildCv(profile: Row): Cv {
     summary: text(p.summary),
     contact: contactLines.map(([, v]) => v),
     contactLines,
-    credentials: (
-      [
-        ['Registration', text(p.registrationNumber)],
-        ['Council', text(p.registrationCouncil)],
-        ['License', text(p.licenseStatus)],
-        ['Specialist', text(p.specialistRegisterStatus)],
-      ] as [string, string][]
-    ).filter(([, v]) => v),
-    metrics: [
-      ['Experience', `${years || 0}+ yrs`],
-      ['Procedure volume', procedureVolume ? `${procedureVolume}+` : `${procedures.length}`],
-      ['Publications', String(publications.length)],
-      ['Citations', citations || '0'],
-    ],
+    registrationLine: join([regNumber && `Reg. no. ${regNumber}`, p.registrationCouncil], ' · '),
+    figures: [
+      years > 0 ? `${years}+ years experience` : '',
+      procedureFigure,
+      publications.length > 0 ? plural(publications.length, 'publication', 'publications') : '',
+      shown(citations) ? `${citations} citations` : '',
+    ].filter(Boolean),
     sections,
   };
 }

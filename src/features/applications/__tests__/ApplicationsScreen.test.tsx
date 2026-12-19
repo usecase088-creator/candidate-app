@@ -137,7 +137,7 @@ describe('My Applications: tabs', () => {
     ).toBeOnTheScreen();
   });
 
-  it('UI round 3: website underline tabs (tablist; active = foreground text, brand underline, brand-soft count)', async () => {
+  it('tabs: tablist; the active tab sits on the gliding brand pill (brand label, white count), the others muted', async () => {
     installApplicationsBackend({ apps: [...seededApplications] as never });
     await open();
     await screen.findByTestId(`application.row.${applied.id}`);
@@ -145,16 +145,14 @@ describe('My Applications: tabs', () => {
     const all = tab('All');
     const applied1 = tab('Applied');
     expect(all).toHaveProp('accessibilityRole', 'tab');
-    expect(StyleSheet.flatten(all.props.style)).toMatchObject({
-      borderBottomWidth: 2,
-      borderBottomColor: colors.brand,
+    expect(screen.getByTestId('applications.tabs.pill')).toBeOnTheScreen();
+    expect(StyleSheet.flatten(screen.getByTestId('applications.tabs.pill').props.style)).toMatchObject({
+      backgroundColor: colors.brandSoft,
+      borderRadius: radius.full,
     });
-    expect(StyleSheet.flatten(applied1.props.style)).toMatchObject({
-      borderBottomWidth: 2,
-      borderBottomColor: 'transparent',
-    });
+    expect(StyleSheet.flatten(all.props.style).minHeight).toBeGreaterThanOrEqual(44);
     expect(StyleSheet.flatten(screen.getByTestId('applications.tab.all.label').props.style)).toMatchObject({
-      color: colors.foreground,
+      color: colors.brandText,
     });
     expect(
       StyleSheet.flatten(screen.getByTestId('applications.tab.applied.label').props.style),
@@ -162,7 +160,7 @@ describe('My Applications: tabs', () => {
       color: colors.mutedForeground,
     });
     expect(StyleSheet.flatten(screen.getByTestId('applications.tab.all.count').props.style)).toMatchObject({
-      backgroundColor: colors.brandSoft,
+      backgroundColor: colors.surface,
       borderRadius: radius.full,
     });
     expect(
@@ -170,12 +168,14 @@ describe('My Applications: tabs', () => {
     ).toMatchObject({
       backgroundColor: colors.muted,
     });
-    // The rail has the website's bottom border under all tabs.
+    // The rail keeps the website's hairline under all tabs.
     expect(StyleSheet.flatten(screen.getByTestId('applications.tabs').props.style)).toMatchObject({
       borderBottomColor: colors.separator,
     });
     await fireEvent.press(applied1);
-    expect(StyleSheet.flatten(tab('Applied').props.style)).toMatchObject({ borderBottomColor: colors.brand });
+    expect(
+      StyleSheet.flatten(screen.getByTestId('applications.tab.applied.label').props.style),
+    ).toMatchObject({ color: colors.brandText });
     expect(tab('All').props.accessibilityState.selected).toBe(false);
   });
 

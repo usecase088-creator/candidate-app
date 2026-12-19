@@ -41,7 +41,7 @@ describe('Saved jobs', () => {
     installJobsBackend({ jobs: [a, b], saved: saved(b, a) });
     await open();
     await screen.findByTestId('job.card.a');
-    expect(screen.getByTestId('saved.count')).toHaveTextContent('2 roles bookmarked for later');
+    expect(screen.getByTestId('saved.count')).toHaveTextContent('2 roles saved for later');
     expect(ids()).toEqual(['b', 'a']);
   });
 
@@ -65,7 +65,7 @@ describe('Saved jobs', () => {
   it('count is singular for one job', async () => {
     installJobsBackend({ jobs: [a], saved: saved(a) });
     await open();
-    expect(await screen.findByText('1 role bookmarked for later')).toBeOnTheScreen();
+    expect(await screen.findByText('1 role saved for later')).toBeOnTheScreen();
   });
 
   it('every saved job shows its bookmark as saved', async () => {
@@ -108,7 +108,7 @@ describe('Saved jobs: removing', () => {
     await fireEvent.press(screen.getByTestId('job.save.a'));
     await waitFor(() => expect(screen.queryByTestId('job.card.a')).not.toBeOnTheScreen());
     expect(await screen.findByText('Removed from saved jobs')).toBeOnTheScreen();
-    expect(screen.getByTestId('saved.count')).toHaveTextContent('1 role bookmarked for later');
+    expect(screen.getByTestId('saved.count')).toHaveTextContent('1 role saved for later');
     expect(backend.saved.map((s) => s.job.id)).toEqual(['b']);
   });
 
@@ -136,8 +136,8 @@ describe('Saved jobs: states', () => {
     installJobsBackend({ jobs: [a], saved: [] });
     const app = await open();
     expect(await screen.findByText('No saved jobs yet')).toBeOnTheScreen();
-    expect(screen.getByText('Tap the bookmark icon on any job to save it here.')).toBeOnTheScreen();
-    // D32 round 2: the empty state carries the message; no "0 roles bookmarked for later" above it.
+    expect(screen.getByText('Tap the heart on any job to save it here.')).toBeOnTheScreen();
+    // D32 round 2: the empty state carries the message; no "0 roles saved for later" above it.
     expect(screen.queryByTestId('saved.count')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('saved.browse')).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Find opportunities' }));

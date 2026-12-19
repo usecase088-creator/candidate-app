@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
+import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { http, HttpResponse } from 'msw';
 import { StyleSheet } from 'react-native';
 
@@ -50,6 +50,8 @@ function setup(items: N[], listStatus = 200) {
     http.patch(`${API}/api/notifications/:id/read`, ({ params }) => {
       calls.push(`read ${String(params.id)}`);
       const item = items.find((i) => i.id === params.id);
+      // Like the real backend: the read flag sticks, so a refetch keeps it.
+      if (item) item.read = true;
       return item
         ? HttpResponse.json({ ...item, read: true })
         : HttpResponse.json({ error: 'nf' }, { status: 404 });
@@ -57,6 +59,54 @@ function setup(items: N[], listStatus = 200) {
   );
 }
 const open = () => startSignedIn('/notifications', 'notifications.screen');
+
+/** A one-finger drag as React Native's responder system reports it (PanResponder reads the touch history). */
+function drag(el: Parameters<typeof fireEvent>[0], points: { x: number; t: number }[]) {
+  const start = points[0]!;
+  const history = (prev: { x: number; t: number }, cur: { x: number; t: number }) => ({
+    numberActiveTouches: 1,
+    indexOfSingleActiveTouch: 0,
+    mostRecentTimeStamp: cur.t,
+    touchBank: [
+      {
+        touchActive: true,
+        startPageX: start.x,
+        startPageY: 100,
+        startTimeStamp: start.t,
+        currentPageX: cur.x,
+        currentPageY: 100,
+        currentTimeStamp: cur.t,
+        previousPageX: prev.x,
+        previousPageY: 100,
+        previousTimeStamp: prev.t,
+      },
+    ],
+  });
+  const event = (prev: { x: number; t: number }, cur: { x: number; t: number }) => ({
+    nativeEvent: { pageX: cur.x, pageY: 100, timestamp: cur.t, touches: [{}], changedTouches: [{}] },
+    touchHistory: history(prev, cur),
+  });
+  return { el, start, event };
+}
+
+/**
+ * Calls the responder handlers directly: RNTL skips responder events on a view whose onStartShouldSetResponder says
+ * no, and the swipe card only takes the touch once it moves sideways (as on the phone).
+ */
+async function swipe(el: Parameters<typeof fireEvent>[0], points: { x: number; t: number }[]) {
+  const { start, event } = drag(el, points);
+  type Handler = (e: unknown) => void;
+  const props = el.props as Record<'onResponderGrant' | 'onResponderMove' | 'onResponderRelease', Handler>;
+  await act(async () => props.onResponderGrant(event(start, start)));
+  for (let i = 1; i < points.length; i += 1) {
+    const prev = points[i - 1]!;
+    const cur = points[i]!;
+    await act(async () => props.onResponderMove(event(prev, cur)));
+  }
+  const last = points.at(-1)!;
+  await act(async () => props.onResponderRelease(event(points.at(-2) ?? last, last)));
+}
+
 
 beforeEach(() => {
   resetAppState();
@@ -117,6 +167,38 @@ describe('Notifications', () => {
     expect(calls).toEqual([]);
   });
 
+  it('a long sideways swipe marks an unread one as read and keeps it on the list (velocity tilt)', async () => {
+    setup([n({ id: 'a', link: '/applications' })]);
+    await open();
+    const swipeArea = await screen.findByTestId('notifications.item.a.swipe');
+    await fireEvent(swipeArea, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 90 } } });
+    await swipe(swipeArea, [
+      { x: 20, t: 0 },
+      { x: 90, t: 60 },
+      { x: 200, t: 120 },
+    ]);
+    await waitFor(() => expect(calls).toEqual(['read a']));
+    await waitFor(() => expect(screen.queryByTestId('notifications.item.a.dot')).toBeNull());
+    // It stays: there is nothing to delete on the server, only read.
+    expect(screen.getByTestId('notifications.item.a')).toBeOnTheScreen();
+    expect(screen.getByTestId('notifications.screen')).toBeOnTheScreen();
+  });
+
+  it('a short slow drag springs back without marking it read', async () => {
+    setup([n({ id: 'a' })]);
+    await open();
+    const swipeArea = await screen.findByTestId('notifications.item.a.swipe');
+    await fireEvent(swipeArea, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 90 } } });
+    await swipe(swipeArea, [
+      { x: 20, t: 0 },
+      { x: 50, t: 200 },
+      { x: 60, t: 400 },
+    ]);
+    // Still unread: the dot stays and the server was not called.
+    expect(screen.getByTestId('notifications.item.a.dot')).toBeOnTheScreen();
+    expect(calls).toEqual([]);
+  }, 15000);
+
   it('marks all as read', async () => {
     setup([n({ id: 'a' }), n({ id: 'b' })]);
     await open();
@@ -165,6 +247,9 @@ describe('D33 look', () => {
       borderRadius: radius.card,
       borderColor: colors.cardEdge,
       boxShadow: shadows.card,
+    });
+    // The spacing sits on the swipe slot around the card (velocity tilt), so the "Mark as read" layer fits behind it.
+    expect(StyleSheet.flatten(screen.getByTestId('notifications.item.a.swipe').props.style)).toMatchObject({
       marginHorizontal: spacing['4'],
       marginBottom: spacing['3'],
     });

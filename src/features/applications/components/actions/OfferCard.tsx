@@ -1,12 +1,16 @@
 // Offer Letter Received and Joining Date (website: CandidateActionCard.tsx). The website's "View Offer Letter" opens the
-// home page; the app opens the letter, and can also download and share it. Reject asks once more (D26): it is final.
+// home page; the app opens the letter in its own PDF viewer (client review 2026-12-18: not Chrome), and can also
+// download and share it. Reject is final, so it is held to confirm (client list 2026-12-18); screen readers and Reduce
+// Motion keep the D26 dialog. Accept Offer turns into a progress bar while the answer is sent.
 // D32: the panel wears the status tone (amber: the offer needs an answer; green once joining is confirmed), the letter
 // as a document row with a share button, one full-width primary, Reject as red text.
+import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import type { Application } from '@/api/schemas/applications';
 import { Button } from '@/components/ui/Button';
+import { HoldButton } from '@/components/ui/HoldButton';
 import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { AppText } from '@/components/ui/Text';
@@ -31,6 +35,7 @@ const CELEBRATE = { ios: 'party.popper', android: 'celebration', web: 'celebrati
 export function OfferCard({ application: a }: { application: Application }) {
   const respond = useRespond();
   const toast = useToast();
+  const router = useRouter();
   const [working, setWorking] = useState<'view' | 'share'>();
   // R3 #9: a second tap can land before the re-render that disables the rows: the ref refuses it.
   const running = useRef(false);
@@ -52,14 +57,13 @@ export function OfferCard({ application: a }: { application: Application }) {
     }
   };
 
-  const confirmReject = async () => {
-    const sure = await confirmAction({
+  const accepting = respond.variables?.id === a.id && respond.variables.status === 'OfferAccepted';
+  const askReject = () =>
+    confirmAction({
       title: 'Reject this offer?',
       message: 'This cannot be undone. The hospital will be told you are not taking the job.',
       confirmLabel: 'Reject offer',
     });
-    if (sure) respond.mutate({ id: a.id, status: 'OfferRejected' });
-  };
 
   return (
     <CardFrame status={a.status} icon={OFFER} title="Offer Letter Received">
@@ -73,7 +77,7 @@ export function OfferCard({ application: a }: { application: Application }) {
               accessibilityState={{ busy: working === 'view' }}
               disabled={letterBusy}
               pressScale={1}
-              onPress={() => void run('view', openOfferLetter)}
+              onPress={() => void run('view', (url) => openOfferLetter(url, router.push))}
               style={styles.letter}
             >
               <Icon name={PDF} size={22} tintColor={colors.amberText} />
@@ -116,16 +120,20 @@ export function OfferCard({ application: a }: { application: Application }) {
             size="md"
             haptic="medium"
             disabled={busy}
+            progress={accepting && respond.isPending ? 'indeterminate' : undefined}
+            success={accepting && respond.isSuccess}
             onPress={() => respond.mutate({ id: a.id, status: 'OfferAccepted' })}
           />
-          <Button
+          <HoldButton
             testID="action.offer.reject"
             label="Reject Offer"
+            hint="Hold to reject"
             accessibilityLabel="Reject offer"
-            variant="destructiveText"
             size="md"
+            fullWidth
             disabled={busy}
-            onPress={() => void confirmReject()}
+            confirmDialog={askReject}
+            onConfirm={() => respond.mutate({ id: a.id, status: 'OfferRejected' })}
           />
         </View>
       </View>

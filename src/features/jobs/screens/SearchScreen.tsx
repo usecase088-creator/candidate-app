@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { StyleSheet, View } from 'react-native';
 
@@ -20,6 +20,7 @@ import { ActiveFilterChips } from '../components/ActiveFilterChips';
 import { JobListSkeleton } from '../components/JobCardSkeleton';
 import { JobList } from '../components/JobList';
 import { QueryStatus } from '../components/QueryStatus';
+import { SearchExpand } from '../components/SearchExpand';
 import { selectFilterState, useFilterStore } from '../filterStore';
 import { queryView } from '../hooks/queryView';
 import { useJobs } from '../hooks/useJobsData';
@@ -54,58 +55,74 @@ export function SearchScreen() {
   const chips = useMemo(() => activeFilterChips(filterState), [filterState]);
   const total = jobs?.length ?? 0;
 
+  // Client UI round ("search expand"): arriving on Search with nothing typed, the card unrolls from a round search
+  // button. With a search already typed it stays put (the user is coming back to their results).
+  const empty = !filterState.query && !filterState.city;
+  const [expandKey, setExpandKey] = useState(0);
+  const [playExpand, setPlayExpand] = useState(empty);
+  useFocusEffect(
+    useCallback(() => {
+      setPlayExpand(empty);
+      if (empty) setExpandKey((k) => k + 1);
+      // Only on arrival: typing must not replay it.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
+  );
+
   // D32: two compact search fields (role, then city), a small Filters button with its count, the category as a
   // removable chip, the active filters as removable chips (+ Clear all), then the results heading with the count.
   const header = (
     <View style={styles.header}>
       {/* D33: the website search card (white, radius 16, card shadow) holding both fields and the Filters button. */}
       {/* Client review 2026-12-12: the same look as the Home search card: white card, the fields as lines in it. */}
-      <Card testID="search.card" padding="none" style={styles.card}>
-        <SearchField
-          testID="search.query"
-          accessibilityLabel="Role or specialty"
-          placeholder="Role or specialty"
-          value={filterState.query}
-          onChangeText={setQuery}
-          returnKeyType="next"
-          inCard
-        />
-        <View style={styles.line} />
-        <SearchField
-          testID="search.city"
-          accessibilityLabel="City or state"
-          placeholder="City or state"
-          icon={{ ios: 'mappin.and.ellipse', android: 'location_on' }}
-          value={filterState.city}
-          onChangeText={setCity}
-          inCard
-        />
-        <View style={styles.line} />
-
-        <View style={styles.toolbar}>
-          <Button
-            testID="search.filters"
-            label={active > 0 ? `Filters (${active})` : 'Filters'}
-            accessibilityLabel={active > 0 ? `Filters, ${active} active` : 'Filters'}
-            variant="outline"
-            size="sm"
-            fullWidth={false}
-            icon={{ ios: 'line.3.horizontal.decrease', android: 'tune', web: 'tune' }}
-            // Website: filters need an account (a guest is sent to sign-in and comes back here).
-            onPress={() => (signedIn ? router.push('/filters') : goToSignIn('/search'))}
+      <SearchExpand key={expandKey} testID="search.expand" play={playExpand}>
+        <Card testID="search.card" padding="none" style={styles.card}>
+          <SearchField
+            testID="search.query"
+            accessibilityLabel="Role or specialty"
+            placeholder="Role or specialty"
+            value={filterState.query}
+            onChangeText={setQuery}
+            returnKeyType="next"
+            inCard
           />
-          {filterState.category ? (
-            <Chip
-              testID="search.category"
-              label={filterState.category}
-              accessibilityLabel={`${filterState.category}, tap to remove`}
-              selected
-              onPress={() => setCategory(null)}
-              onRemove={() => setCategory(null)}
+          <View style={styles.line} />
+          <SearchField
+            testID="search.city"
+            accessibilityLabel="City or state"
+            placeholder="City or state"
+            icon={{ ios: 'mappin.and.ellipse', android: 'location_on' }}
+            value={filterState.city}
+            onChangeText={setCity}
+            inCard
+          />
+          <View style={styles.line} />
+
+          <View style={styles.toolbar}>
+            <Button
+              testID="search.filters"
+              label={active > 0 ? `Filters (${active})` : 'Filters'}
+              accessibilityLabel={active > 0 ? `Filters, ${active} active` : 'Filters'}
+              variant="outline"
+              size="sm"
+              fullWidth={false}
+              icon={{ ios: 'line.3.horizontal.decrease', android: 'tune', web: 'tune' }}
+              // Website: filters need an account (a guest is sent to sign-in and comes back here).
+              onPress={() => (signedIn ? router.push('/filters') : goToSignIn('/search'))}
             />
-          ) : null}
-        </View>
-      </Card>
+            {filterState.category ? (
+              <Chip
+                testID="search.category"
+                label={filterState.category}
+                accessibilityLabel={`${filterState.category}, tap to remove`}
+                selected
+                onPress={() => setCategory(null)}
+                onRemove={() => setCategory(null)}
+              />
+            ) : null}
+          </View>
+        </Card>
+      </SearchExpand>
 
       {/* Website "Active filters": one removable chip per filter, then Clear all (the panel's reset). */}
       <ActiveFilterChips
@@ -162,6 +179,7 @@ export function SearchScreen() {
         header={header}
         footer={footer}
         trailer={<AppFooter testID="search.appFooter" />}
+        loading={view === 'loading'}
         refreshing={jobsQuery.isRefetching}
         onRefresh={() => void jobsQuery.refetch()}
       />
@@ -173,7 +191,13 @@ const styles = StyleSheet.create({
   header: { gap: spacing['3'], paddingHorizontal: spacing['4'], paddingTop: spacing['4'] },
   card: { overflow: 'hidden' },
   line: { height: StyleSheet.hairlineWidth, backgroundColor: colors.separator },
-  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing['2'], padding: spacing['3'] },
+  toolbar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing['2'],
+    padding: spacing['3'],
+  },
   // Title, then the count under it: side by side they broke at 320 pt.
   heading: {
     gap: spacing['0.5'],

@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import type { IntlJob } from '@/api/schemas/jobs';
 import { AppFooter } from '@/components/ui/AppFooter';
+import { RefreshStrip, useBrandRefresh } from '@/components/ui/RefreshStrip';
 import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Pill } from '@/components/ui/Pill';
@@ -40,6 +41,7 @@ export function IntlJobsScreen() {
   const [search, setSearch] = useState('');
   const [country, setCountry] = useState(ALL_COUNTRIES);
   const view = queryView(query);
+  const { refreshControl, pulled } = useBrandRefresh(query.isRefetching, () => void query.refetch());
   const jobs = useMemo(() => query.data ?? [], [query.data]);
   const countries = useMemo(() => countriesOf(jobs), [jobs]);
   const visible = useMemo(() => intlFilter(jobs, search, country), [jobs, search, country]);
@@ -149,10 +151,10 @@ export function IntlJobsScreen() {
             <AppFooter testID="intl.appFooter" />
           </>
         }
-        refreshing={query.isRefetching}
-        onRefresh={() => void query.refetch()}
+        refreshControl={refreshControl}
         keyboardShouldPersistTaps="handled"
       />
+      <RefreshStrip testID="intl.refreshStrip" visible={query.isRefetching && !pulled} />
     </Screen>
   );
 }

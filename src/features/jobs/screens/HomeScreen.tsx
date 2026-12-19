@@ -21,13 +21,14 @@ import { Screen } from '@/components/ui/Screen';
 import { useIsSignedIn } from '@/features/auth/sessionStore';
 import { goToSignIn, goToSignUp } from '@/features/auth/signInGate';
 import { AppText } from '@/components/ui/Text';
-import { colors, fontSizes, glass, radius, shadows, spacing } from '@/theme/tokens';
+import { colors, fontSizes, glass, hero, radius, shadows, spacing } from '@/theme/tokens';
 
 import { BuildProfileBanner } from '../components/BuildProfileBanner';
 import { CategoryChips } from '../components/CategoryChips';
-import { HeroSlider } from '../components/HeroSlider';
+import { HeroAurora } from '../components/HeroAurora';
 import { JobList } from '../components/JobList';
 import { JobListSkeleton } from '../components/JobCardSkeleton';
+import { JobTicker, type TickerItem } from '../components/JobTicker';
 import { QueryStatus } from '../components/QueryStatus';
 import { RecommendedRail } from '../components/RecommendedRail';
 import { withAlpha } from '../components/withAlpha';
@@ -43,7 +44,7 @@ type QuickLink = {
   label: string;
   path: '/saved-jobs' | '/gov-jobs' | '/intl-jobs';
   icon:
-    | { ios: 'bookmark'; android: 'bookmark' }
+    | { ios: 'heart'; android: 'favorite' }
     | { ios: 'building.columns'; android: 'account_balance' }
     | { ios: 'globe'; android: 'public' };
 };
@@ -53,7 +54,7 @@ const QUICK_LINKS: QuickLink[] = [
     testID: 'home.link.saved',
     label: 'Saved jobs',
     path: '/saved-jobs',
-    icon: { ios: 'bookmark', android: 'bookmark' },
+    icon: { ios: 'heart', android: 'favorite' },
   },
   {
     testID: 'home.link.gov',
@@ -70,8 +71,9 @@ const QUICK_LINKS: QuickLink[] = [
 ];
 
 /**
- * Home (website "Opportunities"). D33 (UI-ROUND3.md): the website hero (photo slider under a white wash, live pill,
- * navy headline with "curated" in brand blue, the white search card, slide dots), the three destinations as white
+ * Home (website "Opportunities"). Client 2026-12-19: a living navy aurora hero (HeroAurora: drifting blobs, light
+ * sweep, tilt parallax) with the live pill, a light headline, a ticker of real openings and the white search card;
+ * D33 (UI-ROUND3.md): the three destinations as white
  * tiles with depth, the recommended panel, then the jobs as separate website cards and the website footer.
  * Search text, city and filters live on the Search tab (same store, so they stay when switching tabs).
  */
@@ -82,7 +84,7 @@ export function HomeScreen() {
   const router = useRouter();
   const { fontScale } = useWindowDimensions();
   const linksAsRows = fontScale > TILES_MAX_FONT_SCALE;
-  // The hero photos change only while Home is on screen.
+  // The hero aurora and ticker move only while Home is on screen.
   const [focused, setFocused] = useState(true);
   useFocusEffect(
     useCallback(() => {
@@ -103,6 +105,16 @@ export function HomeScreen() {
   const view = queryView(jobsQuery);
   const recommended = useRecommended(jobs);
   const categories = useMemo(() => categoriesOf(jobs ?? []), [jobs]);
+  // The hero ticker: the first openings as they come from the API, only once the jobs are in.
+  const tickerItems = useMemo<TickerItem[]>(
+    () =>
+      view === 'ready'
+        ? (jobs ?? [])
+            .slice(0, TICKER_COUNT)
+            .map((j) => ({ id: j.id, title: j.role, hospital: j.hospital, city: j.city }))
+        : [],
+    [jobs, view],
+  );
   const visible = useMemo(
     () => applyFilters(jobs ?? [], { ...DEFAULT_FILTERS, query: '', city: '', category }),
     [jobs, category],
@@ -135,53 +147,47 @@ export function HomeScreen() {
             onDismiss={() => setBannerDismissed(true)}
           />
         ))}
-      <HeroSlider testID="home.hero" paused={!focused}>
+      <HeroAurora testID="home.hero" paused={!focused}>
         <LivePill />
-        <AppText variant="display" color="primary" accessibilityRole="header" style={styles.headline}>
+        <AppText variant="display" accessibilityRole="header" style={styles.headline}>
           Your next clinical role, <Text style={styles.curated}>curated</Text> for you.
         </AppText>
         {/* Found on the phone at 2.0: the subtitle doubled and the hero ate the screen. Capped at 1.3. */}
         <AppText
           testID="home.hero.subtitle"
           variant="body"
-          // Round 3 review: muted grey was hard to read over the photos' faces; prose (foreground at 80%) reads.
-          color="prose"
           maxFontSizeMultiplier={1.3}
           style={styles.subtitle}
         >
           Browse verified healthcare openings across India — salary disclosed, credentials checked.
         </AppText>
-        {/* Website search card: role line, city line, brand "Search roles". One button that opens Search. */}
+        <View style={styles.ticker}>
+          <JobTicker
+            testID="home.hero.ticker"
+            items={tickerItems}
+            loading={view === 'loading'}
+            paused={!focused}
+            onOpen={(id) => openJob({ id })}
+          />
+        </View>
+        {/* One pill (Raj 2026-12-19, app-friendly): magnifier, one prompt, a round brand arrow. Opens Search. */}
         <PressableScale
           testID="home.search"
           accessibilityRole="search"
           accessibilityLabel="Search jobs by role, specialty or city"
           pressScale={0.98}
           onPress={() => router.navigate('/search')}
-          style={styles.searchCard}
+          style={styles.searchPill}
         >
-          <View style={styles.searchLine}>
-            <Icon name={BRIEFCASE} tintColor={colors.mutedForeground} size={SEARCH_ICON} />
-            <AppText color="placeholder" numberOfLines={1} maxFontSizeMultiplier={1.5} style={styles.flex}>
-              Role or specialty
-            </AppText>
-          </View>
-          <View style={styles.searchLine}>
-            <Icon name={PIN} tintColor={colors.mutedForeground} size={SEARCH_ICON} />
-            <AppText color="placeholder" numberOfLines={1} maxFontSizeMultiplier={1.5} style={styles.flex}>
-              City or state
-            </AppText>
-          </View>
-          <View style={styles.searchCtaWrap}>
-            <View testID="home.search.cta" style={styles.searchCta}>
-              <Icon name={MAGNIFIER} tintColor={colors.brandForeground} size={SEARCH_ICON} />
-              <AppText variant="button" weight="medium" color="brandForeground" numberOfLines={1}>
-                Search roles
-              </AppText>
-            </View>
+          <Icon name={MAGNIFIER} tintColor={colors.mutedForeground} size={SEARCH_ICON} />
+          <AppText color="placeholder" numberOfLines={1} maxFontSizeMultiplier={1.5} style={styles.flex}>
+            Search role, specialty or city
+          </AppText>
+          <View testID="home.search.cta" style={styles.searchCta}>
+            <Icon name={ARROW} tintColor={colors.brandForeground} size={SEARCH_ICON} />
           </View>
         </PressableScale>
-      </HeroSlider>
+      </HeroAurora>
       {/* ListGroup brings its own 16-pt margin: the rows are not inset twice at large text. */}
       <View testID="home.links.wrap" style={linksAsRows ? styles.heroRows : styles.hero}>
         {linksAsRows ? (
@@ -292,6 +298,7 @@ export function HomeScreen() {
         header={header}
         footer={footer}
         trailer={<AppFooter testID="home.footer" />}
+        loading={view === 'loading'}
         refreshing={jobsQuery.isRefetching}
         onRefresh={() =>
           void Promise.all([jobsQuery.refetch(), signedIn ? profileQuery.refetch() : undefined])
@@ -301,6 +308,8 @@ export function HomeScreen() {
   );
 }
 
+/** Openings shown in the hero ticker. */
+const TICKER_COUNT = 8;
 const TILE_ICON = 22;
 const TILE_PAD_TOP = spacing['3'];
 const TILE_PAD_BOTTOM = spacing['2'];
@@ -308,11 +317,11 @@ const TILE_PAD_BOTTOM = spacing['2'];
 const TILE_MIN_HEIGHT =
   TILE_PAD_TOP + TILE_ICON + spacing['1'] + 2 * fontSizes.sm.lineHeight + TILE_PAD_BOTTOM;
 const SEARCH_ICON = 18;
-/** Each search line is one 44-pt row, as on the website (py-3 around 14-pt text). */
-const MIN_LINE = 44;
+/** The Home search pill and its round arrow button. */
+const SEARCH_PILL = 52;
+const SEARCH_CTA = 36;
 const PULSE_DOT = 8;
-const BRIEFCASE = { ios: 'briefcase', android: 'work', web: 'work' } as const;
-const PIN = { ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' } as const;
+const ARROW = { ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' } as const;
 const MAGNIFIER = { ios: 'magnifyingglass', android: 'search', web: 'search' } as const;
 
 /** Website badge: glass pill with a brand dot that pings (animate-ping); a still dot with Reduce Motion. */
@@ -355,37 +364,33 @@ const styles = StyleSheet.create({
   pulseDot: { width: PULSE_DOT, height: PULSE_DOT, borderRadius: PULSE_DOT / 2, backgroundColor: colors.brand },
   pulseRing: { position: 'absolute' },
   shrink: { flexShrink: 1 },
-  headline: { marginTop: spacing['4'] },
-  curated: { color: colors.brand },
-  subtitle: { marginTop: spacing['3'] },
-  // Website: rounded-2xl, white/95, white/80 border, shadow-pop.
-  searchCard: {
-    marginTop: spacing['5'],
-    borderRadius: radius.card,
+  // Light ink on the navy aurora (HeroAurora); the search card stays white for contrast.
+  headline: { marginTop: spacing['3'], color: hero.ink },
+  curated: { color: hero.accent },
+  subtitle: { marginTop: spacing['2'], color: hero.inkSoft },
+  ticker: { marginTop: spacing['3'] },
+  // White glass pill on the navy hero: 52 pt, fully rounded, pop shadow.
+  searchPill: {
+    marginTop: spacing['4'],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['3'],
+    minHeight: SEARCH_PILL,
+    paddingLeft: spacing['4'],
+    paddingRight: spacing['2'],
+    paddingVertical: spacing['2'],
+    borderRadius: radius.full,
     borderWidth: 1,
     borderColor: glass.border,
     backgroundColor: glass.fillSolid,
     boxShadow: shadows.pop,
-    overflow: 'hidden',
   },
-  searchLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing['3'],
-    minHeight: MIN_LINE,
-    paddingHorizontal: spacing['4'],
-    paddingVertical: spacing['3'],
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.separator,
-  },
-  searchCtaWrap: { padding: spacing['3'] },
   searchCta: {
-    flexDirection: 'row',
+    width: SEARCH_CTA,
+    height: SEARCH_CTA,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing['2'],
-    minHeight: MIN_LINE,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     backgroundColor: colors.brand,
     boxShadow: shadows.soft,
   },

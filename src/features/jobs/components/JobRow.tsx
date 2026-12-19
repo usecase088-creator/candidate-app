@@ -36,7 +36,7 @@ type Props = {
  * D33 job card (UI-ROUND3.md, client #3 and #4): the website JobCard on a phone, used by Home, Search and Saved. One
  * white card per job with a 12-pt gap: logo, hospital + Verified, location, role, specialty, the type / experience /
  * salary pills, then "Today" and the match ring + "View Details". The whole card is one button ("View Details" is
- * drawn inside it, not a second button); the bookmark is a sibling target over the top-right corner, never nested
+ * drawn inside it, not a second button); the save heart is a sibling target over the top-right corner, never nested
  * (a button inside a button hides it from TalkBack and VoiceOver).
  * testIDs: `job.card|open|title|save|match|logo|verified|details.{id}`, pills `job.type|exp|salary.{id}`.
  */
@@ -149,14 +149,30 @@ export const JobRow = memo(JobRowView);
 const styles = StyleSheet.create({
   // Website: separate cards, 16-pt side margins, 12-pt gap (client #4).
   wrap: { marginHorizontal: spacing['4'], marginBottom: spacing['3'] },
-  // Room on the right for the bookmark that sits over the corner.
-  top: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['3'], paddingRight: ICON_BUTTON - spacing['2'] },
+  // Room on the right for the save heart that sits over the corner.
+  top: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing['3'],
+    paddingRight: ICON_BUTTON - spacing['2'],
+  },
   who: { flex: 1, gap: spacing['1'] },
-  hospital: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing['1'] + spacing['0.5'], rowGap: spacing['0.5'] },
+  hospital: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: spacing['1'] + spacing['0.5'],
+    rowGap: spacing['0.5'],
+  },
   place: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
   shrink: { flexShrink: 1 },
   role: { marginTop: spacing['3'] },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['1'] + spacing['0.5'], marginTop: spacing['3'] },
+  tags: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing['1'] + spacing['0.5'],
+    marginTop: spacing['3'],
+  },
   tag: {
     borderWidth: 1,
     borderRadius: radius.full,

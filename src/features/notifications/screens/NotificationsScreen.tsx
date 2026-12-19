@@ -68,7 +68,15 @@ export function NotificationsScreen() {
           testID="notifications.list"
           data={items}
           keyExtractor={(n) => n.id}
-          renderItem={({ item }) => <NotificationRow item={item} onPress={() => open(item)} />}
+          renderItem={({ item }) => (
+            <NotificationRow
+              item={item}
+              onPress={() => open(item)}
+              onSwipeRead={() => {
+                if (!item.read) markRead.mutate(item.id);
+              }}
+            />
+          )}
           ListHeaderComponent={
             <View testID="notifications.actions" style={styles.actions}>
               <AppText testID="notifications.unread" variant="secondary" color="mutedForeground" tabular>
@@ -90,6 +98,7 @@ export function NotificationsScreen() {
               onRefresh={() => void refresh()}
               tintColor={colors.brand}
               colors={[colors.brand]}
+              progressBackgroundColor={colors.surface}
             />
           }
           contentContainerStyle={styles.list}

@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { GovJob } from '@/api/schemas/jobs';
 import { AppFooter } from '@/components/ui/AppFooter';
+import { RefreshStrip, useBrandRefresh } from '@/components/ui/RefreshStrip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
@@ -80,6 +81,7 @@ export function GovJobsScreen() {
   const openLink = useOpenLink();
   const [search, setSearch] = useState('');
   const view = queryView(query);
+  const { refreshControl, pulled } = useBrandRefresh(query.isRefetching, () => void query.refetch());
   const jobs = useMemo(() => query.data ?? [], [query.data]);
   const visible = useMemo(() => govFilter(jobs, search), [jobs, search]);
 
@@ -157,10 +159,10 @@ export function GovJobsScreen() {
             <AppFooter testID="gov.appFooter" />
           </>
         }
-        refreshing={query.isRefetching}
-        onRefresh={() => void query.refetch()}
+        refreshControl={refreshControl}
         keyboardShouldPersistTaps="handled"
       />
+      <RefreshStrip testID="gov.refreshStrip" visible={query.isRefetching && !pulled} />
     </Screen>
   );
 }

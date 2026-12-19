@@ -1,4 +1,4 @@
-# Offer letter: open it, then accept the offer. Demo applicant, seeded applications.
+# Offer letter: open it in the app, then accept the offer. Demo applicant, seeded applications.
 # Needs: npm run backend:local (the seed resets the applications) and Metro; on iPhone the staging server.
 # NOT YET RUN ON A DEVICE (written 2026-10-27 with no phone attached): run it once with the phone before relying on it.
 appId: work.apronhanger.candidate.dev
@@ -28,12 +28,12 @@ appId: work.apronhanger.candidate.dev
 - assertVisible: Offer Letter Received
 - assertVisible: 'Congratulations! The hospital has sent you an offer letter.'
 
-# View Offer Letter opens the in-app browser (example.org); come back.
+# View Offer Letter opens the in-app PDF viewer (client, Dec 2026: not Chrome); come back with the header back.
 - tapOn:
     id: action.offer.view
 - extendedWaitUntil:
-    notVisible:
-      id: application.screen
+    visible:
+      id: pdf.screen
     timeout: 15000
 - runFlow:
     when:
@@ -44,7 +44,9 @@ appId: work.apronhanger.candidate.dev
     when:
       platform: iOS
     commands:
-      - tapOn: Done
+      - tapOn:
+          id: BackButton
+          optional: true
 - extendedWaitUntil:
     visible:
       id: application.screen

@@ -1,12 +1,26 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { type SymbolViewProps } from 'expo-symbols';
-import { ActivityIndicator, type PressableProps, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { type LayoutChangeEvent, type PressableProps, StyleSheet, View } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  interpolate,
+  interpolateColor,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { type HapticKind } from '@/lib/haptics';
 import { type ColorToken, colors, gradients, radius, shadows, spacing, touchSlop } from '@/theme/tokens';
 
 import { Icon } from './Icon';
-import { PressableScale } from './PressableScale';
+import { Loader } from './Loader';
+import { MAGNET, PressableScale } from './PressableScale';
 import { AppText } from './Text';
 
 export type ButtonVariant =
@@ -22,6 +36,12 @@ export type ButtonVariant =
   | 'indigoOutline'
   | 'gradient';
 export type ButtonSize = 'lg' | 'md' | 'sm';
+
+/** Button to progress (client list 2026-12-18): the bar height, the morph time and how long the check stays. */
+export const PROGRESS = { bar: 6, morphMs: 250, successMs: 600, sweepMs: 1000, sweepWidth: 0.35 } as const;
+/** Magnetic: the label leans this much further than the button (0.15 + 0.20 = 0.35 of the finger offset). */
+const LABEL_LEAN = 0.2;
+const CHECK = { ios: 'checkmark', android: 'check', web: 'check' } as const;
 
 /** `raised`: the website's shadow-soft under filled buttons (client review 2026-12-12, points 3 and 12). */
 type VariantStyle = { bg: ColorToken | 'transparent'; fg: ColorToken; border?: ColorToken; raised?: boolean };
@@ -73,6 +93,15 @@ export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   align?: 'start' | 'center' | 'stretch';
   /** Overrides the button label's font-scale cap (default 1.3 from the `button` text variant). */
   maxFontSizeMultiplier?: number;
+  /**
+   * Button to progress: while set, the label goes and the button becomes a thin bar that fills (0..1) or sweeps
+   * ('indeterminate'). Locked and busy meanwhile.
+   */
+  progress?: number | 'indeterminate';
+  /** Turning true shows a check for a moment, then the label comes back. */
+  success?: boolean;
+  /** Leans toward the finger while pressed (the touch version of a magnetic button). */
+  magnetic?: boolean;
 };
 
 export function Button({
@@ -90,22 +119,118 @@ export function Button({
   trailingIcon,
   maxFontSizeMultiplier,
   accessibilityLabel,
+  progress,
+  success = false,
+  magnetic = false,
+  onLayout,
   onPress,
   ...rest
 }: ButtonProps) {
+  const reduceMotion = useReducedMotion();
   const v = VARIANTS[variant];
-  const inactive = disabled || loading;
-  const mutedLook = disabled && !loading && v.bg !== 'transparent';
+
+  // The check shows for a moment each time `success` turns true (state adjusted during render, React's pattern).
+  const [prevSuccess, setPrevSuccess] = useState(success);
+  const [checking, setChecking] = useState(false);
+  if (success !== prevSuccess) {
+    setPrevSuccess(success);
+    setChecking(success);
+  }
+  useEffect(() => {
+    if (!checking) return;
+    const t = setTimeout(() => setChecking(false), PROGRESS.successMs);
+    return () => clearTimeout(t);
+  }, [checking]);
+
+  const inProgress = progress !== undefined;
+  const phase: 'idle' | 'progress' | 'success' = inProgress ? 'progress' : checking ? 'success' : 'idle';
+  // With Reduce Motion the button keeps its shape and shows the loader instead of morphing into a bar.
+  const morph = !reduceMotion && phase !== 'idle';
+  const spinning = loading || (reduceMotion && phase === 'progress');
+  const inactive = disabled || loading || phase !== 'idle';
+  const mutedLook = disabled && !loading && phase === 'idle' && v.bg !== 'transparent';
   const fg: ColorToken = mutedLook ? 'mutedForeground' : v.fg;
+  const percent =
+    typeof progress === 'number' ? Math.round(Math.max(0, Math.min(1, progress)) * 100) : undefined;
+
+  const solid = v.bg === 'transparent' ? colors.brand : colors[v.bg];
+  const barFill =
+    v.bg === 'transparent' || v.bg === 'surface' || v.bg === 'fill' ? colors.brand : colors[v.bg];
+
+  const collapse = useSharedValue(0);
+  const sweep = useSharedValue(0);
+  const height = useSharedValue(0);
+  const width = useSharedValue(0);
+  const leanX = useSharedValue(0);
+  const leanY = useSharedValue(0);
+
+  useEffect(() => {
+    collapse.set(
+      withTiming(phase === 'progress' ? 1 : 0, {
+        duration: PROGRESS.morphMs,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
+      }),
+    );
+  }, [collapse, phase]);
+
+  const sweeping = morph && progress === 'indeterminate';
+  useEffect(() => {
+    if (!sweeping) {
+      cancelAnimation(sweep);
+      sweep.set(0);
+      return;
+    }
+    sweep.set(0);
+    sweep.set(
+      withRepeat(withTiming(1, { duration: PROGRESS.sweepMs, easing: Easing.inOut(Easing.ease) }), -1),
+    );
+  }, [sweep, sweeping]);
+
+  const skinStyle = useAnimatedStyle(() => {
+    const c = collapse.get();
+    const inset = Math.max(0, (height.get() - PROGRESS.bar) / 2) * c;
+    return {
+      top: inset,
+      bottom: inset,
+      borderRadius: interpolate(c, [0, 1], [radius.md, PROGRESS.bar / 2]),
+      backgroundColor: interpolateColor(c, [0, 1], [solid, colors.muted]),
+    };
+  });
+  const barStyle = useAnimatedStyle(() => ({ opacity: collapse.get() }));
+  const sweepStyle = useAnimatedStyle(() => {
+    const w = width.get();
+    return {
+      transform: [{ translateX: -PROGRESS.sweepWidth * w + sweep.get() * (1 + PROGRESS.sweepWidth) * w }],
+    };
+  });
+  const labelStyle = useAnimatedStyle(() => ({
+    opacity: 1 - collapse.get(),
+    transform: [{ translateX: leanX.get() }, { translateY: leanY.get() }],
+  }));
+
+  const handleLayout = (e: LayoutChangeEvent) => {
+    height.set(e.nativeEvent.layout.height);
+    width.set(e.nativeEvent.layout.width);
+    onLayout?.(e);
+  };
+  const handleMagnet = (dx: number, dy: number) => {
+    const lean = (d: number) => Math.max(-MAGNET.max, Math.min(MAGNET.max, d * LABEL_LEAN));
+    leanX.set(withSpring(lean(dx), MAGNET.spring));
+    leanY.set(withSpring(lean(dy), MAGNET.spring));
+  };
 
   return (
     <PressableScale
       testID={testID}
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled: inactive, busy: loading }}
+      accessibilityState={{ disabled: inactive, busy: loading || phase === 'progress' }}
+      accessibilityValue={percent !== undefined ? { min: 0, max: 100, now: percent } : undefined}
       disabled={inactive}
       haptic={haptic}
       onPress={onPress}
+      onLayout={handleLayout}
+      magnetic={magnetic}
+      onMagnet={magnetic ? handleMagnet : undefined}
       // R3 #11: sm (36) and md (44) reach the 48 touch target without growing (a caller hitSlop wins).
       hitSlop={{ top: touchSlop(SIZES[size].minHeight), bottom: touchSlop(SIZES[size].minHeight) }}
       style={[
@@ -117,12 +242,33 @@ export function Button({
           backgroundColor: mutedLook ? colors.muted : v.bg === 'transparent' ? 'transparent' : colors[v.bg],
           ...(v.border && !mutedLook ? { borderWidth: 1, borderColor: colors[v.border] } : {}),
         },
-        v.raised && !mutedLook && styles.raised,
+        v.raised && !mutedLook && !morph && styles.raised,
         disabled && !loading && v.bg === 'transparent' && styles.disabledText,
+        // While it morphs, the button's own box steps aside and the skin below draws it.
+        morph && styles.skinned,
       ]}
       {...rest}
     >
-      {variant === 'gradient' && !mutedLook && (
+      {morph && (
+        <Animated.View testID={`${testID}.skin`} pointerEvents="none" style={[styles.skin, skinStyle]}>
+          {phase === 'progress' && (
+            <Animated.View testID={`${testID}.progress`} style={[StyleSheet.absoluteFill, barStyle]}>
+              {progress === 'indeterminate' ? (
+                <Animated.View
+                  testID={`${testID}.progress.sweep`}
+                  style={[styles.sweep, { backgroundColor: barFill }, sweepStyle]}
+                />
+              ) : (
+                <View
+                  testID={`${testID}.progress.fill`}
+                  style={[styles.fill, { backgroundColor: barFill, width: `${percent ?? 0}%` }]}
+                />
+              )}
+            </Animated.View>
+          )}
+        </Animated.View>
+      )}
+      {variant === 'gradient' && !mutedLook && !morph && (
         <LinearGradient
           testID={`${testID}.gradient`}
           colors={gradients.signup.colors}
@@ -133,25 +279,35 @@ export function Button({
           style={StyleSheet.absoluteFill}
         />
       )}
-      <View testID={`${testID}.content`} style={[styles.content, loading && styles.invisible]}>
-        {icon && (
-          <Icon
-            testID={`${testID}.icon`}
-            name={icon}
-            tintColor={colors[mutedLook ? fg : (iconColor ?? fg)]}
-            size={18}
-          />
-        )}
-        <AppText variant="button" color={fg} align="center" maxFontSizeMultiplier={maxFontSizeMultiplier}>
-          {label}
-        </AppText>
-        {trailingIcon && (
-          <Icon testID={`${testID}.trailingIcon`} name={trailingIcon} tintColor={colors[fg]} size={16} />
-        )}
-      </View>
-      {loading && (
+      <Animated.View style={[styles.lean, labelStyle]}>
+        <View
+          testID={`${testID}.content`}
+          style={[styles.content, (spinning || phase === 'success') && styles.invisible]}
+        >
+          {icon && (
+            <Icon
+              testID={`${testID}.icon`}
+              name={icon}
+              tintColor={colors[mutedLook ? fg : (iconColor ?? fg)]}
+              size={18}
+            />
+          )}
+          <AppText variant="button" color={fg} align="center" maxFontSizeMultiplier={maxFontSizeMultiplier}>
+            {label}
+          </AppText>
+          {trailingIcon && (
+            <Icon testID={`${testID}.trailingIcon`} name={trailingIcon} tintColor={colors[fg]} size={16} />
+          )}
+        </View>
+      </Animated.View>
+      {phase === 'success' && (
         <View style={styles.spinner} pointerEvents="none">
-          <ActivityIndicator testID={`${testID}.spinner`} color={colors[fg]} size="small" />
+          <Icon testID={`${testID}.success`} name={CHECK} tintColor={colors[v.fg]} size={20} />
+        </View>
+      )}
+      {spinning && (
+        <View style={styles.spinner} pointerEvents="none">
+          <Loader testID={`${testID}.spinner`} size="sm" color={colors[fg]} />
         </View>
       )}
     </PressableScale>
@@ -188,4 +344,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   disabledText: { opacity: 0.5 },
+  lean: { flexShrink: 1 },
+  // Progress morph: the box goes transparent and the skin (same colour) shrinks to the bar.
+  skinned: { backgroundColor: 'transparent', borderWidth: 0 },
+  skin: { position: 'absolute', left: 0, right: 0, overflow: 'hidden' },
+  fill: { position: 'absolute', top: 0, bottom: 0, left: 0 },
+  sweep: { position: 'absolute', top: 0, bottom: 0, left: 0, width: `${PROGRESS.sweepWidth * 100}%` },
 });

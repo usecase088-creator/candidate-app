@@ -40,7 +40,7 @@ const VARIANTS: Record<Variant, { name: string; idSuffix: string; scheme: string
     apiUrl: LOCAL_API_URL,
   },
   preview: {
-    name: 'ApronHanger (Preview)',
+    name: 'ApronHanger',
     idSuffix: '.preview',
     scheme: 'apronhanger-preview',
     // D20: never the live server. Preview builds go on real phones, where localhost does not exist: the staging server

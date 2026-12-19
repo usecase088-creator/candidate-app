@@ -36,7 +36,7 @@ export function SavedJobsScreen() {
       // Website saved-jobs.tsx: the count on the left, "Browse opportunities" on the right (no arrow glyph, D32) (wraps when narrow).
       <View testID="saved.header" style={styles.header}>
         <AppText testID="saved.count" variant="secondary" color="mutedForeground" style={styles.count}>
-          {`${jobs.length} role${jobs.length !== 1 ? 's' : ''} bookmarked for later`}
+          {`${jobs.length} role${jobs.length !== 1 ? 's' : ''} saved for later`}
         </AppText>
         <TextButton testID="saved.browse" label="Browse opportunities" onPress={browse} />
       </View>
@@ -58,7 +58,7 @@ export function SavedJobsScreen() {
       <EmptyState
         testID="saved.empty"
         title="No saved jobs yet"
-        message="Tap the bookmark icon on any job to save it here."
+        message="Tap the heart on any job to save it here."
         action={{ label: 'Find opportunities', onPress: browse }}
       />
     ) : null;
@@ -74,6 +74,7 @@ export function SavedJobsScreen() {
         header={header}
         footer={footer}
         trailer={<AppFooter testID="saved.appFooter" />}
+        loading={view === 'loading'}
         refreshing={query.isRefetching}
         onRefresh={() => void query.refetch()}
       />

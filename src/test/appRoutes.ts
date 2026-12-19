@@ -19,6 +19,7 @@ import DeleteAccount from '@/app/delete-account';
 import Filters from '@/app/filters';
 import CvPreview from '@/app/cv-preview';
 import Notifications from '@/app/notifications';
+import PdfViewer from '@/app/pdf-viewer';
 import ProfileBuilder from '@/app/profile-builder';
 import SavedJobs from '@/app/saved-jobs';
 import Settings from '@/app/settings';
@@ -44,6 +45,7 @@ export const appRoutes = {
   'delete-account': DeleteAccount,
   filters: Filters,
   notifications: Notifications,
+  'pdf-viewer': PdfViewer,
   'profile-builder': ProfileBuilder,
   'saved-jobs': SavedJobs,
   settings: Settings,

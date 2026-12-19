@@ -3,8 +3,11 @@ import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { Job } from '@/api/schemas/jobs';
+import { RefreshStrip, useBrandRefresh } from '@/components/ui/RefreshStrip';
+import { SkeletonHandoff, useSkeletonHandoff } from '@/components/ui/SkeletonHandoff';
 import { spacing } from '@/theme/tokens';
 
+import { JobCardSkeleton } from './JobCardSkeleton';
 import { JobRow } from './JobRow';
 
 type Props = {
@@ -18,6 +21,8 @@ type Props = {
   footer?: ReactElement | null;
   /** Full-width block after everything else (Home: the website footer). */
   trailer?: ReactElement | null;
+  /** True while the first load runs: when it ends, the first rows dissolve from their skeleton (hand-off). */
+  loading?: boolean;
   refreshing: boolean;
   onRefresh: () => void;
 };
@@ -32,37 +37,54 @@ export function JobList({
   header,
   footer,
   trailer,
+  loading = false,
   refreshing,
   onRefresh,
 }: Props) {
+  const { refreshControl, pulled } = useBrandRefresh(refreshing, onRefresh);
+  const { revealing, revealKey } = useSkeletonHandoff(loading);
   return (
-    <FlashList
-      testID={testID}
-      data={jobs}
-      keyExtractor={(j) => j.id}
-      renderItem={({ item }) => (
-        <JobRow job={item} saved={savedIds.has(item.id)} onToggleSave={onToggleSave} onOpen={onOpen} />
-      )}
-      extraData={savedIds}
-      ListHeaderComponent={header}
-      ListFooterComponent={
-        footer || trailer ? (
-          <>
-            {footer ? <View style={styles.footer}>{footer}</View> : null}
-            {trailer}
-          </>
-        ) : null
-      }
-      refreshing={refreshing}
-      onRefresh={onRefresh}
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={trailer ? undefined : styles.content}
-    />
+    <View style={styles.fill}>
+      <FlashList
+        testID={testID}
+        data={jobs}
+        keyExtractor={(j) => j.id}
+        renderItem={({ item, index }) => (
+          <SkeletonHandoff
+            testID={`${testID}.row.${index}`}
+            index={index}
+            revealing={revealing}
+            revealKey={revealKey}
+            skeleton={<JobCardSkeleton fill />}
+            overlayStyle={styles.overlay}
+          >
+            <JobRow job={item} saved={savedIds.has(item.id)} onToggleSave={onToggleSave} onOpen={onOpen} />
+          </SkeletonHandoff>
+        )}
+        extraData={[savedIds, revealing]}
+        ListHeaderComponent={header}
+        ListFooterComponent={
+          footer || trailer ? (
+            <>
+              {footer ? <View style={styles.footer}>{footer}</View> : null}
+              {trailer}
+            </>
+          ) : null
+        }
+        refreshControl={refreshControl}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={trailer ? undefined : styles.content}
+      />
+      <RefreshStrip testID={`${testID}.refreshStrip`} visible={refreshing && !pulled} />
+    </View>
   );
 }
 
 // D33: each card brings its own 16-pt side margins and 12-pt gap; headers and footers bring their own margins.
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   content: { paddingBottom: spacing['6'] },
   footer: { paddingHorizontal: spacing['4'] },
+  // The JobRow card: 16-pt side margins, 12-pt gap under it.
+  overlay: { left: spacing['4'], right: spacing['4'], bottom: spacing['3'] },
 });

@@ -194,8 +194,8 @@ describe('Settings: notifications', () => {
     expect(await screen.findByRole('switch', { name: 'Push notifications', checked: false })).toBe(
       screen.getByTestId('settings.push'),
     );
+    // Client UI round: our own "toggle squash" switch; the off track keeps the 3:1 outline colour.
     const sw = screen.getByTestId('settings.push.switch', { includeHiddenElements: true });
-    expect(sw.props.tintColor).toBe(colors.controlBorder);
     expect(StyleSheet.flatten(sw.props.style)?.backgroundColor).toBe(colors.controlBorder);
   });
 

@@ -15,7 +15,7 @@ appId: work.apronhanger.candidate.dev
       id: job.open.5eed0000-0000-4000-8000-00000000b001
     timeout: 30000
 
-# Save from the card: the bookmark changes at once.
+# Save from the card: the heart fills at once.
 - tapOn:
     id: job.save.5eed0000-0000-4000-8000-00000000b001
 - extendedWaitUntil:
@@ -70,10 +70,10 @@ appId: work.apronhanger.candidate.dev
     visible:
       id: saved.screen
     timeout: 10000
-- assertVisible: 1 role bookmarked for later
+- assertVisible: 1 role saved for later
 - assertVisible:
     id: job.title.5eed0000-0000-4000-8000-00000000b001
 - tapOn:
     id: job.save.5eed0000-0000-4000-8000-00000000b001
 - assertVisible: No saved jobs yet
-- assertVisible: Tap the bookmark icon on any job to save it here.
+- assertVisible: Tap the heart on any job to save it here.

@@ -1,5 +1,6 @@
 // Interview Scheduled: date and place, then Accept, Request Reschedule or Decline (website: CandidateActionCard.tsx).
-// Decline asks once more (D26): it is final. Everything waits for the server's answer.
+// Decline is final, so it is held to confirm (client list 2026-12-18); screen readers and Reduce Motion keep the D26
+// dialog. Accept turns into a progress bar while the answer is sent. Everything waits for the server's answer.
 // Round 2: the website's colours too: indigo Accept with a check, indigo outline Reschedule, red outline Decline.
 // Client review 2026-12-12 ("too filled"): the website panel. The facts on one text size with bold labels, Join Meeting
 // as an inline underlined link, and Accept / Request Reschedule / Decline as small buttons in one wrapping row.
@@ -8,6 +9,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Application } from '@/api/schemas/applications';
 import { Button } from '@/components/ui/Button';
+import { HoldButton } from '@/components/ui/HoldButton';
 import { Icon } from '@/components/ui/Icon';
 import { AppText } from '@/components/ui/Text';
 import { TextInput } from '@/components/ui/TextInput';
@@ -30,16 +32,15 @@ export function InterviewCard({ application: a }: { application: Application }) 
   const [note, setNote] = useState('');
   const place = interviewPlace(a);
   const busy = respond.isPending;
+  const accepting = respond.variables?.id === a.id && respond.variables.status === 'InterviewAccepted';
 
   const send = (status: string, withNote?: string) => respond.mutate({ id: a.id, status, note: withNote });
-  const confirmDecline = async () => {
-    const sure = await confirmAction({
+  const askDecline = () =>
+    confirmAction({
       title: 'Decline this interview?',
       message: 'This cannot be undone. The hospital will be told you are not taking part.',
       confirmLabel: 'Decline',
     });
-    if (sure) send('InterviewDeclined');
-  };
 
   return (
     <CardFrame status={a.status} icon={CALENDAR} title="Interview Scheduled">
@@ -119,6 +120,8 @@ export function InterviewCard({ application: a }: { application: Application }) 
               fullWidth={false}
               haptic="medium"
               disabled={busy}
+              progress={accepting && respond.isPending ? 'indeterminate' : undefined}
+              success={accepting && respond.isSuccess}
               onPress={() => send('InterviewAccepted')}
             />
             <Button
@@ -131,15 +134,14 @@ export function InterviewCard({ application: a }: { application: Application }) 
               disabled={busy}
               onPress={() => setRescheduling(true)}
             />
-            <Button
+            <HoldButton
               testID="action.interview.decline"
               label="Decline"
+              hint="Hold to decline"
               accessibilityLabel="Decline interview"
-              variant="destructiveOutline"
-              size="sm"
-              fullWidth={false}
               disabled={busy}
-              onPress={() => void confirmDecline()}
+              confirmDialog={askDecline}
+              onConfirm={() => send('InterviewDeclined')}
             />
           </View>
         )}

@@ -9,8 +9,10 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/ui/EmptyState';
+import { RefreshStrip, useBrandRefresh } from '@/components/ui/RefreshStrip';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { SkeletonHandoff, useSkeletonHandoff } from '@/components/ui/SkeletonHandoff';
 import { AppText } from '@/components/ui/Text';
 import { QueryStatus } from '@/features/jobs/components/QueryStatus';
 import { queryView } from '@/features/jobs/hooks/queryView';
@@ -33,6 +35,8 @@ export function ApplicationsScreen() {
   const query = useApplications();
   const view = queryView(query);
   const [tab, setTab] = useState<Tab>('All');
+  const { refreshControl, pulled } = useBrandRefresh(query.isRefetching, () => void query.refetch());
+  const { revealing, revealKey } = useSkeletonHandoff(view === 'loading');
 
   const all = useMemo(() => query.data ?? [], [query.data]);
   const counts = useMemo(() => countByTab(all), [all]);
@@ -102,20 +106,30 @@ export function ApplicationsScreen() {
         testID="applications.list"
         data={view === 'ready' ? list : []}
         keyExtractor={(a) => a.id}
-        renderItem={({ item }) => (
-          <ApplicationCard
-            application={item}
-            onPress={() => router.push({ pathname: '/application/[id]', params: { id: item.id } })}
-          />
+        renderItem={({ item, index }) => (
+          <SkeletonHandoff
+            testID={`applications.row.${index}`}
+            index={index}
+            revealing={revealing}
+            revealKey={revealKey}
+            skeleton={<ApplicationCardSkeleton fill />}
+            overlayStyle={styles.overlay}
+          >
+            <ApplicationCard
+              application={item}
+              onPress={() => router.push({ pathname: '/application/[id]', params: { id: item.id } })}
+            />
+          </SkeletonHandoff>
         )}
+        extraData={revealing}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
-        refreshing={query.isRefetching}
-        onRefresh={() => void query.refetch()}
+        refreshControl={refreshControl}
         keyboardShouldPersistTaps="handled"
         {...APPLICATIONS_LIST_PROPS}
         contentContainerStyle={styles.content}
       />
+      <RefreshStrip testID="applications.refreshStrip" visible={query.isRefetching && !pulled} />
     </Screen>
   );
 }
@@ -125,20 +139,27 @@ function ApplicationListSkeleton({ testID }: { testID: string }) {
   return (
     <View testID={testID} accessible accessibilityLabel="Loading" accessibilityRole="progressbar">
       {[0, 1, 2].map((i) => (
-        <View key={i} style={styles.skeleton}>
-          <View style={styles.skeletonTop}>
-            <Skeleton width={40} height={40} radius={radius.sm} />
-            <View style={styles.skeletonLines}>
-              <Skeleton width="65%" height={16} />
-              <Skeleton width="45%" height={13} />
-              <Skeleton width="35%" height={13} />
-            </View>
-          </View>
-          <Skeleton width={96} height={22} radius={radius.full} />
-          <Skeleton width="100%" height={4} radius={radius.full} />
-          <Skeleton width="55%" height={13} />
-        </View>
+        <ApplicationCardSkeleton key={i} />
       ))}
+    </View>
+  );
+}
+
+/** One card placeholder. `fill`: stretched over a real card during the skeleton hand-off. */
+function ApplicationCardSkeleton({ fill = false }: { fill?: boolean }) {
+  return (
+    <View style={[styles.skeleton, fill && styles.skeletonFill]}>
+      <View style={styles.skeletonTop}>
+        <Skeleton width={40} height={40} radius={radius.sm} />
+        <View style={styles.skeletonLines}>
+          <Skeleton width="65%" height={16} />
+          <Skeleton width="45%" height={13} />
+          <Skeleton width="35%" height={13} />
+        </View>
+      </View>
+      <Skeleton width={96} height={22} radius={radius.full} />
+      <Skeleton width="100%" height={4} radius={radius.full} />
+      <Skeleton width="55%" height={13} />
     </View>
   );
 }
@@ -159,6 +180,9 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing['4'],
     marginBottom: spacing['3'],
   },
+  skeletonFill: { flex: 1, marginHorizontal: 0, marginBottom: 0, overflow: 'hidden' },
+  // The ApplicationCard: 16-pt side margins, 12-pt gap under it.
+  overlay: { left: spacing['4'], right: spacing['4'], bottom: spacing['3'] },
   skeletonTop: { flexDirection: 'row', gap: spacing['3'] },
   skeletonLines: { flexGrow: 1, gap: spacing['2'] },
 });

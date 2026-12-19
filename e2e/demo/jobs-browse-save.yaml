@@ -81,7 +81,7 @@ appId: work.apronhanger.candidate.dev
       id: saved.screen
     timeout: 10000
 - runFlow: _demo/pause-500.yaml
-- assertVisible: 1 role bookmarked for later
+- assertVisible: 1 role saved for later
 - runFlow: _demo/pause-1200.yaml
 - assertVisible:
     id: job.title.5eed0000-0000-4000-8000-00000000b001
@@ -92,6 +92,6 @@ appId: work.apronhanger.candidate.dev
 - runFlow: _demo/cap-jobs-browse-save-5.yaml
 - assertVisible: No saved jobs yet
 - runFlow: _demo/pause-1200.yaml
-- assertVisible: Tap the bookmark icon on any job to save it here.
+- assertVisible: Tap the heart on any job to save it here.
 - runFlow: _demo/pause-1200.yaml
 - runFlow: _demo/pause-2500.yaml

@@ -42,7 +42,7 @@ test('Search: text and a filter narrow the list', async ({ page }) => {
   await expect(page.getByTestId('search.filters')).toHaveAccessibleName('Filters, 1 active');
 });
 
-test('Saving: the bookmark changes at once; a failed save goes back with the error', async ({ page }) => {
+test('Saving: the heart fills at once; a failed save goes back with the error', async ({ page }) => {
   const backend = await mockBackend(page, [nurse]);
   await signIn(page);
   await expect(page.getByTestId('job.card.n1')).toBeVisible();
@@ -67,7 +67,7 @@ test('Saved jobs lists a saved job', async ({ page }) => {
   backend.saved.push({ savedAt: '2026-10-26T09:00:00.000Z', job: nurse });
   await signIn(page);
   await page.getByTestId('home.link.saved').click();
-  await expect(page.getByTestId('saved.count')).toHaveText('1 role bookmarked for later');
+  await expect(page.getByTestId('saved.count')).toHaveText('1 role saved for later');
   // Home stays mounted underneath, so look inside the Saved list.
   await expect(page.getByTestId('saved.list').getByTestId('job.card.n1')).toBeVisible();
 });

@@ -412,6 +412,24 @@ describe('submitting', () => {
     expect(screen.getByTestId('apply.upload.name').props.editable).toBe(false);
     expect(screen.getByTestId('apply.upload.submit')).toBeDisabled();
   });
+
+  it('the submit button becomes the upload progress bar, then a check, then My Applications', async () => {
+    setup();
+    server.use(
+      http.post(`${API}/api/upload/cv`, async () => {
+        await delay(400);
+        return HttpResponse.json({ url: 'u', publicId: 'p' });
+      }),
+    );
+    await open();
+    pickPdf();
+    await choose();
+    await screen.findByText('my-cv.pdf');
+    await fireEvent.press(screen.getByTestId('apply.upload.submit'));
+    expect(await screen.findByTestId('apply.upload.submit.progress')).toBeOnTheScreen();
+    expect(await screen.findByTestId('apply.upload.submit.success')).toBeOnTheScreen();
+    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+  });
 });
 
 describe('job questions on this screen', () => {

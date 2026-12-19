@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { CustomFieldResponses } from '@/api/schemas/applications';
-import { Button } from '@/components/ui/Button';
+import { Button, PROGRESS } from '@/components/ui/Button';
 import { StickyActionBar } from '@/components/ui/StickyActionBar';
 import { AppText } from '@/components/ui/Text';
 import { TextInput, type TextInputRef } from '@/components/ui/TextInput';
@@ -111,8 +111,15 @@ function UploadForm({ job, me }: ApplyReady) {
     setFile(problem ? undefined : picked);
   };
 
+  // Button to progress (client list 2026-12-18): after a good submit the bar turns back into a check for a moment,
+  // then My Applications opens.
+  const [submitted, setSubmitted] = useState(false);
+
   const finish = async (run: Promise<{ ok: boolean }>) => {
-    if ((await run).ok) router.replace('/applications');
+    if (!(await run).ok) return;
+    setSubmitted(true);
+    await new Promise((resolve) => setTimeout(resolve, PROGRESS.successMs));
+    router.replace('/applications');
   };
 
   /**
@@ -169,7 +176,9 @@ function UploadForm({ job, me }: ApplyReady) {
             testID="apply.upload.submit"
             label={busy ? 'Submitting…' : 'Submit application'}
             accessibilityLabel="Submit application"
-            loading={busy}
+            progress={busy ? (apply.status.progress >= 1 ? 'indeterminate' : apply.status.progress) : undefined}
+            success={submitted}
+            disabled={submitted}
             onPress={submit}
           />
         </StickyActionBar>

@@ -264,13 +264,13 @@ env:
     optional: true
 - extendedWaitUntil:
     visible:
-      id: profile.photo.cancel
+      id: profile.photo.menu.panel
     timeout: 10000
     optional: true
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}17-photo-sheet
+- takeScreenshot: ${OUT}17-photo-menu
 - tapOn:
-    id: profile.photo.cancel
+    id: profile.photo.menu.backdrop
     optional: true
 # Scroll to the last row (Sign out): Settings above it is then fully on screen (a row clipped by the tab bar never
 # counts as visible).

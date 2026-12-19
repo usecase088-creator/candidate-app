@@ -72,9 +72,11 @@ export default function RootLayout() {
                   headerTintColor: colors.brand,
                   headerShadowVisible: false,
                   headerStyle: { backgroundColor: colors.surface },
+                  // Client 2026-12-18: the same 20-pt semibold title as the tab TopBar (one header system). The native
+                  // header takes family, size and colour only (no tracking).
                   headerTitleStyle: {
                     fontFamily: fonts.semibold,
-                    fontSize: fontSizes.xl.fontSize,
+                    fontSize: fontSizes['2xl'].fontSize,
                     color: colors.foreground,
                   },
                   contentStyle: { backgroundColor: colors.background },

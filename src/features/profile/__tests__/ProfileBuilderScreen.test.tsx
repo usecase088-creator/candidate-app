@@ -9,7 +9,6 @@ import type { CandidateMe } from '@/api/schemas/candidate';
 import { useSession } from '@/features/auth/sessionStore';
 import { applicantMe } from '@/test/fixtures/applications';
 import { candidateUser } from '@/test/fixtures/auth';
-import { fakePicker } from '@/test/fakeDateTimePicker';
 import { fakeFiles, resetFakeFiles } from '@/test/fakeFileSystem';
 import { API } from '@/test/msw/handlers';
 import { installJobsBackend } from '@/test/msw/jobs';
@@ -32,7 +31,6 @@ jest.mock('expo-web-browser', () => ({
   openBrowserAsync: jest.fn(() => Promise.resolve({ type: 'cancel' })),
 }));
 jest.mock('expo-file-system', () => jest.requireActual('@/test/fakeFileSystem').fakeFileSystemModule);
-jest.mock('@react-native-community/datetimepicker', () => jest.requireActual('@/test/fakeDateTimePicker'));
 
 const USER = candidateUser.id;
 
@@ -305,10 +303,7 @@ describe('Profile builder: D32 chrome', () => {
   });
 });
 
-describe('Profile builder: dates with the phone date picker', () => {
-  beforeEach(() => {
-    fakePicker.date = new Date(2019, 3, 9);
-  });
+describe('Profile builder: dates with the app calendar', () => {
 
   it('a start date is chosen in the picker and kept as YYYY-MM-DD, like the website', async () => {
     setup();
@@ -317,9 +312,16 @@ describe('Profile builder: dates with the phone date picker', () => {
     const start = await screen.findByTestId('builder.experience.0.start');
     expect(start).toHaveTextContent('1 Jan 2020');
     await fireEvent.press(start);
-    await fireEvent.press(screen.getByTestId('datepicker.native.pick'));
+    // 9 Apr 2019: the year picker, then April, then the day.
+    await fireEvent.press(screen.getByTestId('calendar.title'));
+    await fireEvent.press(screen.getByTestId('calendar.year.2019'));
+    await fireEvent.press(screen.getByTestId('calendar.next'));
+    await fireEvent.press(screen.getByTestId('calendar.next'));
+    await fireEvent.press(screen.getByTestId('calendar.next'));
+    await fireEvent.press(screen.getByTestId('calendar.day.2019-04-09'));
     await fireEvent.press(screen.getByTestId('builder.experience.0.start.done'));
     expect(screen.getByTestId('builder.experience.0.start')).toHaveTextContent('9 Apr 2019');
+    await waitFor(() => expect(screen.queryByTestId('calendar.sheet')).toBeNull());
     await next();
     await waitFor(async () => expect((await onPhone())?.step).toBe(5));
     expect((await onPhone())?.draft.experience[0]?.start).toBe('2019-04-09');
@@ -335,7 +337,9 @@ describe('Profile builder: dates with the phone date picker', () => {
     expect(field).toHaveTextContent('31 Jan 2027');
     expect(screen.queryByPlaceholderText('YYYY-MM-DD')).toBeNull();
     await fireEvent.press(screen.getByTestId('builder.field.revalidationDate.clear'));
-    expect(screen.getByTestId('builder.field.revalidationDate')).toHaveTextContent('Select date');
+    await waitFor(() =>
+      expect(screen.getByTestId('builder.field.revalidationDate')).toHaveTextContent('Select date'),
+    );
   });
 });
 

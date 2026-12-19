@@ -23,6 +23,8 @@ import { act, fireEvent, renderWithProviders, screen, waitFor, within } from '@/
 import { installXhrOverFetch } from '@/test/xhrOverFetch';
 import { colors } from '@/theme/tokens';
 
+import { HOLD_MS } from '@/components/ui/HoldButton';
+
 import { ActionCard } from '../ActionCard';
 
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
@@ -32,6 +34,11 @@ jest.mock('expo-image-picker', () => ({
   requestCameraPermissionsAsync: jest.fn(),
 }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+  ...jest.requireActual('expo-router'),
+  useRouter: () => ({ push: mockPush }),
+}));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
 jest.mock('expo-file-system', () => ({
   File: { downloadFileAsync: jest.fn() },
@@ -58,7 +65,7 @@ beforeAll(() => {
 afterAll(() => restoreXhr());
 beforeEach(() => {
   // Only this file's mocks: resetAllMocks would also strip the ones the global test setup relies on.
-  for (const m of [pickDoc, gallery, camera, askCamera, browser, share]) m.mockReset();
+  for (const m of [pickDoc, gallery, camera, askCamera, browser, share, mockPush]) m.mockReset();
   jest.restoreAllMocks();
   browser.mockResolvedValue({ type: 'dismiss' } as never);
 });
@@ -206,16 +213,56 @@ describe('interview', () => {
     expect(backend.bodies[0]).toEqual({ status: 'InterviewAccepted' });
   });
 
-  it('Decline asks first (D26): Cancel changes nothing, Decline sends InterviewDeclined', async () => {
+  it('Decline is held to confirm (client list 2026-12-18): a full hold sends InterviewDeclined, no dialog', async () => {
     const backend = setup(interviewVirtual);
     const confirm = confirmAlert('Decline');
     await show(interviewVirtual);
+    await fireEvent(screen.getByTestId('action.interview.decline'), 'pressIn', { nativeEvent: {} });
+    await waitFor(() => expect(backend.bodies[0]).toEqual({ status: 'InterviewDeclined' }), {
+      timeout: HOLD_MS + 2000,
+    });
+    expect(confirm.alert).not.toHaveBeenCalled();
+  });
+
+  it('Decline: a tap only explains, and letting go early sends nothing', async () => {
+    const backend = setup(interviewVirtual);
+    await show(interviewVirtual);
     await fireEvent.press(screen.getByTestId('action.interview.decline'));
+    expect(screen.getByText('Hold to decline')).toBeOnTheScreen();
+    await fireEvent(screen.getByTestId('action.interview.decline'), 'pressIn', { nativeEvent: {} });
+    await act(() => new Promise((r) => setTimeout(r, HOLD_MS / 3)));
+    await fireEvent(screen.getByTestId('action.interview.decline'), 'pressOut', { nativeEvent: {} });
+    await act(() => new Promise((r) => setTimeout(r, HOLD_MS)));
+    expect(backend.bodies).toEqual([]);
+  });
+
+  it('Decline for screen readers asks first (D26): Cancel changes nothing, Decline sends InterviewDeclined', async () => {
+    const backend = setup(interviewVirtual);
+    const confirm = confirmAlert('Decline');
+    await show(interviewVirtual);
+    await fireEvent(screen.getByTestId('action.interview.decline'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'activate' },
+    });
     expect(confirm.alert.mock.calls.at(-1)?.[0]).toBe('Decline this interview?');
     expect(backend.bodies).toEqual([]);
     expect(confirm.alert.mock.calls.at(-1)?.[2]?.find((b) => b.text === 'Cancel')?.style).toBe('cancel');
     confirm.press();
     await waitFor(() => expect(backend.bodies[0]).toEqual({ status: 'InterviewDeclined' }));
+  });
+
+  it('Accept turns into a progress bar while the answer is sent', async () => {
+    const backend = setup(interviewVirtual);
+    server.use(
+      http.patch(`${API}/api/applications/:id`, async ({ request }) => {
+        backend.bodies.push(await request.json());
+        await delay(300);
+        return HttpResponse.json({ ...interviewVirtual, status: 'InterviewAccepted' });
+      }),
+    );
+    await show(interviewVirtual);
+    await fireEvent.press(screen.getByTestId('action.interview.accept'));
+    expect(await screen.findByTestId('action.interview.accept.progress.sweep')).toBeOnTheScreen();
+    expect(await screen.findByTestId('action.interview.accept.success')).toBeOnTheScreen();
   });
 
   it('Request Reschedule opens a box; Submit Request is off until something is written, and sends the note', async () => {
@@ -526,10 +573,14 @@ describe('offer', () => {
     expect(screen.getByLabelText('Reject offer')).toBeOnTheScreen();
   });
 
-  it('View Offer Letter opens the letter itself in the in-app browser (the website opens its home page)', async () => {
+  it('View Offer Letter opens the letter itself in the in-app PDF viewer (the website opens its home page)', async () => {
     await show(offerSent);
     await fireEvent.press(screen.getByTestId('action.offer.view'));
-    expect(browser).toHaveBeenCalledWith('https://example.org/offer-letter-seed.pdf');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/pdf-viewer',
+      params: { url: 'https://example.org/offer-letter-seed.pdf', title: 'Offer letter' },
+    });
+    expect(browser).not.toHaveBeenCalled();
   });
 
   it('without a letter link there are no view or share buttons, but the answers stay', async () => {
@@ -539,21 +590,23 @@ describe('offer', () => {
     expect(screen.getByTestId('action.offer.accept')).toBeOnTheScreen();
   });
 
-  it('R3 #9: while the letter opens, View and Share are disabled and busy, and a second tap opens nothing more', async () => {
+  it('R3 #9: while the letter downloads, View and Share are disabled and busy, and a second tap starts nothing more', async () => {
+    const { File } = jest.requireMock('expo-file-system') as { File: { downloadFileAsync: jest.Mock } };
     let finish: () => void = () => {};
-    browser.mockImplementationOnce(
-      () => new Promise((resolve) => (finish = () => resolve({ type: 'dismiss' } as never))),
+    jest.mocked(Sharing.isAvailableAsync).mockResolvedValue(true);
+    File.downloadFileAsync.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = () => resolve({ uri: 'file:///cache/offer.pdf', delete: jest.fn() }))),
     );
     await show(offerSent);
-    const view = screen.getByTestId('action.offer.view');
-    await fireEvent.press(view);
-    await fireEvent.press(view);
-    await fireEvent.press(screen.getByTestId('action.offer.share'));
-    expect(browser).toHaveBeenCalledTimes(1);
-    expect(share).not.toHaveBeenCalled();
-    expect(screen.getByTestId('action.offer.view')).toBeDisabled();
-    expect(screen.getByTestId('action.offer.view').props.accessibilityState).toMatchObject({ busy: true });
+    const shareButton = screen.getByTestId('action.offer.share');
+    await fireEvent.press(shareButton);
+    await fireEvent.press(shareButton);
+    await fireEvent.press(screen.getByTestId('action.offer.view'));
+    expect(File.downloadFileAsync).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
     expect(screen.getByTestId('action.offer.share')).toBeDisabled();
+    expect(screen.getByTestId('action.offer.share').props.accessibilityState).toMatchObject({ busy: true });
+    expect(screen.getByTestId('action.offer.view')).toBeDisabled();
     await act(async () => finish());
     await waitFor(() => expect(screen.getByTestId('action.offer.view')).toBeEnabled());
     expect(screen.getByTestId('action.offer.share')).toBeEnabled();
@@ -562,6 +615,7 @@ describe('offer', () => {
   it('a letter link that is not a web link cannot be opened or shared', async () => {
     await show({ ...offerSent, offerLetterUrl: 'file:///etc/passwd' });
     await fireEvent.press(screen.getByTestId('action.offer.view'));
+    expect(mockPush).not.toHaveBeenCalled();
     expect(browser).not.toHaveBeenCalled();
     expect(await screen.findByText("This link can't be opened.")).toBeOnTheScreen();
   });
@@ -590,11 +644,40 @@ describe('offer', () => {
     expect(backend.bodies[0]).toEqual({ status: 'OfferAccepted' });
   });
 
-  it('Reject Offer asks first (D26): Cancel changes nothing, Reject sends OfferRejected', async () => {
+  it('Reject Offer is held to confirm: a full hold sends OfferRejected, a tap only explains', async () => {
+    const backend = setup(offerSent);
+    await show(offerSent);
+    await fireEvent.press(screen.getByTestId('action.offer.reject'));
+    expect(screen.getByText('Hold to reject')).toBeOnTheScreen();
+    expect(backend.bodies).toEqual([]);
+    await fireEvent(screen.getByTestId('action.offer.reject'), 'pressIn', { nativeEvent: {} });
+    await waitFor(() => expect(backend.bodies[0]).toEqual({ status: 'OfferRejected' }), {
+      timeout: HOLD_MS + 2000,
+    });
+  });
+
+  it('Accept Offer turns into a progress bar, then a check', async () => {
+    const backend = setup(offerSent);
+    server.use(
+      http.patch(`${API}/api/applications/:id`, async ({ request }) => {
+        backend.bodies.push(await request.json());
+        await delay(300);
+        return HttpResponse.json({ ...offerSent, status: 'OfferAccepted' });
+      }),
+    );
+    await show(offerSent);
+    await fireEvent.press(screen.getByTestId('action.offer.accept'));
+    expect(await screen.findByTestId('action.offer.accept.progress.sweep')).toBeOnTheScreen();
+    expect(await screen.findByTestId('action.offer.accept.success')).toBeOnTheScreen();
+  });
+
+  it('Reject Offer for screen readers asks first (D26): Cancel changes nothing, Reject sends OfferRejected', async () => {
     const backend = setup(offerSent);
     const confirm = confirmAlert('Reject offer');
     await show(offerSent);
-    await fireEvent.press(screen.getByTestId('action.offer.reject'));
+    await fireEvent(screen.getByTestId('action.offer.reject'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'activate' },
+    });
     expect(confirm.alert.mock.calls.at(-1)?.[0]).toBe('Reject this offer?');
     expect(backend.bodies).toEqual([]);
     confirm.press();

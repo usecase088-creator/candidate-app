@@ -88,15 +88,20 @@ describe('Profile tab', () => {
     expect(StyleSheet.flatten(screen.getByTestId('profile.stat.experience').props.style)).toMatchObject(card);
   });
 
-  describe('UI round 3: the website profile header', () => {
-    it('is a website card with the avatar on the left and the name and headline beside it, left-aligned', async () => {
+  describe('Profile redesign (client 2026-12-19): gradient cover hero', () => {
+    it('the hero is a brand gradient cover with rounded bottom corners, white name and the avatar on the left', async () => {
       installJobsBackend({ me: richMe });
       await openProfile();
-      expect(StyleSheet.flatten(screen.getByTestId('profile.hero').props.style)).toMatchObject({
-        backgroundColor: colors.surface,
-        borderRadius: radius.card,
-        borderColor: colors.cardEdge,
-        boxShadow: shadows.card,
+      const cover = within(screen.getByTestId('profile.hero')).getByTestId('profile.hero.cover');
+      expect(StyleSheet.flatten(cover.props.style)).toMatchObject({
+        borderBottomLeftRadius: 24,
+        borderBottomRightRadius: 24,
+        overflow: 'hidden',
+      });
+      // Decorative, so hidden from screen readers.
+      expect(within(cover).getByTestId('profile.hero.gradient', { includeHiddenElements: true })).toBeOnTheScreen();
+      expect(StyleSheet.flatten(screen.getByTestId('profile.name').props.style)).toMatchObject({
+        color: colors.primaryForeground,
       });
       const top = screen.getByTestId('profile.hero.top');
       expect(StyleSheet.flatten(top.props.style)).toMatchObject({ flexDirection: 'row' });
@@ -108,12 +113,36 @@ describe('Profile tab', () => {
       expect(StyleSheet.flatten(screen.getByTestId('profile.name').props.style).textAlign).not.toBe('center');
     });
 
-    it('contact lines carry the website icons (pin, mail, phone)', async () => {
+    it('contact lines carry the website icons (pin, mail, phone) as glass chips on the cover', async () => {
       installJobsBackend({ me: richMe });
       await openProfile();
       expect(await screen.findByTestId('profile.location.icon')).toBeOnTheScreen();
       expect(screen.getByTestId('profile.email.icon')).toBeOnTheScreen();
       expect(screen.getByTestId('profile.phone.icon')).toBeOnTheScreen();
+      const chips = screen.getByTestId('profile.contacts');
+      expect(StyleSheet.flatten(chips.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+      expect(StyleSheet.flatten(screen.getByTestId('profile.email.chip').props.style)).toMatchObject({
+        backgroundColor: colors.primaryForegroundTint,
+      });
+    });
+
+    it('the completeness ring is drawn around the avatar, with the percentage in a pill', async () => {
+      installJobsBackend({ me: applicantMe });
+      await openProfile();
+      const ring = within(screen.getByTestId('profile.hero.top')).getByTestId('profile.completeness');
+      expect(ring).toHaveTextContent('94%');
+      expect(within(screen.getByTestId('profile.hero.top')).getByTestId('profile.photo.open')).toBeOnTheScreen();
+      // The arc fills to its value (Reanimated runs animations synchronously in Jest).
+      expect(screen.getByTestId('profile.completeness.arc')).toBeOnTheScreen();
+    });
+
+    it('a compact header (small avatar + name) is mounted for the scrolled state, hidden from screen readers', async () => {
+      installJobsBackend({ me: richMe });
+      await openProfile();
+      const compact = screen.getByTestId('profile.compactHeader', { includeHiddenElements: true });
+      expect(compact).toHaveTextContent(/Demo Applicant/);
+      expect(compact.props.pointerEvents).toBe('none');
+      expect(compact.props.accessibilityElementsHidden).toBe(true);
     });
 
     it('has the website "Edit profile" and "View CV" buttons, which open the builder and the CV', async () => {
@@ -525,49 +554,48 @@ describe('Profile photo', () => {
     return calls;
   };
 
-  // D32 R2 (issue 12): one photo control. The avatar and its camera badge open a sheet with the options; the old
-  // "Take photo" / "Choose from gallery" / "Remove photo" buttons under the avatar are gone, their testIDs live on.
+  // D32 R2 (issue 12): one photo control. Client UI round (Dec 2026, "origin-aware menu"): the avatar and its camera
+  // badge open a small menu that grows out of the spot that was tapped (OriginMenu); a tap outside closes it.
+  const item = (key: string) => screen.getByTestId(`profile.photo.menu.item.${key}`);
   const openSheet = async (via = 'profile.photo.change') => {
-    await fireEvent.press(await screen.findByTestId(via));
-    return screen.findByTestId('profile.photo.sheet');
+    await fireEvent.press(await screen.findByTestId(via), { nativeEvent: { pageX: 300, pageY: 200 } });
+    return screen.findByTestId('profile.photo.menu.panel');
   };
 
-  it('R3 a11y P3-10: screen readers get one photo control (the avatar); the sheet closes on the escape gesture', async () => {
+  it('R3 a11y P3-10: screen readers get one photo control (the avatar); the menu closes on the escape gesture', async () => {
     setup();
     await openProfile();
     const badge = await screen.findByTestId('profile.photo.change');
     expect(badge.props.accessible).toBe(false);
     expect(screen.getByTestId('profile.photo.open').props.accessibilityState).toMatchObject({ busy: false });
-    const sheet = await openSheet('profile.photo.open');
-    expect(typeof sheet.props.onAccessibilityEscape).toBe('function');
+    const menu = await openSheet('profile.photo.open');
+    expect(menu.props.accessibilityRole).toBe('menu');
+    expect(typeof menu.props.onAccessibilityEscape).toBe('function');
   });
 
-  it('D32: the photo options live in a sheet, not under the avatar', async () => {
+  it('the photo options live in a menu from the avatar, not under it', async () => {
     setup();
     await openProfile();
-    expect(screen.queryByTestId('profile.photo.sheet')).toBeNull();
-    expect(screen.queryByTestId('profile.photo.gallery')).toBeNull();
-    expect(screen.queryByTestId('profile.photo.camera')).toBeNull();
+    expect(screen.queryByTestId('profile.photo.menu.panel')).toBeNull();
     await openSheet();
-    expect(screen.getByTestId('profile.photo.camera')).toHaveTextContent('Take photo');
-    expect(screen.getByTestId('profile.photo.gallery')).toHaveTextContent('Choose from gallery');
-    expect(screen.getByTestId('profile.photo.cancel')).toHaveTextContent('Cancel');
+    expect(item('camera')).toHaveTextContent('Take photo');
+    expect(item('gallery')).toHaveTextContent('Choose from gallery');
   });
 
-  it('D32: tapping the avatar itself opens the same sheet', async () => {
+  it('tapping the avatar itself opens the same menu', async () => {
     setup();
     await openProfile();
     await openSheet('profile.photo.open');
-    expect(screen.getByTestId('profile.photo.gallery')).toBeOnTheScreen();
+    expect(item('gallery')).toBeOnTheScreen();
   });
 
-  it('Cancel closes the sheet and changes nothing', async () => {
+  it('a tap outside closes the menu and changes nothing', async () => {
     const calls = setup();
     jest.mocked(ImagePicker.launchImageLibraryAsync).mockClear();
     await openProfile();
     await openSheet();
-    await fireEvent.press(screen.getByTestId('profile.photo.cancel'));
-    await waitFor(() => expect(screen.queryByTestId('profile.photo.sheet')).toBeNull());
+    await fireEvent.press(screen.getByTestId('profile.photo.menu.backdrop'));
+    await waitFor(() => expect(screen.queryByTestId('profile.photo.menu.panel')).toBeNull());
     expect(ImagePicker.launchImageLibraryAsync).not.toHaveBeenCalled();
     expect(calls).toEqual([]);
   });
@@ -577,9 +605,9 @@ describe('Profile photo', () => {
     jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce(photo());
     await openProfile();
     await openSheet();
-    await fireEvent.press(screen.getByTestId('profile.photo.gallery'));
+    await fireEvent.press(item('gallery'));
     await waitFor(() => expect(calls).toEqual(['POST avatar']));
-    expect(screen.queryByTestId('profile.photo.sheet')).toBeNull();
+    expect(screen.queryByTestId('profile.photo.menu.panel')).toBeNull();
     expect(await screen.findByText('Profile picture updated successfully!')).toBeOnTheScreen();
   });
 
@@ -600,7 +628,7 @@ describe('Profile photo', () => {
     jest.mocked(ImagePicker.launchCameraAsync).mockResolvedValueOnce(photo('cam.jpg'));
     await openProfile();
     await openSheet();
-    await fireEvent.press(screen.getByTestId('profile.photo.camera'));
+    await fireEvent.press(item('camera'));
     await waitFor(() => expect(calls).toEqual(['POST avatar']));
   });
 
@@ -609,7 +637,7 @@ describe('Profile photo', () => {
     jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce(photo('big.jpg', 6 * 1024 * 1024));
     await openProfile();
     await openSheet();
-    await fireEvent.press(screen.getByTestId('profile.photo.gallery'));
+    await fireEvent.press(item('gallery'));
     expect(await screen.findByText('Profile picture must be less than 5MB.')).toBeOnTheScreen();
     expect(calls).toEqual([]);
   });
@@ -621,8 +649,8 @@ describe('Profile photo', () => {
     });
     await openProfile();
     await openSheet();
-    expect(screen.getByTestId('profile.photo.remove')).toHaveTextContent('Remove photo');
-    await fireEvent.press(screen.getByTestId('profile.photo.remove'));
+    expect(item('remove')).toHaveTextContent('Remove photo');
+    await fireEvent.press(item('remove'));
     await waitFor(() => expect(calls).toEqual(['DELETE avatar']));
     expect(await screen.findByText('Profile picture removed.')).toBeOnTheScreen();
     alert.mockRestore();
@@ -632,8 +660,8 @@ describe('Profile photo', () => {
     setup();
     await openProfile();
     await openSheet();
-    expect(screen.getByTestId('profile.photo.gallery')).toBeOnTheScreen();
-    expect(screen.queryByTestId('profile.photo.remove')).toBeNull();
+    expect(item('gallery')).toBeOnTheScreen();
+    expect(screen.queryByTestId('profile.photo.menu.item.remove')).toBeNull();
   });
 });
 
@@ -641,14 +669,16 @@ describe('Profile photo', () => {
 describe('website-compact profile', () => {
   const flat = (s: unknown) => StyleSheet.flatten(s as never) ?? {};
 
-  it('the stats are a two-column grid (website .ph-stats on phones), not a sideways scroller', async () => {
-    atWindow(360, 1); // round 3: at a large font the tiles go one per row
+  // Redesign 2026-12-19 (client: "old style"): the stats become a sideways strip of fixed tiles with icons; this
+  // replaces the round 2/3 two-column grid and its one-per-row large-font rule (a fixed tile never squeezes a label).
+  it('the stats are a horizontal strip of fixed-width tiles with an icon each', async () => {
+    atWindow(360, 1);
     installJobsBackend({ me: richMe });
     await openProfile();
     const stats = screen.getByTestId('profile.stats');
-    expect(stats.props.horizontal).toBeUndefined();
-    expect(flat(stats.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
-    expect(flat(screen.getByTestId('profile.stat.experience').props.style).width).toBe('48%'); // round 2: fixed half width replaced flexBasis+grow
+    expect(stats.props.horizontal).toBe(true);
+    expect(flat(screen.getByTestId('profile.stat.experience').props.style).width).toBe(132);
+    expect(screen.getByTestId('profile.stat.experience.icon')).toBeOnTheScreen();
   });
 
   it('the strength checklist is the compact website list: 12-pt text, 14-pt icons, short rows', async () => {
@@ -689,14 +719,19 @@ describe('website-compact profile', () => {
     }
   });
 
-  // Round 2 review: an odd last tile stretched across the full width; the website grid keeps it in the left column.
-  it('stat tiles are half width, so an odd last tile stays in the left column; values may wrap', async () => {
+  it('stat labels are never cut: no line limit, the tile grows in height instead', async () => {
     installJobsBackend({ me: richMe });
     await openProfile();
-    const tile = flat(screen.getByTestId('profile.stat.experience').props.style);
-    expect(tile.flexGrow ?? 0).toBe(0);
-    expect(tile.width).toBeDefined();
+    expect(flat(screen.getByTestId('profile.stat.experience').props.style).height).toBeUndefined();
     expect(screen.getByTestId('profile.stat.experience.label').props.numberOfLines).toBeUndefined();
+  });
+
+  it('numbers count up to their value; a value with no leading number (a range, a dash) is shown as it is', async () => {
+    installJobsBackend({ me: richMe });
+    await openProfile();
+    await waitFor(() => expect(screen.getByTestId('profile.stat.procedures.value')).toHaveTextContent('1,240'));
+    expect(screen.getByTestId('profile.stat.experience.value')).toHaveTextContent('6 yrs');
+    expect(screen.getByTestId('profile.stat.expectedCtc.value')).toHaveTextContent('₹20–30 LPA');
   });
 
   it('the photo hint has no fixed line height, so large text keeps its lines together', async () => {
@@ -705,20 +740,25 @@ describe('website-compact profile', () => {
     expect(flat(screen.getByTestId('profile.photo.hint').props.style).lineHeight).toBeUndefined();
   });
 
-  // Round 3 review (x08): at 320 dp and font 2.0 "CERTIFICATIONS" broke mid-word in a half-width tile.
-  it('at a large font the stat tiles go one per row and the labels drop the tracking, so no word breaks', async () => {
+  // Round 3 review (x08): at 320 dp and font 2.0 "CERTIFICATIONS" broke mid-word; the label drops the tracking and
+  // the tile widens so the word fits.
+  it('at a large font the stat labels drop the tracking and the tiles widen, so no word breaks', async () => {
     atWindow(320, 2);
     installJobsBackend({ me: richMe });
     await openProfile();
-    expect(flat(screen.getByTestId('profile.stat.certifications').props.style).width).toBe('100%');
+    expect(flat(screen.getByTestId('profile.stat.certifications').props.style).width).toBeGreaterThan(132);
     expect(flat(screen.getByTestId('profile.stat.certifications.label').props.style).letterSpacing).toBe(0);
   });
 
-  it('at the normal font the stat tiles stay two per row', async () => {
-    atWindow(360, 1);
-    installJobsBackend({ me: richMe });
+  it('the strength card has a segmented bar, one segment per checklist item, done ones in brand blue', async () => {
+    installJobsBackend({ me: applicantMe });
     await openProfile();
-    expect(flat(screen.getByTestId('profile.stat.certifications').props.style).width).toBe('48%');
+    const bar = screen.getByTestId('profile.strength.bar');
+    for (let i = 0; i < 8; i++) expect(within(bar).getByTestId(`profile.strength.bar.${i}`)).toBeOnTheScreen();
+    expect(within(bar).queryByTestId('profile.strength.bar.8')).toBeNull();
+    // Item 0 (Contact details) is done, item 2 (Registration) is not.
+    expect(screen.getByTestId('profile.strength.bar.0.fill')).toBeOnTheScreen();
+    expect(screen.queryByTestId('profile.strength.bar.2.fill')).toBeNull();
   });
 
   // Round 3 review (x07): headline, city and e-mail were cut with "…" at large text; the website wraps them.
@@ -749,20 +789,20 @@ describe('website-compact profile', () => {
     expect(flat(screen.getByTestId('profile.hero.actions').props.style)).toMatchObject({ flexDirection: 'column' });
   });
 
-  // Round 3 review (s52/s53): website .ph-tl-dot / .ph-edu-icon tiles, hospital name and year in the profile blue.
-  it('experience and education entries have the website icon tiles and blue hospital / year', async () => {
+  // Redesign 2026-12-19: experience and education read as a timeline (a line on the left with a dot per entry); the
+  // hospital name and year stay in the profile blue (round 3).
+  it('experience and education are a timeline: a line, a dot per entry, blue hospital / year', async () => {
     installJobsBackend({ me: richMe });
     await openProfile();
-    expect(flat(screen.getByTestId('profile.section.experience.0.icon').props.style)).toMatchObject({
-      backgroundColor: colors.profileAccentSoft,
-      borderColor: colors.profileAccentEdge,
+    expect(screen.getByTestId('profile.section.experience.timeline')).toBeOnTheScreen();
+    expect(screen.getByTestId('profile.section.education.timeline')).toBeOnTheScreen();
+    expect(flat(screen.getByTestId('profile.section.experience.0.dot').props.style)).toMatchObject({
+      backgroundColor: colors.brand,
     });
     expect(flat(screen.getByTestId('profile.section.experience.0.hospital').props.style)).toMatchObject({
       color: colors.profileAccent,
     });
-    expect(flat(screen.getByTestId('profile.section.education.0.icon').props.style)).toMatchObject({
-      backgroundColor: colors.profileAccentSoft,
-    });
+    expect(screen.getByTestId('profile.section.education.0.dot')).toBeOnTheScreen();
     expect(flat(screen.getByTestId('profile.section.education.0.year').props.style)).toMatchObject({
       color: colors.profileAccent,
     });

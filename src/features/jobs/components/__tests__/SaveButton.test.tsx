@@ -5,7 +5,7 @@ import { haptic } from '@/lib/haptics';
 import { colors } from '@/theme/tokens';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
-import { bookmarkIcon, SaveButton } from '../SaveButton';
+import { SaveButton } from '../SaveButton';
 
 jest.mock('@/lib/haptics', () => ({ haptic: jest.fn() }));
 
@@ -31,10 +31,13 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-// R2 signature touch 3: the most repeated action gets a small moment. When the bookmark becomes saved it pops
-// (1 -> 1.25 -> 1, about 260 ms) with the light haptic; unsaving, the first render and Reduce Motion stay still.
-describe('SaveButton bookmark pop', () => {
-  it('pops to 1.25 and settles back to 1 when it becomes saved, with the light haptic', async () => {
+// Client UI round (liquid heart, replaces the R2 bookmark pop): when the user saves, the heart fills, sloshes and
+// pops (1 -> 1.2 -> 1, after the fill is mostly in: 330 ms + 110 ms) with the light haptic; unsaving, the first
+// render, the saved list arriving, a recycled cell and Reduce Motion stay still.
+const POP_AT = 330 + 110;
+
+describe('SaveButton liquid heart pop', () => {
+  it('pops to 1.2 and settles back to 1 when it becomes saved, with the light haptic', async () => {
     const { rerender } = await renderWithProviders(
       <SaveButton testID="job.save.x" saved={false} onPress={() => {}} />,
     );
@@ -42,8 +45,8 @@ describe('SaveButton bookmark pop', () => {
     expect(haptic).toHaveBeenCalledWith('light');
     await rerender(<SaveButton testID="job.save.x" saved onPress={() => {}} />);
     const icon = screen.getByTestId('job.save.x.icon');
-    await advance(110);
-    expect(icon).toHaveAnimatedStyle({ transform: [{ scale: 1.25 }] });
+    await advance(POP_AT);
+    expect(icon).toHaveAnimatedStyle({ transform: [{ scale: 1.2 }] });
     await advance(2000); // the spring's tail is invisible; let it come fully to rest
     expect(icon).toHaveAnimatedStyle({ transform: [{ scale: 1 }] });
   });
@@ -53,10 +56,10 @@ describe('SaveButton bookmark pop', () => {
       <SaveButton testID="job.save.x" saved onPress={() => {}} />,
     );
     const icon = screen.getByTestId('job.save.x.icon');
-    await advance(110);
+    await advance(POP_AT);
     expect(icon).toHaveAnimatedStyle({ transform: [{ scale: 1 }] });
     await rerender(<SaveButton testID="job.save.x" saved={false} onPress={() => {}} />);
-    await advance(110);
+    await advance(POP_AT);
     expect(icon).toHaveAnimatedStyle({ transform: [{ scale: 1 }] });
   });
 
@@ -65,7 +68,7 @@ describe('SaveButton bookmark pop', () => {
       <SaveButton testID="job.save.x" saved={false} onPress={() => {}} />,
     );
     await rerender(<SaveButton testID="job.save.x" saved onPress={() => {}} />);
-    await advance(110);
+    await advance(POP_AT);
     expect(screen.getByTestId('job.save.x.icon')).toHaveAnimatedStyle({ transform: [{ scale: 1 }] });
   });
 
@@ -76,7 +79,7 @@ describe('SaveButton bookmark pop', () => {
     // Even right after a press on job a (its save is still on the way), the cell now showing job b stays still.
     await fireEvent.press(screen.getByTestId('job.save.a'));
     await rerender(<SaveButton testID="job.save.b" saved onPress={() => {}} />);
-    await advance(110);
+    await advance(POP_AT);
     expect(screen.getByTestId('job.save.b.icon')).toHaveAnimatedStyle({ transform: [{ scale: 1 }] });
   });
 
@@ -87,7 +90,7 @@ describe('SaveButton bookmark pop', () => {
     await fireEvent.press(screen.getByTestId('job.save.x'));
     await rerender(<SaveButton testID="job.save.x" saved={false} onPress={() => {}} />);
     await rerender(<SaveButton testID="job.save.x" saved onPress={() => {}} />);
-    await advance(110);
+    await advance(POP_AT);
     expect(screen.getByTestId('job.save.x.icon')).toHaveAnimatedStyle({ transform: [{ scale: 1 }] });
   });
 
@@ -98,7 +101,7 @@ describe('SaveButton bookmark pop', () => {
     );
     await fireEvent.press(screen.getByTestId('job.save.x'));
     await rerender(<SaveButton testID="job.save.x" saved onPress={() => {}} />);
-    await advance(110);
+    await advance(POP_AT);
     expect(screen.getByTestId('job.save.x.icon')).toHaveAnimatedStyle({ transform: [{ scale: 1 }] });
   });
 
@@ -108,24 +111,35 @@ describe('SaveButton bookmark pop', () => {
     );
     await fireEvent.press(screen.getByTestId('job.save'));
     await rerender(<SaveButton testID="job.save" variant="button" saved onPress={() => {}} />);
-    await advance(110);
-    expect(screen.getByTestId('job.save.icon')).toHaveAnimatedStyle({ transform: [{ scale: 1.25 }] });
+    await advance(POP_AT);
+    expect(screen.getByTestId('job.save.icon')).toHaveAnimatedStyle({ transform: [{ scale: 1.2 }] });
   });
 });
 
 describe('SaveButton a11y (R3)', () => {
-  it('Android shows saved by shape too, not by colour only (bookmark_added)', () => {
-    expect(bookmarkIcon(true).android).toBe('bookmark_added');
-    expect(bookmarkIcon(false).android).toBe('bookmark');
-    expect(bookmarkIcon(true).ios).toBe('bookmark.fill');
+  it('saved is shown by fill and outline, not by colour only: the heart is filled red', async () => {
+    const { rerender } = await renderWithProviders(
+      <SaveButton testID="job.save.x" saved={false} onPress={() => {}} />,
+    );
+    const off = screen.getByTestId('job.save.x.icon.outline', { includeHiddenElements: true }).props
+      .stroke as unknown;
+    await rerender(<SaveButton testID="job.save.x" saved onPress={() => {}} />);
+    expect(
+      screen.getByTestId('job.save.x.icon.outline', { includeHiddenElements: true }).props.stroke,
+    ).not.toEqual(off);
+    expect(screen.getByTestId('job.save.x.icon.liquid', { includeHiddenElements: true })).toBeOnTheScreen();
   });
 
-  it('the "Saved" label uses brandText (AA on brandSoft)', async () => {
+  it('the "Saved" button is heart-tinted with a dark label (AA on heartSoft)', async () => {
     await renderWithProviders(<SaveButton testID="job.save" variant="button" saved onPress={() => {}} />);
-    expect(StyleSheet.flatten(screen.getByText('Saved').props.style).color).toBe(colors.brandText);
+    expect(StyleSheet.flatten(screen.getByText('Saved').props.style).color).toBe(colors.foreground);
+    expect(StyleSheet.flatten(screen.getByTestId('job.save').props.style)).toMatchObject({
+      backgroundColor: colors.heartSoft,
+      borderColor: colors.heart,
+    });
   });
 
-  it('the 44-pt bookmark reaches 48 with hitSlop', async () => {
+  it('the 44-pt heart reaches 48 with hitSlop', async () => {
     await renderWithProviders(<SaveButton testID="job.save.x" saved={false} onPress={() => {}} />);
     expect(44 + 2 * (screen.getByTestId('job.save.x').props.hitSlop as number)).toBeGreaterThanOrEqual(48);
   });

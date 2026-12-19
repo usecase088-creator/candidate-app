@@ -274,6 +274,7 @@ function ActionBar({ job }: { job: Job }) {
         size="md"
         disabled={closed}
         haptic="medium"
+        magnetic
         onPress={() =>
           signedIn
             ? router.push({ pathname: '/apply/[jobId]', params: { jobId: job.id } })

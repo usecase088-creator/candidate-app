@@ -46,9 +46,29 @@ describe('ErrorState', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('shows a spinner on the retry button while retrying', async () => {
+  it('shows the dot loader on the retry button while retrying (no system spinner)', async () => {
     await renderWithProviders(<ErrorState testID="e" message="x" onRetry={() => {}} retrying />);
     expect(screen.getByRole('button', { name: 'Try Again' })).toBeBusy();
+    expect(screen.getByTestId('e.retry.spinner.dot.0', hidden)).toBeOnTheScreen();
+    // The Button draws the Loader now, so no system spinner is in the tree.
+    expect(screen.toJSON()).not.toMatchObject({ type: 'ActivityIndicator' });
+    expect(JSON.stringify(screen.toJSON())).not.toContain('ActivityIndicator');
+  });
+
+  it('the icon circle settles in with a small spring (0.9 to 1)', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderWithProviders(<ErrorState testID="e" message="x" />);
+      const scaleOf = () =>
+        (flat(screen.getByTestId('e.iconCircle').props.style) as { transform: { scale: number }[] }).transform[0].scale;
+      expect(scaleOf()).toBeCloseTo(0.9, 2);
+      await act(async () => {
+        jest.advanceTimersByTime(2000);
+      });
+      expect(screen.getByTestId('e.iconCircle')).toHaveAnimatedStyle({ transform: [{ scale: 1 }] });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   describe('D32 look', () => {

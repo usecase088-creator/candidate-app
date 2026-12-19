@@ -1,37 +1,27 @@
-// Website routes/cv-preview.tsx + components/cv/CvDocument.tsx: the generated CV, "Download PDF", "Edit CV", and the two
-// special cases (no CV yet, an uploaded CV document only). D33 #7 ("CV does not look like a CV"): the actions are compact
-// buttons on top, then ONE sheet that reads as a printed CV: the website's navy gradient header (Doctor CV pill, name,
-// title, summary, contact lines with icons, dark-glass registration box), the amber rule, the stat tiles, then the white
-// paper with small uppercase ruled section headings and CV entries (role / organisation · city / dates on the right).
-import { LinearGradient } from 'expo-linear-gradient';
+// Website routes/cv-preview.tsx: the generated CV, "Download PDF", "Edit CV", and the two special cases (no CV yet, an
+// uploaded CV document only). Client review 2026-12-18 ("a professional, recruiter-ready resume instead of a webpage"):
+// the actions in one row on top, then ONE plain paper sheet that reads like a printed resume, drawn from the same data
+// as the PDF: a masthead (name, title, contact, registration, figures) over a brand rule, then small uppercase brand
+// section titles with a hairline rule and entries with the dates on the right. No gradient, glass, tiles, chips or icons.
 import type { AndroidSymbol } from 'expo-symbols';
 import { useRouter } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { type ReactNode, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { GlassView } from '@/components/ui/GlassView';
 import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AppText } from '@/components/ui/Text';
 import { useAnnounce } from '@/components/ui/useAnnounce';
 import { queryView } from '@/features/jobs/hooks/queryView';
-import { isOpenableLink } from '@/features/jobs/logic/deadline';
+import { openPdf } from '@/features/documents/openPdf';
 import { useCandidateMe } from '@/features/profile/hooks/useCandidateMe';
-import { colors, fontSizes, gradients, radius, shadows, spacing } from '@/theme/tokens';
+import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
-import {
-  buildCv,
-  type Cv,
-  type CvContactKind,
-  type CvItem,
-  type CvSection,
-  type CvSectionKind,
-} from './cvModel';
+import { buildCv, type Cv, type CvItem, type CvSection } from './cvModel';
 import { shareCvPdf } from './cvPdf';
 
 type IconName = { ios: SFSymbol; android: AndroidSymbol; web: AndroidSymbol };
@@ -41,34 +31,19 @@ const ICONS = {
   pdf: icon('arrow.down.doc', 'download'),
   document: icon('doc.text', 'description'),
   edit: icon('pencil', 'edit'),
-  doctor: icon('stethoscope', 'stethoscope'),
-};
-const CONTACT_ICONS: Record<CvContactKind, IconName> = {
-  email: icon('envelope', 'mail'),
-  phone: icon('phone', 'call'),
-  location: icon('mappin.and.ellipse', 'location_on'),
-};
-/** Website CVSection icons (lucide), nearest SF Symbol / Material Symbol. */
-const SECTION_ICONS: Record<CvSectionKind, IconName> = {
-  experience: icon('briefcase', 'work'),
-  publications: icon('book', 'menu_book'),
-  procedures: icon('stethoscope', 'stethoscope'),
-  highlights: icon('rosette', 'military_tech'),
-  registration: icon('checkmark.shield', 'verified_user'),
-  education: icon('graduationcap', 'school'),
-  skills: icon('sparkles', 'auto_awesome'),
-  certifications: icon('checkmark.seal', 'verified'),
-  systems: icon('desktopcomputer', 'computer'),
-  languages: icon('globe', 'public'),
-  availability: icon('calendar', 'calendar_month'),
 };
 
 /** Below this width the dates of an entry go under its title (320-pt phones). */
 const NARROW_WIDTH = 360;
-/** Website section labels: 11 px, 600, uppercase, tracking 0.12em. */
-const SECTION_TRACKING = fontSizes.xs.fontSize * 0.12;
-/** Website metric / research labels: 10 px uppercase, tracking ~0.06em. */
-const LABEL_TRACKING = fontSizes.xs.fontSize * 0.06;
+/** Resume type scale (client review 2026-12-18). */
+const TYPE = {
+  name: { fontSize: 24, lineHeight: 30, letterSpacing: -0.48 },
+  title: { fontSize: 13, lineHeight: 18 },
+  meta: { fontSize: 12, lineHeight: 17 },
+  sectionTitle: { fontSize: 11, lineHeight: 14, letterSpacing: 1.2, textTransform: 'uppercase' as const },
+  entryTitle: { fontSize: 13, lineHeight: 18 },
+  body: { fontSize: 13, lineHeight: 19 },
+};
 
 export function CvPreviewScreen() {
   const router = useRouter();
@@ -81,7 +56,8 @@ export function CvPreviewScreen() {
   const profile = (me?.profile ?? null) as Record<string, unknown> | null;
   const build = () => router.push('/profile-builder');
   const openDocument = () => {
-    if (me?.cvUrl && isOpenableLink(me.cvUrl)) void WebBrowser.openBrowserAsync(me.cvUrl);
+    // Client review 2026-12-18: documents open in the in-app PDF viewer, not Chrome.
+    if (me?.cvUrl) openPdf(router.push, me.cvUrl, 'My CV document');
   };
 
   async function download() {
@@ -150,41 +126,34 @@ export function CvPreviewScreen() {
     const cv = buildCv(profile);
     body = (
       <>
-        {/* Website order: Attached Document, Edit CV (outline), Download PDF (the filled one). */}
         <View testID="cv.actions" style={styles.actions}>
           <Button
             testID="cv.pdf"
             label="Download PDF"
             icon={ICONS.pdf}
-            size="md"
+            size="sm"
             loading={busy}
             accessibilityLabel={busy ? 'Preparing…' : 'Download PDF'}
             onPress={() => void download()}
           />
-          <View style={styles.actionRow}>
-            {me?.cvUrl ? (
-              <View style={styles.actionCell}>
-                <Button
-                  testID="cv.document"
-                  label="Attached Document"
-                  icon={ICONS.document}
-                  variant="outline"
-                  size="sm"
-                  onPress={openDocument}
-                />
-              </View>
-            ) : null}
-            <View style={styles.actionCell}>
-              <Button
-                testID="cv.edit"
-                label="Edit CV"
-                icon={ICONS.edit}
-                variant="outline"
-                size="sm"
-                onPress={build}
-              />
-            </View>
-          </View>
+          {me?.cvUrl ? (
+            <Button
+              testID="cv.document"
+              label="Attached Document"
+              icon={ICONS.document}
+              variant="outline"
+              size="sm"
+              onPress={openDocument}
+            />
+          ) : null}
+          <Button
+            testID="cv.edit"
+            label="Edit CV"
+            icon={ICONS.edit}
+            variant="outline"
+            size="sm"
+            onPress={build}
+          />
         </View>
         {error ? (
           <AppText
@@ -210,106 +179,67 @@ export function CvPreviewScreen() {
   );
 }
 
-/** The CV itself: one sheet with a soft paper shadow. */
+/** The CV itself: one plain paper sheet. */
 function CvSheet({ cv }: { cv: Cv }) {
   return (
     <View testID="cv.sheet" style={styles.sheet}>
-      <View style={styles.sheetClip}>
-        <Header cv={cv} />
-        <View testID="cv.header.accent" style={styles.accent} />
-        {cv.metrics.length > 0 ? (
-          <View testID="cv.metrics" style={styles.metrics}>
-            {cv.metrics.map(([k, v]) => (
-              <View key={k} testID={`cv.metric.${k}`} style={styles.metric}>
-                <AppText
-                  variant="caption"
-                  weight="semibold"
-                  color="mutedForeground"
-                  numberOfLines={2}
-                  style={styles.metricLabel}
-                >
-                  {k}
-                </AppText>
-                {/* A value, not a section: no header role (R3 a11y P3-4). */}
-                <AppText variant="title" accessibilityRole="text" tabular numberOfLines={1}>
-                  {v}
-                </AppText>
-              </View>
-            ))}
-          </View>
+      <View testID="cv.masthead" style={styles.masthead}>
+        <AppText testID="cv.name" weight="bold" color="primary" maxFontSizeMultiplier={1.4} style={TYPE.name}>
+          {cv.name}
+        </AppText>
+        {cv.titleLine ? (
+          <AppText testID="cv.titleLine" weight="medium" color="mutedForeground" style={TYPE.title}>
+            {cv.titleLine}
+          </AppText>
         ) : null}
-        <View testID="cv.paper" style={styles.paper}>
-          {cv.sections.map((s) => (
-            <Section key={s.kind} section={s} />
-          ))}
-        </View>
+        {cv.contact.length > 0 ? (
+          <AppText testID="cv.contact" color="mutedForeground" style={TYPE.meta}>
+            {cv.contact.join(' · ')}
+          </AppText>
+        ) : null}
+        {cv.registrationLine ? (
+          <AppText testID="cv.registration" color="mutedForeground" style={TYPE.meta}>
+            {cv.registrationLine}
+          </AppText>
+        ) : null}
+        {cv.figures.length > 0 ? (
+          <AppText testID="cv.figures" color="mutedForeground" tabular style={TYPE.meta}>
+            {cv.figures.join(' · ')}
+          </AppText>
+        ) : null}
       </View>
+      <View testID="cv.masthead.rule" style={styles.mastheadRule} />
+      {cv.summary ? (
+        <SectionFrame id="cv.section.summary" title="Professional Summary">
+          <AppText testID="cv.summary" style={TYPE.body}>
+            {cv.summary}
+          </AppText>
+        </SectionFrame>
+      ) : null}
+      {cv.sections.map((s) => (
+        <Section key={s.kind} section={s} />
+      ))}
     </View>
   );
 }
 
-function Header({ cv }: { cv: Cv }) {
+function SectionFrame({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <View style={styles.header}>
-      <LinearGradient
-        testID="cv.header.gradient"
-        colors={gradients.cv.colors}
-        locations={gradients.cv.locations}
-        // 135deg: top-left to bottom-right, as on the website.
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <View testID="cv.badge" style={styles.badge}>
-        <Icon name={ICONS.doctor} size={12} tintColor={colors.primaryForeground} />
-        <AppText variant="caption" color="primaryForeground">
-          Doctor CV
+    <View testID={id} style={styles.section}>
+      <View style={styles.sectionHead}>
+        <AppText
+          testID={`${id}.title`}
+          weight="semibold"
+          color="brandText"
+          accessibilityRole="header"
+          maxFontSizeMultiplier={1.3}
+          style={TYPE.sectionTitle}
+        >
+          {title}
         </AppText>
+        <View testID={`${id}.rule`} style={styles.rule} />
       </View>
-      <AppText testID="cv.name" variant="display" color="primaryForeground" numberOfLines={2}>
-        {cv.name}
-      </AppText>
-      {cv.titleLine ? (
-        <AppText color="primaryForegroundMuted" style={styles.titleLine}>
-          {cv.titleLine}
-        </AppText>
-      ) : null}
-      {cv.summary ? (
-        <AppText color="primaryForegroundMuted" style={styles.summary}>
-          {cv.summary}
-        </AppText>
-      ) : null}
-      {cv.contactLines.length > 0 ? (
-        <View style={styles.contacts}>
-          {cv.contactLines.map(([kind, value]) => (
-            <View key={kind} testID={`cv.contact.${kind}`} style={styles.contact}>
-              <Icon
-                testID={`cv.contact.${kind}.icon`}
-                name={CONTACT_ICONS[kind]}
-                size={13}
-                tintColor={colors.primaryForegroundMuted}
-              />
-              <AppText variant="secondary" color="primaryForeground" style={styles.shrink}>
-                {value}
-              </AppText>
-            </View>
-          ))}
-        </View>
-      ) : null}
-      {cv.credentials.length > 0 ? (
-        <GlassView testID="cv.registration" tone="dark" style={styles.creds}>
-          {cv.credentials.map(([k, v]) => (
-            <View key={k} testID={`cv.credential.${k}`} style={styles.kv}>
-              <AppText variant="secondary" color="primaryForegroundMuted">
-                {k}
-              </AppText>
-              <AppText variant="secondary" weight="medium" color="primaryForeground" style={styles.kvValue}>
-                {v}
-              </AppText>
-            </View>
-          ))}
-        </GlassView>
-      ) : null}
+      {children}
     </View>
   );
 }
@@ -317,44 +247,19 @@ function Header({ cv }: { cv: Cv }) {
 function Section({ section: s }: { section: CvSection }) {
   const id = `cv.section.${s.kind}`;
   return (
-    <View testID={id} style={styles.section}>
-      <View style={styles.sectionHead}>
-        <View style={styles.sectionIcon}>
-          <Icon name={SECTION_ICONS[s.kind]} size={13} tintColor={colors.brand} />
-        </View>
-        <AppText
-          testID={`${id}.title`}
-          variant="caption"
-          weight="semibold"
-          color="primary"
-          accessibilityRole="header"
-          style={styles.sectionTitle}
-        >
-          {s.title}
+    <SectionFrame id={id} title={s.title}>
+      {s.stats && s.stats.length > 0 ? (
+        <AppText testID={`cv.stats.${s.kind}`} color="mutedForeground" tabular style={TYPE.meta}>
+          {s.stats.map(([k, v]) => `${k} ${v}`).join(' · ')}
         </AppText>
-        <View testID={`${id}.rule`} style={styles.rule} />
-      </View>
-      {s.stats ? (
-        <View style={styles.stats}>
-          {s.stats.map(([k, v]) => (
-            <View key={k} testID={`cv.stat.${k}`} style={styles.stat}>
-              <AppText variant="heading" color="brandText" accessibilityRole="text" tabular numberOfLines={1}>
-                {v}
-              </AppText>
-              <AppText variant="caption" color="mutedForeground" numberOfLines={1}>
-                {k}
-              </AppText>
-            </View>
-          ))}
-        </View>
       ) : null}
       <SectionBody section={s} />
-      {s.notes?.map((n) => (
-        <AppText key={n} variant="secondary" color="mutedForeground">
-          {n}
+      {s.notes && s.notes.length > 0 ? (
+        <AppText color="mutedForeground" style={TYPE.meta}>
+          {s.notes.join(' · ')}
         </AppText>
-      ))}
-    </View>
+      ) : null}
+    </SectionFrame>
   );
 }
 
@@ -363,28 +268,23 @@ function SectionBody({ section: s }: { section: CvSection }) {
   switch (s.kind) {
     case 'procedures':
       return (
-        <View style={styles.list}>
+        <View style={styles.procedures}>
           {s.items.map((item, i) => (
-            <View key={key(i)} testID={key(i)} style={styles.procedure}>
-              <AppText variant="secondary" weight="medium" style={styles.flex}>
-                {item.heading}
-              </AppText>
-              <AppText variant="secondary" weight="semibold" color="brandText" tabular>
-                {item.tag}
-              </AppText>
-            </View>
+            <AppText key={key(i)} testID={key(i)} tabular style={[TYPE.meta, styles.procedure]}>
+              {item.tag ? `${item.heading} — ${item.tag}` : item.heading}
+            </AppText>
           ))}
         </View>
       );
     case 'registration':
       return (
-        <View style={styles.box}>
+        <View style={styles.list}>
           {s.items.map((item, i) => (
             <View key={key(i)} testID={key(i)} style={styles.kv}>
-              <AppText variant="secondary" color="mutedForeground">
+              <AppText color="mutedForeground" style={[TYPE.meta, styles.kvLabel]}>
                 {item.heading}
               </AppText>
-              <AppText variant="secondary" weight="medium" style={styles.kvValue}>
+              <AppText weight="medium" style={[TYPE.meta, styles.shrink]}>
                 {item.tag}
               </AppText>
             </View>
@@ -397,168 +297,82 @@ function SectionBody({ section: s }: { section: CvSection }) {
       return (
         <>
           {s.items.map((item, i) => (
-            <Chips
-              key={key(i)}
-              items={item.chips}
-              tone={s.kind === 'skills' ? 'soft' : 'outline'}
-              prefix="cv.chip"
-            />
+            <AppText key={key(i)} testID={`cv.text.${s.kind}`} style={TYPE.body}>
+              {(item.chips ?? []).join(', ')}
+            </AppText>
           ))}
         </>
       );
     case 'availability':
       return (
         <View style={styles.list}>
-          {s.items.map((item, i) =>
-            item.heading ? (
-              <AppText
-                key={key(i)}
-                testID={key(i)}
-                // Website: the availability is text-xs font-medium, the rest 11-pt muted.
-                variant="secondary"
-                weight={i === 0 ? 'medium' : undefined}
-                color={i === 0 ? 'foreground' : 'mutedForeground'}
-              >
-                {item.heading}
-              </AppText>
-            ) : (
-              <Chips key={key(i)} items={item.chips} tone="outline" prefix="cv.chip" />
-            ),
-          )}
+          {s.items.map((item, i) => (
+            <AppText key={key(i)} testID={key(i)} style={TYPE.body}>
+              {item.heading || `Preferred: ${(item.chips ?? []).join(', ')}`}
+            </AppText>
+          ))}
         </View>
       );
     default:
       return (
         <View style={styles.entries}>
           {s.items.map((item, i) => (
-            <Entry key={key(i)} testID={key(i)} item={item} kind={s.kind} />
+            <Entry key={key(i)} testID={key(i)} item={item} reference={s.kind === 'publications'} />
           ))}
         </View>
       );
   }
 }
 
-/** A CV entry: title with the dates on the right, organisation line, details, description, key procedures. */
-function Entry({ testID, item, kind }: { testID: string; item: CvItem; kind: CvSectionKind }) {
+/** A resume entry: title with the dates on the right, organisation line, details, description, key procedures. */
+function Entry({ testID, item, reference }: { testID: string; item: CvItem; reference: boolean }) {
   const { width, fontScale } = useWindowDimensions();
   // A narrow phone or a large font: the dates go under the title instead of squeezing it.
   const stacked = width < NARROW_WIDTH || fontScale > 1.3;
-  const reference = kind === 'publications';
-  // Website CvDocument side column: education and certifications are 12/600 titles with 11-pt muted lines.
-  const compact = kind === 'education' || kind === 'certifications';
   const details = item.chips && item.chips.length > 0 ? item.chips.join(' · ') : '';
-  // Round 3 review: website CvDocument experience is a bordered card with a shadow, a brand bar on the left, and
-  // the dates as a small brand-soft pill under the role (on a phone it wraps there anyway), so the role keeps its width.
-  if (kind === 'experience') {
-    return (
-      <View testID={testID} style={styles.jobCard}>
-        <View testID={`${testID}.accent`} style={styles.jobAccent} />
-        <AppText variant="rowTitle">{item.heading}</AppText>
-        {item.sub ? (
-          <AppText testID={`${testID}.sub`} variant="label" color="brandText">
-            {item.sub}
-          </AppText>
-        ) : null}
-        {item.tag ? (
-          <View testID={`${testID}.datesPill`} style={styles.datesPill}>
-            <AppText testID={`${testID}.dates`} variant="caption" weight="semibold" color="brandText" tabular>
-              {item.tag}
-            </AppText>
-          </View>
-        ) : null}
-        {details ? (
-          <AppText testID={`${testID}.details`} variant="secondary" color="mutedForeground">
-            {details}
-          </AppText>
-        ) : null}
-        {item.body ? (
-          <AppText testID={`${testID}.body`} style={styles.entryBody}>
-            {item.body}
-          </AppText>
-        ) : null}
-        {item.keyChips && item.keyChips.length > 0 ? (
-          <Chips items={item.keyChips} tone="dark" prefix="cv.key" />
-        ) : null}
-      </View>
-    );
-  }
   return (
     <View testID={testID} style={styles.entry}>
       <View style={[styles.entryHead, stacked && styles.entryHeadStacked]}>
-        <AppText
-          variant={compact ? 'secondary' : 'rowTitle'}
-          weight={compact ? 'semibold' : undefined}
-          style={stacked ? undefined : styles.flex}
-        >
+        <AppText weight="semibold" style={[TYPE.entryTitle, stacked ? undefined : styles.flex]}>
           {item.heading}
         </AppText>
         {item.tag ? (
           <AppText
             testID={`${testID}.dates`}
-            variant="secondary"
             weight="medium"
             color="mutedForeground"
             tabular
             align={stacked ? 'left' : 'right'}
-            style={stacked ? undefined : styles.entryTag}
+            style={[TYPE.meta, stacked ? undefined : styles.entryTag]}
           >
             {item.tag}
           </AppText>
         ) : null}
       </View>
       {item.sub ? (
-        <AppText
-          testID={`${testID}.sub`}
-          variant={compact ? 'caption' : reference ? 'secondary' : 'label'}
-          weight={compact ? 'regular' : undefined}
-          color={reference || compact ? 'mutedForeground' : 'brandText'}
-        >
+        <AppText testID={`${testID}.sub`} color="mutedForeground" style={TYPE.meta}>
           {item.sub}
         </AppText>
       ) : null}
       {details ? (
-        <AppText testID={`${testID}.details`} variant="secondary" color="mutedForeground">
+        <AppText testID={`${testID}.details`} color="mutedForeground" style={TYPE.meta}>
           {details}
         </AppText>
       ) : null}
       {item.body ? (
         <AppText
           testID={`${testID}.body`}
-          variant={reference ? 'secondary' : 'body'}
           color={reference ? 'mutedForeground' : 'foreground'}
-          style={styles.entryBody}
+          style={[reference ? TYPE.meta : TYPE.body, styles.entryBody]}
         >
           {item.body}
         </AppText>
       ) : null}
       {item.keyChips && item.keyChips.length > 0 ? (
-        <Chips items={item.keyChips} tone="dark" prefix="cv.key" />
+        <AppText testID={`${testID}.key`} color="mutedForeground" style={TYPE.meta}>
+          {`Key procedures: ${item.keyChips.join(', ')}`}
+        </AppText>
       ) : null}
-    </View>
-  );
-}
-
-const CHIP_TONES = {
-  soft: { view: { backgroundColor: colors.brandSoft }, text: 'brandText' },
-  outline: {
-    view: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-    text: 'foreground',
-  },
-  dark: { view: { backgroundColor: colors.primary }, text: 'primaryForeground' },
-} as const;
-
-function Chips({ items, tone, prefix }: { items?: string[]; tone: keyof typeof CHIP_TONES; prefix: string }) {
-  if (!items || items.length === 0) return null;
-  const t = CHIP_TONES[tone];
-  return (
-    <View style={styles.chips}>
-      {items.map((c) => (
-        <View key={c} testID={`${prefix}.${c}`} accessibilityRole="text" style={[styles.chip, t.view]}>
-          <AppText variant="caption" weight={tone === 'soft' ? 'semibold' : 'medium'} color={t.text}>
-            {c}
-          </AppText>
-        </View>
-      ))}
     </View>
   );
 }
@@ -599,157 +413,40 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brandSoft,
   },
   ctas: { alignSelf: 'stretch', gap: spacing['2'], paddingTop: spacing['3'] },
-  actions: { gap: spacing['2'], paddingHorizontal: spacing['4'], paddingTop: spacing['4'] },
-  actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2'] },
-  actionCell: { flexGrow: 1 },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing['2'],
+    paddingHorizontal: spacing['4'],
+    paddingTop: spacing['4'],
+  },
   error: { paddingHorizontal: spacing['4'], paddingTop: spacing['2'] },
   sheet: {
     marginTop: spacing['4'],
     marginHorizontal: spacing['4'],
-    borderRadius: radius.card,
-    backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.cardEdge,
-    boxShadow: shadows.pop,
-  },
-  sheetClip: { borderRadius: radius.card, overflow: 'hidden' },
-  header: {
-    gap: spacing['1'],
-    paddingHorizontal: spacing['5'],
-    paddingTop: spacing['5'],
-    paddingBottom: spacing['6'],
-  },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: spacing['1'],
-    paddingHorizontal: spacing['3'],
-    paddingVertical: spacing['1'],
-    marginBottom: spacing['3'],
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.primaryForegroundTint,
-    backgroundColor: colors.primaryForegroundTint,
-  },
-  titleLine: { paddingTop: spacing['0.5'] },
-  summary: { paddingTop: spacing['3'] },
-  contacts: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    columnGap: spacing['4'],
-    rowGap: spacing['2'],
-    paddingTop: spacing['4'],
-  },
-  contact: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'], maxWidth: '100%' },
-  creds: { marginTop: spacing['5'], padding: spacing['4'], gap: spacing['2'], boxShadow: 'none' },
-  kv: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing['4'] },
-  kvValue: { flexShrink: 1, textAlign: 'right' },
-  accent: { height: 4, backgroundColor: colors.warning },
-  metrics: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing['2'],
-    padding: spacing['4'],
-    backgroundColor: colors.surface2,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.separator,
-  },
-  metric: {
-    flexGrow: 1,
-    flexBasis: '40%',
-    gap: spacing['1'],
-    // Tiles in a row share one height; the value sits at the bottom so a 2-line label does not drop it.
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing['3'],
-    paddingVertical: spacing['3'],
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.cardEdge,
-    backgroundColor: colors.surface,
-    boxShadow: shadows.soft,
-  },
-  metricLabel: { fontSize: 10, lineHeight: 13, textTransform: 'uppercase', letterSpacing: LABEL_TRACKING },
-  paper: {
-    gap: spacing['8'],
-    paddingHorizontal: spacing['5'],
-    paddingTop: spacing['6'],
-    paddingBottom: spacing['8'],
-  },
-  section: { gap: spacing['3'] },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },
-  sectionIcon: {
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
+    padding: 20,
     borderRadius: radius.sm,
-    backgroundColor: colors.brandSoft,
-  },
-  sectionTitle: { flexShrink: 1, textTransform: 'uppercase', letterSpacing: SECTION_TRACKING },
-  rule: { flex: 1, minWidth: spacing['4'], height: 1, backgroundColor: colors.separator },
-  stats: { flexDirection: 'row', gap: spacing['2'] },
-  stat: {
-    flex: 1,
-    gap: spacing['0.5'],
-    padding: spacing['3'],
-    borderRadius: radius.md,
+    backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    backgroundColor: colors.surface2,
+    boxShadow: shadows.card,
   },
-  list: { gap: spacing['2'] },
-  entries: { gap: spacing['5'] },
-  entry: { gap: spacing['1'] },
-  jobCard: {
-    gap: spacing['1'],
-    padding: spacing['4'],
-    paddingLeft: spacing['4'] + spacing['1'],
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.cardEdge,
-    backgroundColor: colors.surface,
-    boxShadow: shadows.soft,
-    overflow: 'hidden',
-  },
-  jobAccent: { position: 'absolute', top: 0, bottom: 0, left: 0, width: 4, backgroundColor: colors.brand },
-  datesPill: {
-    alignSelf: 'flex-start',
-    marginTop: spacing['1'],
-    paddingHorizontal: spacing['3'],
-    paddingVertical: spacing['1'],
-    borderRadius: radius.full,
-    backgroundColor: colors.brandSoft,
-  },
+  masthead: { gap: spacing['1'] },
+  mastheadRule: { height: 1.5, backgroundColor: colors.brand, marginTop: spacing['3'] },
+  section: { gap: spacing['2'], marginTop: spacing['4'] },
+  sectionHead: { gap: spacing['1'] },
+  rule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  list: { gap: spacing['1'] },
+  entries: { gap: spacing['3'] },
+  entry: { gap: 2 },
   entryHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['3'] },
-  entryHeadStacked: { flexDirection: 'column', gap: spacing['0.5'] },
-  entryTag: { flexShrink: 0, maxWidth: '45%', paddingTop: spacing['0.5'] },
+  entryHeadStacked: { flexDirection: 'column', gap: 2 },
+  entryTag: { flexShrink: 0, maxWidth: '45%', paddingTop: 1 },
   entryBody: { paddingTop: spacing['1'] },
-  procedure: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing['3'],
-    paddingHorizontal: spacing['3'],
-    paddingVertical: spacing['2'],
-    borderRadius: radius.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    backgroundColor: colors.surface2,
-  },
-  box: {
-    gap: spacing['2'],
-    padding: spacing['3'],
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing['1'] + spacing['0.5'],
-    paddingTop: spacing['1'],
-  },
-  chip: { paddingHorizontal: spacing['2'], paddingVertical: spacing['1'], borderRadius: radius.full },
+  procedures: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing['1'] },
+  procedure: { width: '50%', paddingRight: spacing['2'] },
+  kv: { flexDirection: 'row', gap: spacing['3'] },
+  kvLabel: { width: 120 },
   bottom: { height: spacing['8'] },
 });
 

@@ -1,4 +1,4 @@
-// View, download and share the offer letter. The native modules are mocked at their edge.
+// View (in-app viewer), download and share the offer letter. The native modules are mocked at their edge.
 import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as WebBrowser from 'expo-web-browser';
@@ -43,21 +43,19 @@ beforeEach(() => {
 });
 
 describe('openOfferLetter', () => {
-  it('opens the letter in the in-app browser', async () => {
-    await expect(openOfferLetter(URL)).resolves.toEqual({ ok: true });
-    expect(browser).toHaveBeenCalledWith(URL);
-  });
-
-  it('refuses anything that is not a web link, without opening it', async () => {
-    for (const bad of ['javascript:alert(1)', 'file:///etc/passwd', 'intent://x#Intent;end', '']) {
-      await expect(openOfferLetter(bad)).resolves.toEqual({ ok: false, reason: 'invalid-link' });
-    }
+  it('opens the letter in the in-app PDF viewer (client review 2026-12-18: not Chrome)', async () => {
+    const push = jest.fn();
+    await expect(openOfferLetter(URL, push)).resolves.toEqual({ ok: true });
+    expect(push).toHaveBeenCalledWith({ pathname: '/pdf-viewer', params: { url: URL, title: 'Offer letter' } });
     expect(browser).not.toHaveBeenCalled();
   });
 
-  it('a browser that cannot open says so instead of crashing', async () => {
-    browser.mockRejectedValueOnce(new Error('no browser'));
-    await expect(openOfferLetter(URL)).resolves.toEqual({ ok: false, reason: 'failed' });
+  it('refuses anything that is not a web link, without opening it', async () => {
+    const push = jest.fn();
+    for (const bad of ['javascript:alert(1)', 'file:///etc/passwd', 'intent://x#Intent;end', '']) {
+      await expect(openOfferLetter(bad, push)).resolves.toEqual({ ok: false, reason: 'invalid-link' });
+    }
+    expect(push).not.toHaveBeenCalled();
   });
 });
 

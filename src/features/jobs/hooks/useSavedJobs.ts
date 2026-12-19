@@ -20,7 +20,7 @@ export function useSavedJobs() {
   return useQuery({ queryKey: SAVED_JOBS_KEY, queryFn: jobsApi.savedList, enabled: signedIn });
 }
 
-/** Ids of saved jobs, for the bookmark icons. Empty until the list has loaded. */
+/** Ids of saved jobs, for the save hearts. Empty until the list has loaded. */
 export function useSavedIdSet(): Set<string> {
   const { data } = useSavedJobs();
   return useMemo(() => new Set((data ?? []).map((s) => s.job.id)), [data]);

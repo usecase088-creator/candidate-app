@@ -1,7 +1,9 @@
 import type { SymbolViewProps } from 'expo-symbols';
+import { useEffect } from 'react';
 import { View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
-import { colors } from '@/theme/tokens';
+import { colors, motion } from '@/theme/tokens';
 
 import { Button } from './Button';
 import { stateStyles as styles } from './EmptyState';
@@ -35,14 +37,21 @@ export function ErrorState({
   retrying,
   icon = DEFAULT_ICON,
 }: ErrorStateProps) {
+  // The circle settles in with a small spring (0.9 to 1); with Reduce Motion it is simply there.
+  const reduceMotion = useReducedMotion();
+  const scale = useSharedValue(reduceMotion ? 1 : 0.9);
+  useEffect(() => {
+    if (!reduceMotion) scale.set(withSpring(1, motion.spring));
+  }, [reduceMotion, scale]);
+  const circleStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
     <View testID={testID} style={styles.container}>
-      <View
+      <Animated.View
         testID={`${testID}.iconCircle`}
-        style={[styles.circle, { backgroundColor: colors.destructiveSoft }]}
+        style={[styles.circle, { backgroundColor: colors.destructiveSoft }, circleStyle]}
       >
         <Icon testID={`${testID}.icon`} name={icon} size={ICON_SIZE} tintColor={colors.errorText} />
-      </View>
+      </Animated.View>
       <AppText variant="heading" align="center">
         {title}
       </AppText>

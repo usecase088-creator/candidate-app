@@ -71,6 +71,9 @@ export const colors = {
   /** Website outlined Decline: border red-200, text red-700 (6.5:1 on white). */
   destructiveOutlineEdge: '#FECACA',
   destructiveOutlineText: '#B91C1C',
+  /** Client UI round (liquid heart): the saved-job heart. Warm red-pink, 3.8:1 on white (icon, not text: 3:1 is the bar). */
+  heart: '#E5484D',
+  heartSoft: '#FDECEC',
   border: '#D4DAE1',
   input: '#D4DAE1',
   ring: '#326AD9',
@@ -207,3 +210,22 @@ export const ICON_BUTTON = 44;
 
 /** hitSlop that pads a control drawn `size` tall (or wide) up to MIN_TOUCH, without changing how it looks. */
 export const touchSlop = (size: number) => Math.max(0, Math.ceil((MIN_TOUCH - size) / 2));
+
+/**
+ * Client 2026-12-19: the living Home hero (HeroAurora). Navy base in the brand family (135deg), soft aurora blobs and
+ * light ink on it. Appended on purpose: nothing above changes.
+ */
+export const hero = {
+  base: { colors: ['#0A1328', '#13244A', '#1D4FB8'], locations: [0, 0.55, 1] },
+  /** Aurora blob centres (radial, fading to transparent). */
+  blobs: ['#326AD9', '#5AA9F2', '#6C5CE7'],
+  ink: '#FFFFFF',
+  inkSoft: 'rgba(255,255,255,0.78)',
+  /** The italic "curated" accent on navy (brand blue is too dark there). */
+  accent: '#9CC2FF',
+  chipFill: 'rgba(255,255,255,0.14)',
+  chipBorder: 'rgba(255,255,255,0.25)',
+  chipInkSoft: 'rgba(255,255,255,0.72)',
+  chipDot: '#7FD1FF',
+  sweep: ['rgba(255,255,255,0)', 'rgba(255,255,255,0.12)', 'rgba(255,255,255,0)'],
+} as const;

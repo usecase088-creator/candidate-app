@@ -2,12 +2,13 @@ import { useFonts } from 'expo-font';
 import * as Sharing from 'expo-sharing';
 import * as WebBrowser from 'expo-web-browser';
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
-import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Dimensions, StyleSheet } from 'react-native';
 
+import { fakePdf } from '@/test/fakePdf';
 import { applicantMe } from '@/test/fixtures/applications';
 import { installJobsBackend } from '@/test/msw/jobs';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
-import { colors, fontSizes, shadows } from '@/theme/tokens';
+import { colors, shadows } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -59,6 +60,7 @@ const nothing = { ...applicantMe, profile: null, cvSource: null };
 
 beforeEach(() => {
   resetAppState();
+  fakePdf.reset();
   jest.mocked(useFonts).mockReturnValue([true, null]);
   jest.mocked(Sharing.shareAsync).mockClear();
   jest.mocked(WebBrowser.openBrowserAsync).mockClear();
@@ -70,9 +72,9 @@ describe('CV preview', () => {
     installJobsBackend({ me: full });
     await open();
     expect(await screen.findByTestId('cv.name')).toHaveTextContent('Demo Applicant');
-    expect(screen.getByText('Clinical Experience')).toBeOnTheScreen();
+    expect(screen.getByText('Experience')).toBeOnTheScreen();
     expect(screen.getByText('Consultant')).toBeOnTheScreen();
-    expect(screen.getByText('Education')).toBeOnTheScreen();
+    expect(screen.getByText('Education & Qualifications')).toBeOnTheScreen();
   });
 
   it('downloads the CV as a PDF through the share sheet', async () => {
@@ -115,7 +117,9 @@ describe('CV preview', () => {
     expect(await screen.findByText("You've uploaded a CV")).toBeOnTheScreen();
     expect(screen.getByText(/my-cv\.pdf/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('cv.document'));
-    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('https://res.example/my-cv.pdf');
+    expect(await screen.findByTestId('pdf.screen')).toBeOnTheScreen();
+    expect(fakePdf.mounts).toEqual(['https://res.example/my-cv.pdf']);
+    expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
   });
 
   it('D33 #7: Download PDF, Attached Document and Edit CV are compact buttons above the CV', async () => {
@@ -126,10 +130,11 @@ describe('CV preview', () => {
     expect(screen.getByTestId('cv.document')).toHaveTextContent('Attached Document');
     expect(screen.getByTestId('cv.edit')).toHaveTextContent('Edit CV');
     await fireEvent.press(screen.getByTestId('cv.document'));
-    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('https://res.example/my-cv.pdf');
+    expect(await screen.findByTestId('pdf.screen')).toBeOnTheScreen();
+    expect(fakePdf.mounts).toEqual(['https://res.example/my-cv.pdf']);
   });
 
-  it('shows what the website CV shows: the Doctor CV badge, credentials, key procedures and research figures', async () => {
+  it('shows the registration once, key procedures and research figures as plain text', async () => {
     installJobsBackend({
       me: {
         ...full,
@@ -143,7 +148,7 @@ describe('CV preview', () => {
               hospital: 'AMRI',
               start: '2021-08-01',
               current: true,
-              keyProcedures: ['PTCA'],
+              keyProcedures: ['PTCA', 'Rotablation'],
             },
           ],
           publicationDetails: [{ title: 'Primary PCI outcomes', citations: 18 }],
@@ -152,10 +157,14 @@ describe('CV preview', () => {
       },
     });
     await open();
-    expect(await screen.findByText('Doctor CV')).toBeOnTheScreen();
-    expect(screen.getByTestId('cv.credential.Registration')).toHaveTextContent(/WBMC\/2017\/45821/);
-    expect(screen.getByTestId('cv.key.PTCA')).toBeOnTheScreen();
-    expect(screen.getByTestId('cv.stat.h-index')).toHaveTextContent(/^6h-index$/);
+    expect(await screen.findByTestId('cv.registration')).toHaveTextContent(
+      'Reg. no. WBMC/2017/45821 · West Bengal Medical Council',
+    );
+    expect(screen.getAllByText(/WBMC\/2017\/45821/)).toHaveLength(1);
+    expect(screen.getByTestId('cv.entry.experience.0.key')).toHaveTextContent(
+      'Key procedures: PTCA, Rotablation',
+    );
+    expect(screen.getByTestId('cv.stats.publications')).toHaveTextContent('Citations 18 · h-index 6');
   });
 
   it('a profile from an uploaded CV with no experience or education shows the uploaded CV, like the website', async () => {
@@ -212,99 +221,107 @@ describe('CV preview', () => {
       },
     };
 
-    it('one sheet: navy gradient header, Doctor CV pill, amber rule, then the white paper', async () => {
+    it('one plain paper sheet: hairline border, soft card shadow, no gradient, badge, rule colour bar or tiles', async () => {
       installJobsBackend({ me: doctor });
       await open();
-      expect(await screen.findByTestId('cv.sheet')).toBeOnTheScreen();
-      expect(screen.getByTestId('cv.header.gradient')).toBeOnTheScreen();
-      expect(screen.getByTestId('cv.badge')).toHaveTextContent('Doctor CV');
-      expect(screen.getByTestId('cv.header.accent')).toBeOnTheScreen();
-      expect(screen.getByTestId('cv.paper')).toBeOnTheScreen();
-    });
-
-    it('contact lines carry their icon (e-mail, phone, location)', async () => {
-      installJobsBackend({ me: doctor });
-      await open();
-      expect(await screen.findByTestId('cv.contact.email')).toHaveTextContent('ananya@example.test');
-      expect(screen.getByTestId('cv.contact.email.icon')).toBeOnTheScreen();
-      expect(screen.getByTestId('cv.contact.phone')).toHaveTextContent('9830012345');
-      expect(screen.getByTestId('cv.contact.location')).toHaveTextContent('West Bengal');
-    });
-
-    it('registration sits in a dark glass box in the header', async () => {
-      installJobsBackend({ me: doctor });
-      await open();
-      const box = await screen.findByTestId('cv.registration');
-      expect(box).toHaveTextContent(/WBMC\/2017\/45821/);
-      expect(box).toHaveTextContent(/Active/);
-    });
-
-    it('the figures are stat tiles: Experience and Procedure volume', async () => {
-      installJobsBackend({ me: doctor });
-      await open();
-      expect(await screen.findByTestId('cv.metric.Experience')).toHaveTextContent(/7\+ yrs/);
-      expect(screen.getByTestId('cv.metric.Procedure volume')).toHaveTextContent(/850\+/);
-    });
-
-    // Seen on the phone (2026-12-12): at 412 pt the half-width tile cut the label to "PROCEDURE VOLU…".
-    it('a long tile label wraps to a second line instead of being cut', async () => {
-      installJobsBackend({ me: doctor });
-      await open();
-      const tile = within(await screen.findByTestId('cv.metric.Procedure volume'));
-      expect(tile.getByText('Procedure volume').props.numberOfLines).toBe(2);
-    });
-
-    // Round 2 review: a 2-line label pushed "20+" lower than "6+ yrs" in the next tile.
-    it('tile labels are the website 10 pt, and values sit at the bottom so a row lines up', async () => {
-      installJobsBackend({ me: doctor });
-      await open();
-      const tile = await screen.findByTestId('cv.metric.Procedure volume');
-      expect(StyleSheet.flatten(within(tile).getByText('Procedure volume').props.style)).toMatchObject({
-        fontSize: 10,
+      const sheet = await screen.findByTestId('cv.sheet');
+      expect(StyleSheet.flatten(sheet.props.style)).toMatchObject({
+        backgroundColor: colors.surface,
+        borderWidth: StyleSheet.hairlineWidth,
+        boxShadow: shadows.card,
+        padding: 20,
       });
-      expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ justifyContent: 'space-between' });
+      expect(screen.queryByTestId('cv.header.gradient')).toBeNull();
+      expect(screen.queryByTestId('cv.badge')).toBeNull();
+      expect(screen.queryByText('Doctor CV')).toBeNull();
+      expect(screen.queryByTestId('cv.header.accent')).toBeNull();
+      expect(screen.queryByTestId('cv.metrics')).toBeNull();
     });
 
-    it('section titles are small uppercase tracked headings with a rule, like a printed CV', async () => {
+    it('masthead: the name 24/700, title line, contact on one line, registration, then a brand rule', async () => {
+      installJobsBackend({ me: doctor });
+      await open();
+      const name = await screen.findByTestId('cv.name');
+      expect(StyleSheet.flatten(name.props.style)).toMatchObject({
+        fontSize: 24,
+        fontFamily: 'Inter_700Bold',
+      });
+      expect(screen.getByTestId('cv.titleLine')).toHaveTextContent('General Medicine');
+      expect(screen.getByTestId('cv.contact')).toHaveTextContent(
+        'ananya@example.test · 9830012345 · West Bengal',
+      );
+      expect(screen.getByTestId('cv.registration')).toHaveTextContent(/WBMC\/2017\/45821/);
+      expect(StyleSheet.flatten(screen.getByTestId('cv.masthead.rule').props.style)).toMatchObject({
+        height: 1.5,
+        backgroundColor: colors.brand,
+      });
+    });
+
+    it('figures are one plain line, and a zero is never shown', async () => {
+      installJobsBackend({ me: doctor });
+      await open();
+      expect(await screen.findByTestId('cv.figures')).toHaveTextContent(
+        '7+ years experience · 850+ procedures',
+      );
+      expect(screen.queryByText(/\b0 (publications|citations)/)).toBeNull();
+    });
+
+    it('the summary is the first section, under the rule', async () => {
+      installJobsBackend({
+        me: { ...doctor, profile: { ...doctor.profile, summary: 'Interventional cardiologist.' } },
+      });
+      await open();
+      expect(await screen.findByTestId('cv.section.summary.title')).toHaveTextContent('Professional Summary');
+      expect(screen.getByTestId('cv.summary')).toHaveTextContent('Interventional cardiologist.');
+    });
+
+    it('section titles are small uppercase tracked brand headings with a rule, and no icon tiles', async () => {
       installJobsBackend({ me: doctor });
       await open();
       const title = await screen.findByTestId('cv.section.experience.title');
-      expect(title).toHaveTextContent('Clinical Experience');
+      expect(title).toHaveTextContent('Experience');
       const style = StyleSheet.flatten(title.props.style);
-      expect(style.textTransform).toBe('uppercase');
-      expect(style.letterSpacing).toBeGreaterThan(0);
+      expect(style).toMatchObject({ textTransform: 'uppercase', fontSize: 11, color: colors.brandText });
+      expect(style.letterSpacing).toBeCloseTo(1.2);
       expect(screen.getByTestId('cv.section.experience.rule')).toBeOnTheScreen();
+      expect(screen.queryByTestId('cv.section.experience.icon')).toBeNull();
     });
 
     it('an experience entry: role, organisation · city, dates on the right, description', async () => {
+      // A 412-pt phone at normal text size. useWindowDimensions reads Dimensions.get('window'); React Native's Jest
+      // setup reports font scale 2, which stacks the dates.
+      const dims = jest
+        .spyOn(Dimensions, 'get')
+        .mockImplementation(() => ({ width: 412, height: 915, scale: 2.625, fontScale: 1 }));
       installJobsBackend({ me: doctor });
       await open();
       const entry = await screen.findByTestId('cv.entry.experience.0');
       expect(entry).toHaveTextContent(/Consultant/);
       expect(screen.getByTestId('cv.entry.experience.0.sub')).toHaveTextContent('AMRI · Kolkata');
-      expect(screen.getByTestId('cv.entry.experience.0.dates')).toHaveTextContent(/Aug 2021 - Present/);
+      const dates = screen.getByTestId('cv.entry.experience.0.dates');
+      expect(dates).toHaveTextContent(/Aug 2021 – Present/);
+      expect(StyleSheet.flatten(dates.props.style)).toMatchObject({ textAlign: 'right', flexShrink: 0 });
       expect(screen.getByTestId('cv.entry.experience.0.body')).toHaveTextContent('Leads the cath lab.');
+      // A resume entry, not a card: no border, shadow or colour bar.
+      expect(StyleSheet.flatten(entry.props.style).borderWidth).toBeUndefined();
+      expect(screen.queryByTestId('cv.entry.experience.0.accent')).toBeNull();
+      dims.mockRestore();
     });
 
-    // Round 3 review (s71): the dates squeezed the role onto 2 lines; the website shows each job as a bordered card
-    // with a shadow and the dates as a small brand-soft pill (CvDocument.tsx:106-120).
-    it('an experience entry is a raised card; the dates are a brand-soft pill under the role, not beside it', async () => {
+    it('at large text the dates go under the title instead of squeezing it', async () => {
       installJobsBackend({ me: doctor });
       await open();
-      const entry = await screen.findByTestId('cv.entry.experience.0');
-      expect(StyleSheet.flatten(entry.props.style)).toMatchObject({
-        borderWidth: 1,
-        borderColor: colors.cardEdge,
-        boxShadow: shadows.soft,
+      const dates = await screen.findByTestId('cv.entry.experience.0.dates');
+      expect(StyleSheet.flatten(dates.props.style)).toMatchObject({ textAlign: 'left' });
+    });
+
+    it('skills are plain comma-separated text, not chips', async () => {
+      installJobsBackend({
+        me: { ...doctor, profile: { ...doctor.profile, clinicalSkills: ['PTCA', 'Echo'] } },
       });
-      expect(screen.getByTestId('cv.entry.experience.0.accent')).toBeOnTheScreen();
-      expect(StyleSheet.flatten(screen.getByTestId('cv.entry.experience.0.datesPill').props.style)).toMatchObject({
-        backgroundColor: colors.brandSoft,
-        alignSelf: 'flex-start',
-      });
-      expect(StyleSheet.flatten(screen.getByTestId('cv.entry.experience.0.dates').props.style)).toMatchObject({
-        color: colors.brandText,
-      });
+      await open();
+      expect(await screen.findByTestId('cv.text.skills')).toHaveTextContent('PTCA, Echo');
+      expect(screen.queryByTestId('cv.chip.PTCA')).toBeNull();
     });
 
     it('a publication reads as a reference: authors and journal muted, DOI small', async () => {
@@ -321,15 +338,35 @@ describe('CV preview', () => {
       });
       await open();
       const sub = await screen.findByTestId('cv.entry.publications.0.sub');
-      expect(StyleSheet.flatten(sub.props.style).color).toBe('#596475');
+      expect(StyleSheet.flatten(sub.props.style).color).toBe(colors.mutedForeground);
       const doi = screen.getByTestId('cv.entry.publications.0.body');
       expect(StyleSheet.flatten(doi.props.style).fontSize).toBe(12);
     });
 
-    it('procedures show their counts', async () => {
+    it('procedures are a plain two-column list with their counts', async () => {
       installJobsBackend({ me: doctor });
       await open();
-      expect(await screen.findByTestId('cv.entry.procedures.0')).toHaveTextContent(/Angiography.*850/);
+      const row = await screen.findByTestId('cv.entry.procedures.0');
+      expect(row).toHaveTextContent('Angiography — 850');
+      expect(StyleSheet.flatten(row.props.style)).toMatchObject({ width: '50%' });
+    });
+
+    it('empty sections are not shown', async () => {
+      installJobsBackend({ me: doctor });
+      await open();
+      await screen.findByTestId('cv.sheet');
+      expect(screen.queryByTestId('cv.section.publications')).toBeNull();
+      expect(screen.queryByTestId('cv.section.certifications')).toBeNull();
+    });
+
+    it('the three actions sit in one wrapping row above the CV', async () => {
+      installJobsBackend({ me: doctor });
+      await open();
+      const row = await screen.findByTestId('cv.actions');
+      expect(StyleSheet.flatten(row.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+      expect(within(row).getByTestId('cv.pdf')).toBeOnTheScreen();
+      expect(within(row).getByTestId('cv.document')).toBeOnTheScreen();
+      expect(within(row).getByTestId('cv.edit')).toBeOnTheScreen();
     });
 
     it('shows "Preparing…" on Download PDF while the PDF is made', async () => {
@@ -345,26 +382,28 @@ describe('CV preview', () => {
   });
 });
 
-// Client review 2026-12-12 (s71-s73): the side column read bigger than the website CV (CvDocument.tsx).
-describe('CV side column sizes (website CvDocument)', () => {
-  const flat = (s: unknown) => StyleSheet.flatten(s as never) ?? {};
+describe('CV entry sizes', () => {
+  const flat = (x: unknown) => StyleSheet.flatten(x as never) ?? {};
 
-  it('education: degree 12/600, institution 11 muted (was 14 and brand blue)', async () => {
+  it('entry titles are 13/600, sub lines 12 muted', async () => {
     installJobsBackend({ me: full });
     await open();
     const entry = within(await screen.findByTestId('cv.entry.education.0'));
-    expect(flat(entry.getByText('MBBS').props.style)).toMatchObject({ fontSize: fontSizes.sm.fontSize });
+    expect(flat(entry.getByText('MBBS').props.style)).toMatchObject({
+      fontSize: 13,
+      fontFamily: 'Inter_600SemiBold',
+    });
     expect(flat(entry.getByTestId('cv.entry.education.0.sub').props.style)).toMatchObject({
-      fontSize: fontSizes.xs.fontSize,
+      fontSize: 12,
       color: colors.mutedForeground,
     });
   });
 
-  it('availability line is 12 pt (website text-xs font-medium)', async () => {
+  it('availability is a plain 13 pt line', async () => {
     installJobsBackend({ me: { ...full, profile: { ...full.profile, availability: 'Immediate' } } });
     await open();
     expect(flat((await screen.findByTestId('cv.entry.availability.0')).props.style)).toMatchObject({
-      fontSize: fontSizes.sm.fontSize,
+      fontSize: 13,
     });
   });
 });

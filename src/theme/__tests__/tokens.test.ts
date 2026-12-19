@@ -45,6 +45,12 @@ describe('colours (docs/reference/THEME.md)', () => {
     });
   });
 
+  it('liquid heart: the saved heart is a warm red that stands out as an icon (3:1 on white and on cards)', () => {
+    expect(colors.heart).toBe('#E5484D');
+    expect(contrast(colors.heart, colors.surface)).toBeGreaterThanOrEqual(3);
+    expect(contrast(colors.heart, colors.background)).toBeGreaterThanOrEqual(3);
+  });
+
   it('R3 a11y: the destructive fill is darker than the website red (#E23439) so its label meets AA', () => {
     expect(colors.destructive).toBe('#C81E2A');
     expect(contrast(colors.destructiveForeground, colors.destructive)).toBeGreaterThanOrEqual(4.5);

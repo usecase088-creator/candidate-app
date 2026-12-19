@@ -4,31 +4,23 @@
 // R3 #5: the app can only ask once; once on (or refused) the switch can be changed only in the phone settings, so in
 // those states the row opens them (a switch row with a hint saying so), instead of a switch that ignores taps.
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ListGroup } from '@/components/ui/ListGroup';
+import { Loader } from '@/components/ui/Loader';
 import { ListRow } from '@/components/ui/ListRow';
+import { Switch } from '@/components/ui/Switch';
 import { AppText } from '@/components/ui/Text';
 import { useAnnounce } from '@/components/ui/useAnnounce';
 import { openAppSettings } from '@/features/uploads/pickers';
-import { colors, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 
 import { enablePush, type PushPermission, pushPermission } from './pushService';
 
 /** The switch only shows the state; the row handles the tap (and is the switch for screen readers): one target. */
 function PushSwitch({ on, busy }: { on: boolean; busy: boolean }) {
-  if (busy) return <ActivityIndicator testID="settings.push.busy" color={colors.brand} />;
-  return (
-    <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants">
-      <Switch
-        testID="settings.push.switch"
-        value={on}
-        trackColor={{ false: colors.controlBorder, true: colors.brand }}
-        thumbColor={colors.surface}
-        ios_backgroundColor={colors.controlBorder}
-      />
-    </View>
-  );
+  if (busy) return <Loader testID="settings.push.busy" size="sm" />;
+  return <Switch testID="settings.push.switch" value={on} />;
 }
 
 const FAILED = 'Could not turn on notifications. Please try again later.';

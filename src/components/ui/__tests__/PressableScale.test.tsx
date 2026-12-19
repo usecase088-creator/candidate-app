@@ -84,6 +84,29 @@ describe('PressableScale', () => {
     }
   });
 
+  it('magnetic: leans toward the finger while pressed and settles back (client list 2026-12-18)', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderWithProviders(
+        <PressableScale testID="m" magnetic onPress={() => {}}>
+          <Text>m</Text>
+        </PressableScale>,
+      );
+      const el = screen.getByTestId('m');
+      await fireEvent(el, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 44 } } });
+      await fireEvent(el, 'pressIn', { nativeEvent: { locationX: 190, locationY: 22 } });
+      jest.advanceTimersByTime(2000);
+      expect(el).toHaveAnimatedStyle({
+        transform: [{ translateX: 12 }, { translateY: 0 }, { scale: motion.pressScale }],
+      });
+      await fireEvent(el, 'pressOut');
+      jest.advanceTimersByTime(2000);
+      expect(el).toHaveAnimatedStyle({ transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('uses a ripple on Android only', () => {
     expect(androidRipple).toEqual({ color: motion.ripple, foreground: true });
     expect(iosRipple).toBeUndefined();

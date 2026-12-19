@@ -14,6 +14,8 @@ export const PUSHED_SCREEN_TITLES = {
   'delete-account': 'Delete account',
   'profile-builder': 'Build your profile',
   'cv-preview': 'My CV',
+  // The in-app PDF viewer; the screen sets the real title from its `title` param.
+  'pdf-viewer': 'Document',
   'application/[id]': 'Application',
   'apply/[jobId]/index': 'Apply',
   'apply/[jobId]/form': 'Application form',

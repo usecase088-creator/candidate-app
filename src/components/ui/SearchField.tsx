@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { colors, fonts, fontSizes, ICON_BUTTON, radius, shadows, spacing, touchSlop } from '@/theme/tokens';
 
@@ -135,16 +136,24 @@ function EditableSearchField({
         maxFontSizeMultiplier={1.5}
         style={styles.input}
       />
+      {/* Client UI round ("search expand"): the clear button fades in with the first letter and out when emptied. */}
       {value.length > 0 ? (
-        <PressableScale
-          testID={`${testID}.clear`}
-          accessibilityLabel="Clear search"
-          hitSlop={touchSlop(ICON_BUTTON)}
-          onPress={clear}
-          style={styles.clear}
-        >
-          <Icon testID={`${testID}.clear.icon`} name={CLEAR} size={ICON} tintColor={colors.mutedForeground} />
-        </PressableScale>
+        <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(120)}>
+          <PressableScale
+            testID={`${testID}.clear`}
+            accessibilityLabel="Clear search"
+            hitSlop={touchSlop(ICON_BUTTON)}
+            onPress={clear}
+            style={styles.clear}
+          >
+            <Icon
+              testID={`${testID}.clear.icon`}
+              name={CLEAR}
+              size={ICON}
+              tintColor={colors.mutedForeground}
+            />
+          </PressableScale>
+        </Animated.View>
       ) : null}
     </View>
   );

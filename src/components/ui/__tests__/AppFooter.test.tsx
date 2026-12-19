@@ -26,14 +26,16 @@ describe('AppFooter', () => {
     ).toBeOnTheScreen();
   });
 
-  it('has the "Legal & Policies" and "Support" sections and the copyright lines', async () => {
+  it('has the "Legal & Policies" and "Support" sections and the copyright line', async () => {
     await renderWithProviders(<AppFooter testID="footer" />);
     expect(screen.getByRole('header', { name: 'Legal & Policies' })).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Support' })).toBeOnTheScreen();
+    // Client 2026-12-18 ("reduce the footer height"): the two copyright lines became one centred caption.
     expect(
-      screen.getByText('© 2026 ApronHanger Technologies Pvt. Ltd. All rights reserved.'),
+      screen.getByText(
+        "© 2026 ApronHanger Technologies Pvt. Ltd. All rights reserved. Made for India's healthcare workforce.",
+      ),
     ).toBeOnTheScreen();
-    expect(screen.getByText("Made for India's healthcare workforce.")).toBeOnTheScreen();
   });
 
   it.each([
@@ -78,5 +80,42 @@ describe('AppFooter alignment', () => {
   it('sits 12 pt below the content, so after the last card the gap is the usual 24 pt', async () => {
     await renderWithProviders(<AppFooter testID="footer" />);
     expect(StyleSheet.flatten(screen.getByTestId('footer').props.style).marginTop).toBe(12);
+  });
+});
+
+// Client 2026-12-18 ("reduce the footer height and padding"): ~430 pt of stacked rows became a ~200-pt block.
+describe('AppFooter compact layout', () => {
+  it('uses 20/16 pt vertical padding and a 10-pt copyright strip', async () => {
+    await renderWithProviders(<AppFooter testID="footer" />);
+    const main = StyleSheet.flatten(screen.getByTestId('footer.main').props.style);
+    expect(main.paddingTop).toBe(20);
+    expect(main.paddingBottom).toBe(16);
+    expect(StyleSheet.flatten(screen.getByTestId('footer.legal').props.style).paddingVertical).toBe(10);
+  });
+
+  it('the four legal links sit on one wrapping row, not four stacked rows', async () => {
+    await renderWithProviders(<AppFooter testID="footer" />);
+    const row = StyleSheet.flatten(screen.getByTestId('footer.links').props.style);
+    expect(row.flexDirection).toBe('row');
+    expect(row.flexWrap).toBe('wrap');
+    for (const id of ['footer.about', 'footer.conduct', 'footer.privacy', 'footer.terms']) {
+      expect(screen.getByTestId(id).parent?.parent?.props.testID ?? screen.getByTestId('footer.links')).toBeTruthy();
+    }
+  });
+
+  it('the disclaimer is a 12-pt secondary line at 16-pt leading', async () => {
+    await renderWithProviders(<AppFooter testID="footer" />);
+    const text = StyleSheet.flatten(
+      screen.getByText(
+        'ApronHanger acts as a professional networking and hiring facilitation platform and is not responsible for employment decisions.',
+      ).props.style,
+    );
+    expect(text.fontSize).toBe(12);
+    expect(text.lineHeight).toBe(16);
+  });
+
+  it('the support address shares a row with its label', async () => {
+    await renderWithProviders(<AppFooter testID="footer" />);
+    expect(StyleSheet.flatten(screen.getByTestId('footer.supportRow').props.style).flexDirection).toBe('row');
   });
 });

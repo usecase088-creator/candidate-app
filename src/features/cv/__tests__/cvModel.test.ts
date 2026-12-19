@@ -55,57 +55,53 @@ const profile = {
 describe('buildCv', () => {
   const cv = buildCv(profile);
 
-  it('has the header the website shows', () => {
+  it('has the masthead: name, title line and contact', () => {
     expect(cv.name).toBe('Dr. Ananya Sengupta');
     expect(cv.titleLine).toBe('Consultant · Cardiology');
     expect(cv.contact).toEqual(['ananya@example.test', '9830012345', 'West Bengal']);
   });
 
-  it('counts experience, procedures, publications and citations', () => {
-    expect(cv.metrics).toEqual([
-      ['Experience', '7+ yrs'],
-      ['Procedure volume', '850+'],
-      ['Publications', '1'],
-      ['Citations', '18'],
-    ]);
+  it('sums up the career in plain words, leaving out anything that is zero', () => {
+    expect(cv.figures).toEqual(['7+ years experience', '850+ procedures', '1 publication', '18 citations']);
+    const fresh = buildCv({ name: 'A', experience: [] });
+    expect(fresh.figures).toEqual([]);
+    expect(buildCv({ name: 'A', publications: ['x', 'y'] }).figures).toEqual(['2 publications']);
   });
 
-  it('writes the experience period like the website (Aug 2021 - Present)', () => {
-    const exp = cv.sections.find((s) => s.title === 'Clinical Experience')!;
-    expect(exp.items[0]?.tag).toMatch(/Aug 2021 - Present/);
+  it('writes the experience period with an en dash (Aug 2021 – Present)', () => {
+    const exp = cv.sections.find((s) => s.kind === 'experience')!;
+    expect(exp.title).toBe('Experience');
+    expect(exp.items[0]?.tag).toMatch(/Aug 2021 – Present/);
     expect(exp.items[0]?.heading).toBe('Consultant Cardiologist');
     expect(exp.items[0]?.sub).toBe('AMRI Hospitals · Kolkata');
   });
 
-  it('lists the website sections in order and leaves out empty ones', () => {
+  it('orders the sections like a recruiter reads a resume and leaves out empty ones', () => {
     expect(cv.sections.map((s) => s.title)).toEqual([
-      'Clinical Experience',
-      'Publications & Citations',
-      'Procedure Exposure',
+      'Experience',
+      'Education & Qualifications',
+      'Registration & Licensing',
+      'Publications & Research',
+      'Procedures',
       'Audit, Teaching & Leadership',
-      'Registration',
-      'Education',
-      'Clinical Skills',
       'Certifications',
-      'Systems',
+      'Clinical Skills',
+      'Technical Skills',
       'Languages',
       'Availability',
     ]);
-    const sparse = buildCv({ name: 'A' });
-    expect(sparse.sections.map((s) => s.title)).toEqual(['Availability']);
+    // Client review 2026-12-18: no empty sections, not even an empty Availability.
+    expect(buildCv({ name: 'A' }).sections).toEqual([]);
   });
 
   it('formats the expected salary as the website does', () => {
-    const a = cv.sections.find((s) => s.title === 'Availability')!;
+    const a = cv.sections.find((s) => s.kind === 'availability')!;
     expect(a.items.map((i) => i.heading)).toContain('Expected: ₹32–48 LPA');
   });
 
-  it('falls back to the legacy publication list and sums citations when no total is given', () => {
+  it('falls back to the legacy publication list', () => {
     const c = buildCv({ name: 'A', publications: ['Old paper'] });
-    expect(c.metrics.find((m) => m[0] === 'Publications')?.[1]).toBe('1');
-    expect(c.sections.find((s) => s.title === 'Publications & Citations')?.items[0]?.heading).toBe(
-      'Old paper',
-    );
+    expect(c.sections.find((s) => s.kind === 'publications')?.items[0]?.heading).toBe('Old paper');
   });
 
   it('survives wrong types from the server', () => {
@@ -115,129 +111,120 @@ describe('buildCv', () => {
   });
 });
 
-describe('buildCvHtml', () => {
-  it('is a complete page with the name and the sections', () => {
-    const html = buildCvHtml(buildCv(profile));
+describe('registration appears once', () => {
+  const cv = buildCv({ ...profile, specialistRegisterStatus: 'On register' });
+
+  it('the masthead carries the number and council on one line', () => {
+    expect(cv.registrationLine).toBe('Reg. no. WBMC/2017/45821 · West Bengal Medical Council');
+  });
+
+  it('the section holds only the other details, never the number or council again', () => {
+    const reg = cv.sections.find((s) => s.kind === 'registration')!;
+    expect(reg.items.map((i) => [i.heading, i.tag])).toEqual([
+      ['Licence status', 'Active'],
+      ['Specialist register', 'On register'],
+    ]);
+  });
+
+  it('with only a number and council there is no registration section at all', () => {
+    const only = buildCv({ name: 'A', registrationNumber: 'X1', registrationCouncil: 'NMC' });
+    expect(only.registrationLine).toBe('Reg. no. X1 · NMC');
+    expect(only.sections.find((s) => s.kind === 'registration')).toBeUndefined();
+  });
+});
+
+describe('publications and research', () => {
+  it('lists the research figures that exist and drops zero or missing ones', () => {
+    const pubs = buildCv({ ...profile, hIndex: '6', orcid: '0000-0001' }).sections.find(
+      (s) => s.kind === 'publications',
+    )!;
+    expect(pubs.stats).toEqual([
+      ['Citations', '18'],
+      ['h-index', '6'],
+    ]);
+    expect(pubs.notes).toEqual(['ORCID: 0000-0001']);
+    expect(pubs.items[0]!.body).toBe('DOI/PMID: 10.1/x');
+  });
+
+  it('a paper with no citations has no "0 cites" tag', () => {
+    const c = buildCv({ name: 'A', publicationDetails: [{ title: 'P', journal: 'J' }] });
+    const pubs = c.sections.find((s) => s.kind === 'publications')!;
+    expect(pubs.items[0]!.tag).toBeUndefined();
+    expect(pubs.stats).toBeUndefined();
+  });
+});
+
+describe('experience details', () => {
+  it('keeps the job details and the key procedures as data for plain text', () => {
+    const job = buildCv(profile).sections.find((s) => s.kind === 'experience')!.items[0]!;
+    expect(job.chips).toEqual(['Interventional Cardiology']);
+    expect(job.keyChips).toEqual(['PTCA']);
+  });
+
+  it('orders Availability: availability, expected salary, then role types', () => {
+    const a = buildCv(profile).sections.find((s) => s.kind === 'availability')!;
+    expect(a.items.map((i) => i.heading)).toEqual(['30 days notice', 'Expected: ₹32–48 LPA', '']);
+    expect(a.items[2]!.chips).toEqual(['Full-time']);
+  });
+});
+
+describe('buildCvHtml: a printed resume, not a web page', () => {
+  const html = buildCvHtml(buildCv({ ...profile, hIndex: '6' }));
+
+  it('is a complete page with the name, the summary and the sections', () => {
     expect(html).toContain('<!DOCTYPE html>');
     expect(html).toContain('Dr. Ananya Sengupta');
-    expect(html).toContain('Clinical Experience');
+    expect(html).toContain('Professional Summary');
+    expect(html).toContain('Experience');
     expect(html).toContain('AMRI Hospitals');
   });
 
   it('escapes anything a user typed, so a name cannot add markup or scripts to the PDF', () => {
-    const html = buildCvHtml(
+    const bad = buildCvHtml(
       buildCv({
         name: '<script>alert(1)</script>',
         summary: 'a & b "c"',
         clinicalSkills: ['<img src=x onerror=1>'],
       }),
     );
-    expect(html).not.toContain('<script>');
-    expect(html).not.toContain('<img');
-    expect(html).toContain('&lt;script&gt;');
-    expect(html).toContain('a &amp; b &quot;c&quot;');
-  });
-});
-
-describe('website layout (CvDocument): the PDF matches the website card', () => {
-  const cv = buildCv({ ...profile, specialistRegisterStatus: 'On register', hIndex: '6', orcid: '0000-0001' });
-
-  it('has the credentials box of the header: registration, council, license, specialist', () => {
-    expect(cv.credentials).toEqual([
-      ['Registration', 'WBMC/2017/45821'],
-      ['Council', 'West Bengal Medical Council'],
-      ['License', 'Active'],
-      ['Specialist', 'On register'],
-    ]);
+    expect(bad).not.toContain('<script>');
+    expect(bad).not.toContain('<img');
+    expect(bad).toContain('&lt;script&gt;');
+    expect(bad).toContain('a &amp; b &quot;c&quot;');
   });
 
-  it('puts experience, publications, procedures and highlights in the main column, the rest in the sidebar', () => {
-    const col = Object.fromEntries(cv.sections.map((s) => [s.title, s.column]));
-    expect(col).toMatchObject({
-      'Clinical Experience': 'main',
-      'Publications & Citations': 'main',
-      'Procedure Exposure': 'main',
-      'Audit, Teaching & Leadership': 'main',
-      Registration: 'side',
-      Education: 'side',
-      'Clinical Skills': 'side',
-      Certifications: 'side',
-      Systems: 'side',
-      Languages: 'side',
-      Availability: 'side',
-    });
+  it('has no gradient header, badge, icons, tiles, chips or rounded document frame', () => {
+    expect(html).not.toMatch(/linear-gradient/);
+    expect(html).not.toContain('Doctor CV');
+    expect(html).not.toContain('<svg');
+    expect(html).not.toMatch(/class="(metrics|creds|chips?|pill|key|accent|stats)"/);
+    expect(html).not.toMatch(/border-radius/);
   });
 
-  it('shows the key procedures of a job as their own (dark) chips, after the details', () => {
-    const job = cv.sections.find((s) => s.title === 'Clinical Experience')!.items[0]!;
-    expect(job.chips).toEqual(['Interventional Cardiology']);
-    expect(job.keyChips).toEqual(['PTCA']);
+  it('is one column, A4 with 14 mm margins, and keeps entries and headings together across pages', () => {
+    expect(html).toContain('@page { size: A4; margin: 14mm; }');
+    expect(html).not.toContain('class="side"');
+    expect(html).toMatch(/\.entry \{[^}]*break-inside: avoid/);
+    expect(html).toMatch(/h2 \{[^}]*break-after: avoid/);
   });
 
-  it('has the three research figures as boxes and Scholar/ORCID under the list', () => {
-    const pubs = cv.sections.find((s) => s.title === 'Publications & Citations')!;
-    expect(pubs.stats).toEqual([
-      ['Total citations', '18'],
-      ['h-index', '6'],
-      ['i10-index', '—'],
-    ]);
-    expect(pubs.notes).toEqual(['ORCID: 0000-0001']);
-    expect(pubs.items[0]!.body).toBe('DOI/PMID: 10.1/x');
+  it('writes skills and key procedures as plain comma-separated text', () => {
+    expect(html).toContain('PTCA, Echocardiography');
+    expect(html).toContain('Key procedures: PTCA');
   });
 
-  it('orders Availability like the website: availability, expected salary, then role types', () => {
-    const a = cv.sections.find((s) => s.title === 'Availability')!;
-    expect(a.items.map((i) => i.heading)).toEqual(['30 days notice', 'Expected: ₹32–48 LPA', '']);
-    expect(a.items[2]!.chips).toEqual(['Full-time']);
+  it('shows the registration once: masthead line, then only the other details', () => {
+    expect(html.match(/WBMC\/2017\/45821/g)).toHaveLength(1);
+    expect(html).toContain('Licence status');
   });
 
-  it('the page has the "Doctor CV" badge, the credentials box, two columns and the research boxes', () => {
-    const html = buildCvHtml(cv);
-    expect(html).toContain('Doctor CV');
-    expect(html).toContain('class="creds"');
-    expect(html).toContain('class="main"');
-    expect(html).toContain('class="side"');
-    expect(html).toContain('class="stats"');
-    expect(html).toContain('class="key"');
-    // The navy-to-blue gradient of the website header (oklch converted to hex).
-    expect(html).toMatch(/linear-gradient\(135deg/);
-  });
-});
-
-describe('D33 #7: a CV document (screen and PDF draw the same parts)', () => {
-  const cv = buildCv(profile);
-
-  it('gives every section a stable kind, so the screen and the PDF lay it out without matching on titles', () => {
-    expect(cv.sections.map((s) => s.kind)).toEqual([
-      'experience',
-      'publications',
-      'procedures',
-      'highlights',
-      'registration',
-      'education',
-      'skills',
-      'certifications',
-      'systems',
-      'languages',
-      'availability',
-    ]);
+  it('lays procedures out as a two-column plain list', () => {
+    expect(html).toMatch(/class="procs"[\s\S]*Angiography — 850/);
   });
 
-  it('says what each contact line is, so it can carry the e-mail, phone or location icon', () => {
-    expect(cv.contactLines).toEqual([
-      ['email', 'ananya@example.test'],
-      ['phone', '9830012345'],
-      ['location', 'West Bengal'],
-    ]);
-    expect(buildCv({ name: 'A', city: 'Pune' }).contactLines).toEqual([['location', 'Pune']]);
-  });
-
-  it('the PDF has the amber rule under the header, icons on the contact lines and a ruled heading per section', () => {
-    const html = buildCvHtml(cv);
-    expect(html).toContain('class="accent"');
-    expect(html).toMatch(/<span class="ci email"><svg[\s\S]*?ananya@example\.test/);
-    expect(html).toMatch(/<span class="ci phone"><svg/);
-    expect(html).toMatch(/<span class="ci location"><svg/);
-    expect(html).toMatch(/<h3 class="sh"><span class="ico"><svg[\s\S]*?Clinical Experience/);
+  it('never prints a zero figure', () => {
+    const fresh = buildCvHtml(buildCv({ name: 'A', publicationDetails: [{ title: 'P' }] }));
+    expect(fresh).not.toMatch(/\b0 (citations|publications|cites)/);
+    expect(fresh).not.toContain('0+ years');
   });
 });

@@ -3,10 +3,13 @@ import { StyleSheet, View } from 'react-native';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
-/** Placeholder with the shape of the D33 job card (JobRow) while the list loads. */
-export function JobCardSkeleton({ testID }: { testID?: string }) {
+/**
+ * Placeholder with the shape of the D33 job card (JobRow) while the list loads. `fill`: stretch over a real row
+ * (the skeleton hand-off overlay) instead of bringing its own bottom margin.
+ */
+export function JobCardSkeleton({ testID, fill = false }: { testID?: string; fill?: boolean }) {
   return (
-    <View testID={testID} style={styles.card}>
+    <View testID={testID} style={[styles.card, fill && styles.fill]}>
       <View style={styles.top}>
         <Skeleton width={40} height={40} radius={radius.sm} />
         <View style={styles.lines}>
@@ -41,6 +44,7 @@ export function JobListSkeleton({ testID }: { testID: string }) {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1, marginBottom: 0, overflow: 'hidden' },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.card,

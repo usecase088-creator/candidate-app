@@ -36,6 +36,12 @@ jest.mock('expo-constants', () => {
   };
 });
 
+// react-native-pdf needs its native view: every test gets the fake (src/test/fakePdf.tsx).
+jest.mock('react-native-pdf', () => jest.requireActual('@/test/fakePdf').fakePdfModule);
+
+// expo-sensors: DeviceMotion unavailable by default (src/test/fakeSensors.ts; HeroAurora tilt parallax).
+jest.mock('expo-sensors', () => jest.requireActual('@/test/fakeSensors').fakeSensorsModule);
+
 // Restore Node's fetch & co. (see jestEnvironment.js) so MSW can intercept requests.
 // Again in beforeAll: importing `expo` (e.g. through expo-router) in a test file installs expo/fetch
 // after this setup file ran, which would bypass MSW.

@@ -1,5 +1,12 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { type LayoutChangeEvent, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 
 import { PressableScale } from '@/components/ui/PressableScale';
 import { AppText } from '@/components/ui/Text';
@@ -11,15 +18,67 @@ export const tabSlug = (tab: Tab) => tab.toLowerCase().replace(/\s+/g, '-');
 
 type Props = { value: Tab; counts: Record<Tab, number>; onChange: (tab: Tab) => void };
 
+type Box = { x: number; width: number };
+
+/** Client UI round (tab pill glide): the edge in the direction of travel is quick, the other one catches up. */
+const LEAD = { damping: 14, stiffness: 180, mass: 1 } as const;
+const TRAIL = { damping: 20, stiffness: 120, mass: 1 } as const;
+
+/** Keeps the pill's two edges on the active tab; animates them with a leading and a trailing spring. */
+function usePill(active: Box | undefined, reduceMotion: boolean) {
+  const left = useSharedValue(0);
+  const right = useSharedValue(0);
+  const shown = useSharedValue(0);
+  useEffect(() => {
+    if (!active) return;
+    const l = active.x;
+    const r = active.x + active.width;
+    if (shown.get() === 0 || reduceMotion) {
+      left.set(l);
+      right.set(r);
+      shown.set(1);
+      return;
+    }
+    const forward = l > left.get();
+    left.set(withSpring(l, forward ? TRAIL : LEAD));
+    right.set(withSpring(r, forward ? LEAD : TRAIL));
+  }, [active, reduceMotion, left, right, shown]);
+  return useAnimatedStyle(() => ({
+    left: left.get(),
+    width: Math.max(0, right.get() - left.get()),
+    opacity: shown.get(),
+  }));
+}
+
 /**
- * UI round 3: the website's status tabs (routes/applications.tsx): one row under a bottom border that scrolls
- * sideways; each tab is 14/500 text with a small count pill; the active tab is foreground text with a 2-pt brand
- * underline and a brand-soft count, the others muted with a transparent underline.
+ * UI round 3: the website's status tabs (routes/applications.tsx): one row that scrolls sideways under a hairline;
+ * each tab is 14/500 text with a small count pill. Client UI round (Dec 2026): the active tab sits on a soft brand pill
+ * that glides between tabs (front edge first, back edge catching up); its label is brand text at once.
  */
 export function StatusTabs({ value, counts, onChange }: Props) {
+  const reduceMotion = useReducedMotion();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [boxes, setBoxes] = useState<Partial<Record<Tab, Box>>>({});
+  const active = boxes[value];
+  const pillStyle = usePill(active, reduceMotion);
+
+  // The chosen tab scrolls into view, with a little of the previous one showing.
+  useEffect(() => {
+    if (active)
+      scroller.current?.scrollTo({ x: Math.max(0, active.x - spacing['6']), animated: !reduceMotion });
+  }, [active, reduceMotion]);
+
+  const measure = (t: Tab) => (e: LayoutChangeEvent) => {
+    const { x, width } = e.nativeEvent.layout;
+    setBoxes((prev) =>
+      prev[t]?.x === x && prev[t]?.width === width ? prev : { ...prev, [t]: { x, width } },
+    );
+  };
+
   return (
     <View>
       <ScrollView
+        ref={scroller}
         testID="applications.tabs"
         accessibilityRole="tablist"
         horizontal
@@ -27,8 +86,13 @@ export function StatusTabs({ value, counts, onChange }: Props) {
         style={styles.rail}
         contentContainerStyle={styles.content}
       >
+        <Animated.View
+          testID="applications.tabs.pill"
+          pointerEvents="none"
+          style={[styles.pill, pillStyle]}
+        />
         {TABS.map((t) => {
-          const active = value === t;
+          const isActive = value === t;
           const id = `applications.tab.${tabSlug(t)}`;
           return (
             <PressableScale
@@ -36,29 +100,30 @@ export function StatusTabs({ value, counts, onChange }: Props) {
               testID={id}
               accessibilityRole="tab"
               accessibilityLabel={`${t}, ${counts[t]}`}
-              accessibilityState={{ selected: active }}
+              accessibilityState={{ selected: isActive }}
               haptic="selection"
-              pressScale={1}
+              pressScale={0.96}
               onPress={() => onChange(t)}
-              style={[styles.tab, { borderBottomColor: active ? colors.brand : 'transparent' }]}
+              onLayout={measure(t)}
+              style={styles.tab}
             >
               <AppText
                 testID={`${id}.label`}
                 variant="body"
                 weight="medium"
-                color={active ? 'foreground' : 'mutedForeground'}
+                color={isActive ? 'brandText' : 'mutedForeground'}
                 numberOfLines={1}
               >
                 {`${t} `}
               </AppText>
               <View
                 testID={`${id}.count`}
-                style={[styles.count, { backgroundColor: active ? colors.brandSoft : colors.muted }]}
+                style={[styles.count, { backgroundColor: isActive ? colors.surface : colors.muted }]}
               >
                 <AppText
                   variant="caption"
                   weight="medium"
-                  color={active ? 'brandText' : 'mutedForeground'}
+                  color={isActive ? 'brandText' : 'mutedForeground'}
                   tabular
                 >
                   {String(counts[t])}
@@ -92,15 +157,28 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.separator,
   },
-  content: { gap: spacing['1'], paddingLeft: spacing['4'], paddingRight: spacing['8'] },
-  fade: { position: 'absolute', top: 0, right: 0, bottom: 1, width: spacing['8'] },
+  content: {
+    gap: spacing['1'],
+    paddingLeft: spacing['4'],
+    paddingRight: spacing['8'],
+    paddingVertical: spacing['0.5'],
+  },
+  // 36 pt pill inside the 44 pt tab (2 + 4 = 6 from the rail's top and bottom).
+  pill: {
+    position: 'absolute',
+    top: spacing['0.5'] + spacing['1'],
+    bottom: spacing['0.5'] + spacing['1'],
+    borderRadius: radius.full,
+    backgroundColor: colors.brandSoft,
+  },
+  fade: { position: 'absolute', top: 0, right: 0, bottom: 0, width: spacing['8'] },
   tab: {
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 44,
     paddingHorizontal: spacing['3'],
     paddingVertical: spacing['2'],
-    borderBottomWidth: 2,
+    borderRadius: radius.full,
   },
   count: {
     borderRadius: radius.full,
