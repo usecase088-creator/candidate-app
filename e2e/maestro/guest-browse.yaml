@@ -5,6 +5,8 @@ appId: work.apronhanger.candidate.dev
 ---
 - launchApp:
     clearState: true
+# A clean install first shows the Welcome screen (D35/D36): skip it.
+- runFlow: _common/skipWelcome.yaml
 - extendedWaitUntil:
     visible:
       id: home.screen

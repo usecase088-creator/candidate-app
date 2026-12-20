@@ -6,8 +6,9 @@
 appId: work.apronhanger.candidate.dev
 ---
 - runFlow: _common/loginApplicant.yaml
+# Maestro only reads media inside the flow folder (its workspace), so the photo lives in e2e/maestro/media.
 - addMedia:
-    - ../../assets/images/icon.png
+    - media/document-photo.png
 - tapOn:
     id: tabs.applications
 - extendedWaitUntil:

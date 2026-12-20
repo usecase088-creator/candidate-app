@@ -57,17 +57,11 @@ appId: work.apronhanger.candidate.dev
       - swipe:
           start: 1%, 50%
           end: 70%, 50%
+# Back from the builder returns to My profile (D36: the hub is one level up; phone run 2026-12-20).
 - extendedWaitUntil:
     visible:
-      id: profile.screen
+      id: myprofile.screen
     timeout: 15000
-# D36 item 3: the Profile tab is a hub; "View / edit profile" opens My profile, whose "Edit profile" opens the builder.
-- tapOn:
-    id: profile.view
-- extendedWaitUntil:
-    visible:
-      id: profile.hero.edit
-    timeout: 20000
 - tapOn:
     id: profile.hero.edit
 - extendedWaitUntil:

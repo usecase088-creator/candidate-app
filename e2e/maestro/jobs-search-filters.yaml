@@ -23,10 +23,18 @@ appId: work.apronhanger.candidate.dev
     id: search.browseAll
 - extendedWaitUntil:
     visible:
-      id: job.title.5eed0000-0000-4000-8000-00000000b002
+      id: search.quick
     timeout: 15000
-- assertVisible:
-    id: search.quick
+# Newest jobs come first, so the cardiologist (b002) can be further down the list (phone run 2026-12-20).
+- scrollUntilVisible:
+    element:
+      id: job.title.5eed0000-0000-4000-8000-00000000b002
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: search.query
+    direction: UP
+    timeout: 10000
 
 # Text: live, case-insensitive.
 - tapOn:
@@ -104,9 +112,11 @@ appId: work.apronhanger.candidate.dev
     id: job.title.5eed0000-0000-4000-8000-00000000b004
 - assertNotVisible:
     id: job.title.5eed0000-0000-4000-8000-00000000b002
-# Website "Active filters": one removable chip per filter under the Filters button.
+# Website "Active filters": one removable chip per filter under the Filters button. D36 item 21: a filter that has
+# a one-tap chip (Bengaluru) shows as that chip selected, not as a second chip in the active row.
 - assertVisible:
-    id: search.active.city.Bengaluru
+    id: search.quick.city.Bengaluru
+    selected: true
 - assertVisible:
     id: search.active.type.Locum
 

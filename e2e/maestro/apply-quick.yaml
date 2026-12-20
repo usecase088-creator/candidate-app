@@ -133,10 +133,14 @@ appId: work.apronhanger.candidate.dev
     visible:
       id: search.screen
     timeout: 20000
+# The toast's "View" (6 s) is checked in Jest (afterApply, ApplyScreen tests): on the phone each Maestro check takes
+# 2-3 s, so the toast can be gone before the tap (phone run 2026-12-20). Here: the new application is in My jobs.
 - tapOn:
-    id: toast.action
+    id: tabs.applications
 - extendedWaitUntil:
     visible:
-      id: application.screen
+      id: applications.screen
     timeout: 20000
-- assertVisible: 'Radiology Technician.*'
+- extendedWaitUntil:
+    visible: 'Radiology Technician.*'
+    timeout: 20000

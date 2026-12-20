@@ -22,6 +22,12 @@ appId: work.apronhanger.candidate.dev
       - tapOn:
           id: signup.mobile
       - inputText: '9000000002'
+      # The number pad covers the email field below it (phone run 2026-12-20): close it and scroll to the field.
+      - runFlow: hideKeyboard.yaml
+      - scrollUntilVisible:
+          element:
+            id: signup.email
+          direction: DOWN
       - tapOn:
           id: signup.email
       # A .test address: never a real-looking inbox.
@@ -146,6 +152,8 @@ appId: work.apronhanger.candidate.dev
     visible:
       id: home.screen
     timeout: 20000
-- assertVisible: Your next clinical role, curated for you.
+# D36 item 10: signed in, Home shows the short greeting banner, not the guest headline.
+- assertVisible:
+    id: home.greeting
 # R3 #9: the one-time notifications sheet after sign-in (real phones only).
 - runFlow: pushPrimer.yaml

@@ -3,6 +3,8 @@ appId: work.apronhanger.candidate.dev
 ---
 - launchApp:
     clearState: true
+# A clean install first shows the Welcome screen (D35/D36): skip it.
+- runFlow: _common/skipWelcome.yaml
 # 120 s: the first launch after starting Metro bundles from scratch (over 30 s on Raj's laptop).
 - extendedWaitUntil:
     visible:

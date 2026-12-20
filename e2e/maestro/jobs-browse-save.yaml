@@ -5,7 +5,9 @@ appId: work.apronhanger.candidate.dev
 - runFlow: _common/login.yaml
 
 # Home: the headline, the recommended rail (the server scores every job for a signed-in candidate) and the list.
-- assertVisible: Your next clinical role, curated for you.
+# D36 item 10: signed in, Home shows the short greeting banner, not the guest headline.
+- assertVisible:
+    id: home.greeting
 - scrollUntilVisible:
     element:
       id: recommended.rail
@@ -18,8 +20,11 @@ appId: work.apronhanger.candidate.dev
 # Save from the card: the heart fills at once.
 - tapOn:
     id: job.save.5eed0000-0000-4000-8000-00000000b001
+# The heart's saved state (the 4 s "Job saved" toast is checked in Jest; Maestro checks are too slow for it here).
 - extendedWaitUntil:
-    visible: Job saved
+    visible:
+      id: job.save.5eed0000-0000-4000-8000-00000000b001
+      selected: true
     timeout: 10000
 
 # Open the job: website sections and the Saved state.
@@ -35,7 +40,10 @@ appId: work.apronhanger.candidate.dev
     element:
       id: job.savebutton
     timeout: 10000
-- assertVisible: Saved
+# Review D35 (#15): the bar's heart is icon-only, so the saved state is its selected state.
+- assertVisible:
+    id: job.savebutton
+    selected: true
 - assertVisible: Apply Now
 - scrollUntilVisible:
     element: Match insights

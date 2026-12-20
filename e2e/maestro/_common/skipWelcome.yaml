@@ -1,0 +1,17 @@
+# Shared steps: a fresh install (launchApp with clearState) first shows the Welcome screen (role and city, D35/D36).
+# The flows start as a guest on Home, so they press Skip. Only use right after a clearState launch: the wait is long
+# (120 s, the first launch after starting Metro bundles from scratch) and it is always there after a clean install.
+appId: work.apronhanger.candidate.dev
+---
+- extendedWaitUntil:
+    visible:
+      id: welcome.screen
+    timeout: 120000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: welcome.screen
+    commands:
+      - tapOn:
+          id: welcome.skip

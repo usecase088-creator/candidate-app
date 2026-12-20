@@ -53,6 +53,8 @@ appId: work.apronhanger.candidate.dev
     visible:
       id: home.screen
     timeout: 30000
-- assertVisible: Your next clinical role, curated for you.
+# D36 item 10: signed in, Home shows the short greeting banner, not the guest headline.
+- assertVisible:
+    id: home.greeting
 - assertNotVisible:
     id: login.screen

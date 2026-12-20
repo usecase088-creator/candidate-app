@@ -58,7 +58,9 @@ appId: work.apronhanger.candidate.dev
     visible:
       id: home.screen
     timeout: 20000
-- assertVisible: Your next clinical role, curated for you.
+# D36 item 10: signed in, Home shows the short greeting banner, not the guest headline.
+- assertVisible:
+    id: home.greeting
 # R3 #9: the one-time notifications sheet after sign-in (real phones only).
 - runFlow: _common/pushPrimer.yaml
 - tapOn:

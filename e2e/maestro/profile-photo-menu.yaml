@@ -34,5 +34,6 @@ appId: work.apronhanger.candidate.dev
     notVisible:
       id: profile.photo.menu.panel
     timeout: 10000
+# The menu closes back onto My profile (phone run 2026-12-20).
 - assertVisible:
-    id: profile.screen
+    id: myprofile.screen

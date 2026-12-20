@@ -2,6 +2,8 @@
 # 120 s: the first launch after starting Metro bundles from scratch (over 30 s on Raj's laptop). Used with `runFlow`.
 appId: work.apronhanger.candidate.dev
 ---
+# A clean install first shows the Welcome screen (D35/D36): skip it.
+- runFlow: skipWelcome.yaml
 - extendedWaitUntil:
     visible:
       id: topbar.signin
