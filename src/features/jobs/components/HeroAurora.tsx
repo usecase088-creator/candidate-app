@@ -2,9 +2,9 @@
 // brand family instead of three cross-fading photos. Raj 2026-12-20 ("more crazy animations"): it is drawn on the GPU.
 // Layers, back to front:
 //  1. the navy base gradient (135deg), so there is never a blank frame before the GPU draws;
-//  2. HeroCanvas (React Native Skia): a flowing noise aurora with medical crosses rising at three depths, following the
-//     phone's tilt (useTiltParallax) and glowing softly under the finger; a heartbeat (ECG) trace runs along the top
-//     row behind the "Live" pill;
+//  2. HeroCanvas (React Native Skia): a flowing noise aurora with medical crosses, following the phone's tilt
+//     (useTiltParallax), glowing under the finger and rippling from a tap; a heartbeat (ECG) trace at a steady 75 bpm
+//     runs along the top row behind the "Live" pill, and each beat sends a shockwave through the aurora;
 //  3. a 28-pt rounded bottom edge (phone check 2026-12-19: the old fade left a haze under the search pill);
 //  4. the content (HomeScreen's pill, headline, ticker and white search card), staggering in on first show and moving
 //     4 pt against the tilt.
@@ -22,6 +22,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { haptic } from '@/lib/haptics';
 import { hero, spacing } from '@/theme/tokens';
 
 import { HeroCanvas } from './HeroCanvas';
@@ -36,6 +37,9 @@ const GLOW_IN_MS = 220;
 const GLOW_OUT_MS = 700;
 /** A tap's ripple lives 2.5 s (the shader stops drawing it there). */
 const RIPPLE_S = 2.5;
+/** A tap, not a scroll or a long press: the finger moved less than this and lifted within TAP_MS. */
+const TAP_SLOP = 10;
+const TAP_MS = 300;
 
 type Props = {
   testID: string;
@@ -52,6 +56,7 @@ export function HeroAurora({ testID, children, paused = false, compact = false }
   const [size, setSize] = useState({ width: 360, height: 360 });
   const heroRef = useRef<ComponentRef<typeof View>>(null);
   const origin = useRef({ x: 0, y: 0 });
+  const down = useRef<{ x: number; y: number; at: number; moved: boolean } | null>(null);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => setForeground(s === 'active'));
@@ -81,26 +86,41 @@ export function HeroAurora({ testID, children, paused = false, compact = false }
   };
   const onTouchStart = (e: GestureResponderEvent) => {
     if (!running) return;
-    const { pageX, pageY } = e.nativeEvent;
+    const { pageX, pageY, timestamp } = e.nativeEvent;
+    down.current = { x: pageX, y: pageY, at: timestamp, moved: false };
     heroRef.current?.measureInWindow((x: number, y: number) => {
       origin.current = { x, y };
       touchX.set(pageX - x);
       touchY.set(pageY - y);
-      rippleX.set(pageX - x);
-      rippleY.set(pageY - y);
     });
     place(e);
     touchAmt.set(withTiming(1, { duration: GLOW_IN_MS }));
-    // Raj 2026-12-21 ("crazier"): a ring ripples out from the finger.
+  };
+  const onTouchMove = (e: GestureResponderEvent) => {
+    if (!running) return;
+    place(e);
+    const d = down.current;
+    if (d && Math.hypot(e.nativeEvent.pageX - d.x, e.nativeEvent.pageY - d.y) > TAP_SLOP) d.moved = true;
+  };
+  const onTouchEnd = (e?: GestureResponderEvent) => {
+    touchAmt.set(withTiming(0, { duration: GLOW_OUT_MS }));
+    const d = down.current;
+    down.current = null;
+    if (!running || !d || !e) return;
+    const { pageX, pageY, timestamp } = e.nativeEvent;
+    const isTap = !d.moved && Math.hypot(pageX - d.x, pageY - d.y) <= TAP_SLOP && timestamp - d.at <= TAP_MS;
+    if (!isTap) return;
+    // Raj 2026-12-21 ("crazier"), reviewed: a tap (not a scroll) sends a ring out from the finger, with a soft tick.
     rippleX.set(pageX - origin.current.x);
     rippleY.set(pageY - origin.current.y);
     rippleAge.set(0);
     rippleAge.set(withTiming(RIPPLE_S, { duration: RIPPLE_S * 1000, easing: Easing.linear }));
+    haptic('selection');
   };
-  const onTouchMove = (e: GestureResponderEvent) => {
-    if (running) place(e);
+  const onTouchCancel = () => {
+    down.current = null;
+    touchAmt.set(withTiming(0, { duration: GLOW_OUT_MS }));
   };
-  const onTouchEnd = () => touchAmt.set(withTiming(0, { duration: GLOW_OUT_MS }));
 
   const content = useAnimatedStyle(() => ({
     transform: [{ translateX: -tilt.x.get() * CONTENT_TILT }, { translateY: -tilt.y.get() * CONTENT_TILT }],
@@ -115,7 +135,7 @@ export function HeroAurora({ testID, children, paused = false, compact = false }
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
-      onTouchCancel={onTouchEnd}
+      onTouchCancel={onTouchCancel}
     >
       <View
         testID={`${testID}.aurora`}

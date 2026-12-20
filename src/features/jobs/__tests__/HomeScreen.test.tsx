@@ -646,17 +646,18 @@ describe('Home: search stays on top (D36 item 9)', () => {
 
   // Phone check 2026-12-20: the app drew ~52 frames a second while the list sat still with the hero scrolled away
   // (battery). Out of view the aurora holds still: only the faint heartbeat trace is drawn, no moving glow.
+  // Review 2026-12-21: the moving glow is 4 paths now (glow + core, in two pieces so it loops without a pause).
   it('the hero holds still once it is scrolled out of view, and moves again back at the top', async () => {
     installJobsBackend({ jobs: [nurse, doctor] });
     await guestHome();
     await screen.findByTestId('job.card.n1');
     const paths = () =>
       within(screen.getByTestId('home.hero')).queryAllByTestId('skia.Path', { includeHiddenElements: true });
-    expect(paths()).toHaveLength(3);
+    expect(paths()).toHaveLength(5);
     await scrollTo(3000);
     await waitFor(() => expect(paths()).toHaveLength(1));
     await scrollTo(0);
-    await waitFor(() => expect(paths()).toHaveLength(3));
+    await waitFor(() => expect(paths()).toHaveLength(5));
   });
 });
 

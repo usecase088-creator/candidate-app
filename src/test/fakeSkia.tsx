@@ -1,5 +1,5 @@
 // React Native Skia needs its native GPU view; Jest has none. The hero (HeroCanvas) draws with Canvas, Fill, Shader,
-// Group, Path and BlurMask: here Canvas is a plain View (testID and props pass through) and the drawing elements are
+// Group, Path, Circle and BlurMask: here Canvas is a plain View (testID and props pass through) and the drawing elements are
 // host stubs carrying their props, so tests can see what is drawn. Skia.* factories return small placeholders.
 import { createElement, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -21,6 +21,7 @@ export const fakeSkiaModule = {
   Group: stub('Group'),
   Path: stub('Path'),
   BlurMask: stub('BlurMask'),
+  Circle: stub('Circle'),
   Skia: {
     RuntimeEffect: { Make: (source: string) => ({ source }) },
     Path: { MakeFromSVGString: (d: string) => ({ d }) },

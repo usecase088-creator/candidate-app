@@ -6,10 +6,13 @@
 import { act, fireEvent } from '@testing-library/react-native';
 import { AppState, type AppStateStatus, Pressable, StyleSheet, Text } from 'react-native';
 
+import { haptic } from '@/lib/haptics';
 import { fakeDeviceMotion } from '@/test/fakeSensors';
 import { renderWithProviders, screen } from '@/test/render';
 
 import { HeroAurora } from '../HeroAurora';
+
+jest.mock('@/lib/haptics', () => ({ haptic: jest.fn() }));
 
 let mockReduceMotion = false;
 jest.mock('react-native-reanimated', () => ({
@@ -44,8 +47,14 @@ const show = (paused = false) =>
   );
 
 const hidden = { includeHiddenElements: true };
-/** Paths drawn on the canvas: the faint full trace, plus the glow and the bright core while it runs. */
+/**
+ * Paths drawn: the faint full trace, plus (while it runs) the glow and the bright core, each in two pieces so the bright
+ * segment can wrap from the right edge back to the left without a pause (steady rhythm, review 2026-12-21).
+ */
 const paths = () => screen.queryAllByTestId('skia.Path', hidden);
+const headDots = () => screen.queryAllByTestId('skia.Circle', hidden);
+const uniforms = () =>
+  (screen.getByTestId('skia.Shader', hidden).props.uniforms as { value: Record<string, unknown> }).value;
 
 /** Lets the async isAvailableAsync() check settle. */
 const settle = () => act(async () => undefined);
@@ -57,7 +66,8 @@ describe('HeroAurora', () => {
     expect(screen.getByTestId('home.hero.base', hidden)).toBeOnTheScreen();
     expect(screen.getByTestId('home.hero.canvas', hidden)).toBeOnTheScreen();
     expect(screen.getByTestId('skia.Shader', hidden)).toBeOnTheScreen();
-    expect(paths()).toHaveLength(3);
+    expect(paths()).toHaveLength(5);
+    expect(headDots().length).toBeGreaterThan(0);
     expect(screen.getByText('content')).toBeOnTheScreen();
     // The decoration is invisible to screen readers.
     expect(screen.getByTestId('home.hero.aurora', hidden).props.importantForAccessibility).toBe(
@@ -85,24 +95,55 @@ describe('HeroAurora', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  // Raj 2026-12-21 ("make the banner crazier"): a tap sends a ring out from the finger; the shader also gets the
-  // heartbeat head for the shockwave. Before any tap the ripple is long over (age past its 2.5 s life).
-  it('a tap starts a ripple at the finger, and the shader gets the heartbeat head', async () => {
-    await show();
-    const uniforms = () =>
-      (screen.getByTestId('skia.Shader', hidden).props.uniforms as { value: Record<string, unknown> }).value;
-    expect(uniforms().u_rippleAge).toBeGreaterThanOrEqual(2.5);
-    expect(typeof uniforms().u_head).toBe('number');
-    await act(async () => {
-      screen.getByTestId('home.hero').props.onTouchStart({ nativeEvent: { pageX: 50, pageY: 60 } });
+  // Raj 2026-12-21 ("make the banner crazier"), reviewed the same day: a TAP sends a ring out from the finger with a
+  // soft haptic. A scroll that starts on the banner (the finger moves) or a long press does not.
+  const touch = (name: string, pageX: number, pageY: number, timestamp: number) =>
+    act(async () => {
+      screen.getByTestId('home.hero').props[name]({ nativeEvent: { pageX, pageY, timestamp } });
     });
+
+  it('a tap starts a ripple at the finger with a soft haptic', async () => {
+    await show();
+    expect(uniforms().u_rippleAge).toBeGreaterThanOrEqual(2.5);
+    await touch('onTouchStart', 50, 60, 1000);
+    // Not yet: it could still become a scroll.
+    expect(uniforms().u_rippleAge).toBeGreaterThanOrEqual(2.5);
+    await touch('onTouchEnd', 52, 61, 1120);
     expect(uniforms().u_rippleAge).toBeLessThan(2.5);
-    expect(uniforms().u_ripple).toEqual([50, 60]);
+    expect(uniforms().u_ripple).toEqual([52, 61]);
+    expect(haptic).toHaveBeenCalledWith('selection');
+  });
+
+  it('a scroll that starts on the banner or a long press sends no ripple', async () => {
+    await show();
+    await touch('onTouchStart', 50, 300, 1000);
+    await touch('onTouchMove', 50, 200, 1050);
+    await touch('onTouchEnd', 50, 120, 1100);
+    await touch('onTouchStart', 80, 80, 2000);
+    await touch('onTouchEnd', 80, 80, 2900);
+    expect(uniforms().u_rippleAge).toBeGreaterThanOrEqual(2.5);
+    expect(haptic).not.toHaveBeenCalled();
+  });
+
+  it('the shader gets the last two beats, the bright head point, and a power-on that starts dark', async () => {
+    await show();
+    const u = uniforms();
+    expect(u.u_beat0).toHaveLength(3);
+    expect(u.u_beat1).toHaveLength(3);
+    expect(u.u_headPt).toHaveLength(2);
+    expect(u.u_boot).toBeLessThan(1);
+    expect(u.u_scale).toBeGreaterThan(0);
+  });
+
+  it('a banner that is not live never sits dark: no power-on while paused or with Reduce Motion', async () => {
+    await show(true);
+    expect(uniforms().u_boot).toBe(1);
   });
 
   it('the heartbeat only runs while Home is on screen: off screen just the faint trace stays', async () => {
     await show(true);
     expect(paths()).toHaveLength(1);
+    expect(headDots()).toHaveLength(0);
   });
 
   // Phone check 2026-12-19: the 28-pt fade left a blue haze under the white search pill. A rounded bottom edge
@@ -163,6 +204,7 @@ describe('HeroAurora', () => {
     await settle();
     expect(screen.getByTestId('skia.Shader', hidden)).toBeOnTheScreen();
     expect(paths()).toHaveLength(1);
+    expect(uniforms().u_boot).toBe(1);
     expect(fakeDeviceMotion.addListener).not.toHaveBeenCalled();
   });
 });
