@@ -1,6 +1,6 @@
 // Raj 2026-12-20 ("more crazy animations" for the Home banner): the hero draws a heartbeat (ECG) line across the
 // banner. The geometry is pure so it can be checked here; the Skia canvas only draws it.
-import { BEATS, ecgPoints, ecgSvgPath } from '../heroScene';
+import { AURORA_SKSL, BEATS, ecgPoints, ecgSvgPath } from '../heroScene';
 
 describe('ecgPoints', () => {
   const width = 360;
@@ -39,5 +39,29 @@ describe('ecgSvgPath', () => {
     expect(d.startsWith('M0 10')).toBe(true);
     expect(d).toMatch(/ L/);
     expect(d).not.toMatch(/NaN/);
+  });
+});
+
+// Raj 2026-12-21 ("make the banner crazier, client should like it"): a shockwave ring bursts from each R spike as the
+// bright segment passes it, a ring ripples from a tap, and a soft light sweep crosses the banner.
+describe('AURORA_SKSL: heartbeat shockwave, tap ripple, light sweep', () => {
+  it('declares the uniforms HeroCanvas feeds it', () => {
+    for (const u of [
+      'uniform float u_head;',
+      'uniform float u_ecgY;',
+      'uniform float u_ecgAmp;',
+      'uniform float u_headSeconds;',
+      'uniform float2 u_ripple;',
+      'uniform float u_rippleAge;',
+    ]) {
+      expect(AURORA_SKSL).toContain(u);
+    }
+  });
+
+  it('the shader puts each R spike at the middle of its beat, where the line really peaks', () => {
+    const width = 360;
+    const peaks = ecgPoints(width, 40, 30).filter((p) => p.y <= 10.001);
+    expect(peaks.map((p) => p.x)).toEqual([0, 1, 2].map((k) => ((k + 0.5) / BEATS) * width));
+    expect(AURORA_SKSL).toContain(`float(${BEATS})`);
   });
 });

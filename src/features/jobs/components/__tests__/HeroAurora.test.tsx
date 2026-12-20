@@ -60,7 +60,9 @@ describe('HeroAurora', () => {
     expect(paths()).toHaveLength(3);
     expect(screen.getByText('content')).toBeOnTheScreen();
     // The decoration is invisible to screen readers.
-    expect(screen.getByTestId('home.hero.aurora', hidden).props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(screen.getByTestId('home.hero.aurora', hidden).props.importantForAccessibility).toBe(
+      'no-hide-descendants',
+    );
   });
 
   it('the content staggers in, each block in its own wrapper, in order', async () => {
@@ -83,6 +85,21 @@ describe('HeroAurora', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  // Raj 2026-12-21 ("make the banner crazier"): a tap sends a ring out from the finger; the shader also gets the
+  // heartbeat head for the shockwave. Before any tap the ripple is long over (age past its 2.5 s life).
+  it('a tap starts a ripple at the finger, and the shader gets the heartbeat head', async () => {
+    await show();
+    const uniforms = () =>
+      (screen.getByTestId('skia.Shader', hidden).props.uniforms as { value: Record<string, unknown> }).value;
+    expect(uniforms().u_rippleAge).toBeGreaterThanOrEqual(2.5);
+    expect(typeof uniforms().u_head).toBe('number');
+    await act(async () => {
+      screen.getByTestId('home.hero').props.onTouchStart({ nativeEvent: { pageX: 50, pageY: 60 } });
+    });
+    expect(uniforms().u_rippleAge).toBeLessThan(2.5);
+    expect(uniforms().u_ripple).toEqual([50, 60]);
+  });
+
   it('the heartbeat only runs while Home is on screen: off screen just the faint trace stays', async () => {
     await show(true);
     expect(paths()).toHaveLength(1);
@@ -94,7 +111,11 @@ describe('HeroAurora', () => {
     await show();
     const style = flat(screen.getByTestId('home.hero').props.style);
     expect(style.height).toBeUndefined();
-    expect(style).toMatchObject({ borderBottomLeftRadius: 28, borderBottomRightRadius: 28, overflow: 'hidden' });
+    expect(style).toMatchObject({
+      borderBottomLeftRadius: 28,
+      borderBottomRightRadius: 28,
+      overflow: 'hidden',
+    });
     expect(screen.queryByTestId('home.hero.fade', { includeHiddenElements: true })).toBeNull();
   });
 

@@ -246,7 +246,7 @@ the fingerprint hashes only the contents):
 FCM V1 service-account key: uploaded to EAS credentials for `.preview` and the store package (Raj, 2026-10-31).
 
 Profiles (`eas.json`, rules checked by `src/lib/__tests__/easConfig.test.ts`): `development` (debug APK / iOS
-simulator), `preview` (internal APK, live backend), `production` (store build, only with Raj's OK), `e2e-test`
+simulator), `preview` (internal APK, staging backend, D20/D24), `production` (store build, only with Raj's OK), `e2e-test`
 (development variant, no credentials, APK + iOS simulator). There is no `submit` config on purpose: never
 `eas submit` without Raj's OK.
 

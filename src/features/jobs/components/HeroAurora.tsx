@@ -14,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Children, type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import { AppState, type GestureResponderEvent, type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import Animated, {
+  Easing,
   FadeInDown,
   useAnimatedStyle,
   useReducedMotion,
@@ -33,6 +34,8 @@ const BOTTOM_RADIUS = 28;
 const STAGGER_MS = 90;
 const GLOW_IN_MS = 220;
 const GLOW_OUT_MS = 700;
+/** A tap's ripple lives 2.5 s (the shader stops drawing it there). */
+const RIPPLE_S = 2.5;
 
 type Props = {
   testID: string;
@@ -60,6 +63,9 @@ export function HeroAurora({ testID, children, paused = false, compact = false }
   const touchX = useSharedValue(-1000);
   const touchY = useSharedValue(-1000);
   const touchAmt = useSharedValue(0);
+  const rippleX = useSharedValue(-1000);
+  const rippleY = useSharedValue(-1000);
+  const rippleAge = useSharedValue(RIPPLE_S);
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -80,9 +86,16 @@ export function HeroAurora({ testID, children, paused = false, compact = false }
       origin.current = { x, y };
       touchX.set(pageX - x);
       touchY.set(pageY - y);
+      rippleX.set(pageX - x);
+      rippleY.set(pageY - y);
     });
     place(e);
     touchAmt.set(withTiming(1, { duration: GLOW_IN_MS }));
+    // Raj 2026-12-21 ("crazier"): a ring ripples out from the finger.
+    rippleX.set(pageX - origin.current.x);
+    rippleY.set(pageY - origin.current.y);
+    rippleAge.set(0);
+    rippleAge.set(withTiming(RIPPLE_S, { duration: RIPPLE_S * 1000, easing: Easing.linear }));
   };
   const onTouchMove = (e: GestureResponderEvent) => {
     if (running) place(e);
@@ -129,6 +142,9 @@ export function HeroAurora({ testID, children, paused = false, compact = false }
           touchX={touchX}
           touchY={touchY}
           touchAmt={touchAmt}
+          rippleX={rippleX}
+          rippleY={rippleY}
+          rippleAge={rippleAge}
         />
       </View>
       <Animated.View style={content}>
