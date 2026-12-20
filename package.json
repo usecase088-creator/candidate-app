@@ -98,6 +98,7 @@
   "jest": {
     "preset": "jest-expo",
     "maxWorkers": 2,
+    "workerIdleMemoryLimit": "700MB",
     "resolver": "react-native-reanimated/jest/resolver",
     "setupFilesAfterEnv": [
       "<rootDir>/src/test/jest.setup.ts"
