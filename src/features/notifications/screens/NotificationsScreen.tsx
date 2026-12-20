@@ -1,8 +1,8 @@
 // Website NotificationsMenu as a screen: newest 50, unread marked, tap to read and open. Push (Phase 4) opens the
 // same screens through src/lib/linking.ts. D32: flat 72-pt rows, "{n} unread" + "Mark all as read" header, pull to
 // refresh, row skeletons while loading.
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { openRoute } from '@/features/navigation/openRoute';
@@ -38,12 +38,31 @@ export function NotificationsScreen() {
   // Pull to refresh shows its own spinner; background refetches never do.
   const [refreshing, setRefreshing] = useState(false);
 
+  // Review of e74ba69 (bug 1): finding the application can wait on the network. One lookup at a time (a second tap
+  // pushed it twice), and none lands once the user has left this screen (Back, then a jump anyway).
+  const looking = useRef(false);
+  const focused = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      return () => {
+        focused.current = false;
+      };
+    }, []),
+  );
+
   const open = (n: AppNotification) => {
     if (!n.read) markRead.mutate(n.id);
+    if (looking.current) return;
+    looking.current = true;
     // D36 item 23: the application it is about, not just the list.
-    void routeFor(n).then((route) => {
-      if (route) openRoute(router, route);
-    });
+    void routeFor(n)
+      .then((route) => {
+        if (route && focused.current) openRoute(router, route);
+      })
+      .finally(() => {
+        looking.current = false;
+      });
   };
 
   async function refresh() {

@@ -281,6 +281,23 @@ describe('Quick Apply', () => {
     expect(screen).toHavePathname('/application/new-1');
   }, 20_000);
 
+  // Review of e74ba69 (bug 2): "View" tapped in the 0.6 s before Search opens used to show the application, then the
+  // timer pulled it away to Search. Now "View" wins: the application opens over Search, so Back lands on Search.
+  it('"View" tapped before Search opens: the application stays, and Back goes to Search', async () => {
+    setup();
+    await open();
+    await fireEvent.press(await screen.findByTestId('apply.quick'));
+    await fireEvent.press(await screen.findByTestId('toast.action'));
+    expect(await screen.findByTestId('application.screen')).toBeOnTheScreen();
+    // Past the 0.6 s check-mark wait (the router's test renderer runs on fake timers).
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(screen).toHavePathname('/application/new-1');
+    await act(async () => router.back());
+    expect(screen).toHavePathname('/search');
+  }, 60_000);
+
   // Review of 6b83470 (bug 1): `navigate('/search')` from the apply screen pushed a second copy of the tabs over the
   // job and apply screens, so Back reopened them. After applying, the apply and job screens close.
   it('after applying, the apply and job screens close: one tabs screen, nothing to go back to', async () => {

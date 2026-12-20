@@ -50,6 +50,7 @@ import { queryView } from '../hooks/queryView';
 import { useNextUp } from '../hooks/useNextUp';
 import { useSavedIdSet, useToggleSave } from '../hooks/useSavedJobs';
 import { applyFilters, categoriesOf, DEFAULT_FILTERS } from '../logic/filter';
+import { greetingOf } from '../logic/greeting';
 import { useOpenJob } from '../useOpenJob';
 
 type QuickLink = {
@@ -413,11 +414,6 @@ const PIN_AFTER_FALLBACK = 600;
 const HERO_BOTTOM_FALLBACK = 600;
 
 /** "Hi, Aarav": the first word of the account name (the website greets no one by title, so no "Dr."). */
-function greetingOf(name: string | null | undefined): string {
-  const first = name?.trim().split(/\s+/)[0];
-  return first ? `Hi, ${first}` : 'Hi there';
-}
-
 /** The search pill (hero, greeting and the pinned bar): one button that opens Search. */
 function SearchPill({
   testID,

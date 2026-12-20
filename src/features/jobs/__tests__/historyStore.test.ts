@@ -55,6 +55,32 @@ describe('history store (D36 items 4 and 16)', () => {
     expect(useHistoryStore.getState()).toMatchObject({ searches: ['Nurse'], viewed: ['j1'], hydrated: true });
   });
 
+  // Review of e74ba69 (bug 4): a job opened before the stored lists were read (a cold start from a push) wrote a
+  // one-item list over them, and a sign-out during the read let the old lists come back.
+  it('a job opened before the stored lists are read is added to them, not written over them', async () => {
+    await secureStorage.setItem(HISTORY_KEY, JSON.stringify({ searches: ['Nurse'], viewed: ['old'] }));
+    useHistoryStore.setState({ searches: [], viewed: [], hydrated: false });
+    useHistoryStore.getState().addViewed('new');
+    await useHistoryStore.getState().hydrate();
+    expect(useHistoryStore.getState()).toMatchObject({ searches: ['Nurse'], viewed: ['new', 'old'] });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(JSON.parse((await secureStorage.getItem(HISTORY_KEY)) ?? '{}')).toEqual({
+      searches: ['Nurse'],
+      viewed: ['new', 'old'],
+    });
+  });
+
+  it('a sign-out while the lists are being read: they do not come back', async () => {
+    await secureStorage.setItem(HISTORY_KEY, JSON.stringify({ searches: ['Nurse'], viewed: ['old'] }));
+    useHistoryStore.setState({ searches: [], viewed: [], hydrated: false });
+    const reading = useHistoryStore.getState().hydrate();
+    useHistoryStore.getState().clear();
+    await reading;
+    expect(useHistoryStore.getState()).toMatchObject({ searches: [], viewed: [] });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(await secureStorage.getItem(HISTORY_KEY)).toBeNull();
+  });
+
   it('a broken stored value is ignored', async () => {
     await secureStorage.setItem(HISTORY_KEY, '{not json');
     await useHistoryStore.getState().hydrate();

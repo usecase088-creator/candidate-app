@@ -52,10 +52,7 @@ export function ApplicationsScreen({ only }: { only?: 'interviews' } = {}) {
   // Review D35 (#16, #17): the count and tabs sit above the list, so they stay put while it scrolls; while loading,
   // placeholders hold their place so the cards do not jump when the data lands.
   const header = (
-    <View
-      testID={`${id}.header`}
-      style={view === 'ready' || view === 'loading' ? styles.header : undefined}
-    >
+    <View testID={`${id}.header`} style={view === 'ready' || view === 'loading' ? styles.header : undefined}>
       {view === 'loading' && <HeaderSkeleton id={id} tabs={!only} />}
       {view === 'ready' && (
         <>
@@ -97,6 +94,14 @@ export function ApplicationsScreen({ only }: { only?: 'interviews' } = {}) {
             testID="interviews.empty"
             title="No interviews yet"
             message="When a hospital invites you to an interview, it shows here."
+          />
+        ) : all.length > 0 ? (
+          // Client-eye review of e74ba69: applications, just none in this status. Not "No applications yet".
+          <EmptyState
+            testID="applications.tabEmpty"
+            title={`Nothing in ${tab}`}
+            message="None of your applications is at this stage right now."
+            action={{ label: 'Show all', onPress: () => setTab('All') }}
           />
         ) : (
           <EmptyState

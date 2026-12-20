@@ -24,6 +24,7 @@ export function NextUpCard({ next }: { next: NextUp }) {
   const openLink = useOpenLink();
   const openApplication = () => router.push({ pathname: '/application/[id]', params: { id: next.id } });
   const joinUrl = next.kind === 'interview' ? next.joinUrl : null;
+  const needsAnswer = next.kind === 'interview' && next.needsAnswer;
 
   return (
     <View testID="home.next" style={styles.card}>
@@ -41,15 +42,21 @@ export function NextUpCard({ next }: { next: NextUp }) {
         <View style={styles.text}>
           {/* No line limit: at font scale 2.0 the time was cut ("11:00 .."), and the time is the point. */}
           <AppText variant="rowTitle">{next.title}</AppText>
-          <AppText variant="secondary" color="mutedForeground" numberOfLines={2}>
+          <AppText variant="secondary" color="mutedForeground" numberOfLines={3}>
             {next.subtitle}
           </AppText>
         </View>
       </PressableScale>
       <Button
         testID="home.next.action"
-        label={joinUrl ? 'Join' : 'View'}
-        accessibilityLabel={joinUrl ? 'Join the interview meeting' : 'View the application'}
+        label={joinUrl ? 'Join' : needsAnswer ? 'Respond' : 'View'}
+        accessibilityLabel={
+          joinUrl
+            ? 'Join the interview meeting'
+            : needsAnswer
+              ? 'Respond to the interview'
+              : 'View the application'
+        }
         size="sm"
         fullWidth={false}
         onPress={joinUrl ? () => openLink(joinUrl) : openApplication}

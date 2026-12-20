@@ -42,7 +42,8 @@ describe('My jobs tab', () => {
     const bar = screen.getByTestId('myjobs.segments');
     expect(within(bar).getByTestId('myjobs.segment.saved')).toHaveTextContent('Saved');
     expect(within(bar).getByTestId('myjobs.segment.applied')).toHaveTextContent('Applied');
-    expect(within(bar).getByTestId('myjobs.segment.interviews')).toHaveTextContent('Interviews');
+    // The label, then the waiting-invitations badge (client-eye review of e74ba69).
+    expect(within(bar).getByTestId('myjobs.segment.interviews')).toHaveTextContent(/^Interviews/);
     expect(screen.getByTestId('myjobs.segment.applied')).toBeSelected();
     expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
     expect(await screen.findByTestId(`application.row.${applied.id}`)).toBeOnTheScreen();
@@ -80,6 +81,23 @@ describe('My jobs tab', () => {
     expect(screen.queryByTestId(`application.row.${rejected.id}`)).toBeNull();
     expect(screen.queryByTestId('interviews.tabs')).toBeNull();
     expect(screen.getByTestId('interviews.count')).toHaveTextContent(/^2 interviews/);
+  });
+
+  // Client-eye review of e74ba69: "I have interviews waiting and nothing on that tab tells me". A small count on
+  // Interviews: the invitations still waiting for an answer (an accepted one needs nothing).
+  it('Interviews carries the number of invitations waiting for an answer', async () => {
+    await open();
+    const segment = await screen.findByTestId('myjobs.segment.interviews');
+    expect(await within(segment).findByTestId('myjobs.segment.interviews.badge')).toHaveTextContent('1');
+    expect(segment.props.accessibilityLabel).toBe('Interviews, 1 waiting for your answer');
+  });
+
+  it('no badge when no invitation is waiting', async () => {
+    installApplicationsBackend({ apps: [applied, accepted] as never });
+    await open();
+    await screen.findByTestId(`application.row.${applied.id}`);
+    expect(screen.queryByTestId('myjobs.segment.interviews.badge')).toBeNull();
+    expect(screen.getByTestId('myjobs.segment.interviews').props.accessibilityLabel).toBe('Interviews');
   });
 
   it('Interviews with none says so', async () => {

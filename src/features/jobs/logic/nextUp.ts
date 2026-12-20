@@ -4,7 +4,16 @@ import type { Application } from '@/api/schemas/applications';
 import { formatIndianDate, formatIstDateTime, interviewPlace } from '@/features/applications/logic/interview';
 
 export type NextUp =
-  | { kind: 'interview'; id: string; title: string; subtitle: string; joinUrl: string | null }
+  | {
+      kind: 'interview';
+      id: string;
+      title: string;
+      subtitle: string;
+      /** The meeting link, once the interview is accepted (nothing to join before the candidate says yes). */
+      joinUrl: string | null;
+      /** Still waiting for the candidate's answer (Accept / Reschedule / Decline on the application). */
+      needsAnswer: boolean;
+    }
   | { kind: 'offer'; id: string; title: string; subtitle: string };
 
 const INTERVIEW_STATUSES = new Set(['InterviewScheduled', 'InterviewAccepted', 'InterviewRescheduled']);
@@ -34,12 +43,15 @@ export function nextUp(apps: readonly Application[], now: number = Date.now()): 
     // A no-break space keeps "am"/"pm" with the time (phone check 2026-12-20: it wrapped alone).
     const time = (formatIstDateTime(iso).split(', ')[1] ?? '').replace(' ', '\u00A0');
     const place = interviewPlace(first.a);
+    // Client-eye review of e74ba69: no "Join" before the candidate has accepted; the card asks for an answer.
+    const needsAnswer = first.a.status === 'InterviewScheduled';
     return {
       kind: 'interview',
       id: first.a.id,
       title: `Interview ${dayWord(iso, now)}, ${time}`,
       subtitle: subtitleOf(first.a),
-      joinUrl: place.kind === 'link' ? place.url : null,
+      joinUrl: !needsAnswer && place.kind === 'link' ? place.url : null,
+      needsAnswer,
     };
   }
   const offer = apps.find((a) => a.status === 'OfferSent');

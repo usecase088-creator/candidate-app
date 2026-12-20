@@ -7,12 +7,7 @@ import { StyleSheet } from 'react-native';
 
 import { useSession } from '@/features/auth/sessionStore';
 import { appQueryClient } from '@/lib/queryClient';
-import {
-  applied,
-  documentsRequested,
-  rejected,
-  seededApplications,
-} from '@/test/fixtures/applications';
+import { applied, documentsRequested, rejected, seededApplications } from '@/test/fixtures/applications';
 import { installApplicationsBackend } from '@/test/msw/applications';
 import { API } from '@/test/msw/handlers';
 import { installJobsBackend } from '@/test/msw/jobs';
@@ -125,15 +120,15 @@ describe('My Applications: tabs', () => {
     expect(screen.getByTestId(`application.row.${applied.id}`)).toBeOnTheScreen();
   });
 
-  it('a tab with nothing in it says so, with the website empty text', async () => {
+  // Was the website's "No applications yet" (the website shows it on an empty tab too). Changed on purpose after the
+  // client-eye review of e74ba69: with applications in other tabs that text is wrong; see the test below.
+  it('a tab with nothing in it says so for that status', async () => {
     installApplicationsBackend({ apps: [applied] as never });
     await open();
     await screen.findByTestId(`application.row.${applied.id}`);
     await fireEvent.press(tab('Joined'));
-    expect(await screen.findByText('No applications yet')).toBeOnTheScreen();
-    expect(
-      screen.getByText('Start applying to opportunities and track your progress here.'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Nothing in Joined')).toBeOnTheScreen();
+    expect(screen.queryByText('No applications yet')).toBeNull();
   });
 
   it('tabs: tablist; the active tab sits on the gliding brand pill (brand label, white count), the others muted', async () => {
@@ -206,6 +201,21 @@ describe('My Applications: empty, loading, error, offline', () => {
     ).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('applications.empty.action'));
     expect(await screen.findByTestId('home.screen')).toBeOnTheScreen();
+  });
+
+  // Client-eye review of e74ba69: "says 9 applications, I tap Reviewed and it says No applications yet + Browse
+  // opportunities?". An empty status tab names the status and leads back to All.
+  it('applications, but none in the chosen status: says so for that status, with a way back to All', async () => {
+    installApplicationsBackend({ apps: [applied] as never });
+    await open();
+    await screen.findByTestId('applications.row.0');
+    await fireEvent.press(screen.getByTestId('applications.tab.reviewed'));
+    const empty = await screen.findByTestId('applications.tabEmpty');
+    expect(within(empty).getByText('Nothing in Reviewed')).toBeOnTheScreen();
+    expect(screen.queryByText('No applications yet')).toBeNull();
+    await fireEvent.press(screen.getByTestId('applications.tabEmpty.action'));
+    expect(await screen.findByTestId('applications.row.0')).toBeOnTheScreen();
+    expect(screen.getByTestId('applications.tab.all').props.accessibilityState.selected).toBe(true);
   });
 
   it('shows placeholder cards while loading', async () => {

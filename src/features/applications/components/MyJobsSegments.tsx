@@ -16,17 +16,27 @@ export const isMyJobsView = (v: unknown): v is MyJobsView =>
  * D36 item 2: Saved · Applied · Interviews at the top of My jobs, a three-part segmented control (the selected part is
  * a white tile on the grey track, like the sign-in tabs). Segments grow with the text, so large fonts wrap, not cut.
  */
-export function MyJobsSegments({ value, onChange }: { value: MyJobsView; onChange: (v: MyJobsView) => void }) {
+export function MyJobsSegments({
+  value,
+  onChange,
+  badges = {},
+}: {
+  value: MyJobsView;
+  onChange: (v: MyJobsView) => void;
+  /** A small count on a part (Interviews: invitations waiting for an answer). Zero or missing: none. */
+  badges?: Partial<Record<MyJobsView, number>>;
+}) {
   return (
     <View testID="myjobs.segments" accessibilityRole="tablist" style={styles.track}>
       {MY_JOBS_VIEWS.map((v) => {
         const selected = v === value;
+        const badge = badges[v] ?? 0;
         return (
           <PressableScale
             key={v}
             testID={`myjobs.segment.${v}`}
             accessibilityRole="tab"
-            accessibilityLabel={LABELS[v]}
+            accessibilityLabel={badge > 0 ? `${LABELS[v]}, ${badge} waiting for your answer` : LABELS[v]}
             accessibilityState={{ selected }}
             haptic="selection"
             onPress={() => onChange(v)}
@@ -43,6 +53,19 @@ export function MyJobsSegments({ value, onChange }: { value: MyJobsView; onChang
             >
               {LABELS[v]}
             </AppText>
+            {badge > 0 ? (
+              <View testID={`myjobs.segment.${v}.badge`} style={styles.badge}>
+                <AppText
+                  variant="caption"
+                  weight="semibold"
+                  tabular
+                  maxFontSizeMultiplier={1.3}
+                  style={styles.badgeText}
+                >
+                  {badge > 9 ? '9+' : String(badge)}
+                </AppText>
+              </View>
+            ) : null}
           </PressableScale>
         );
       })}
@@ -62,6 +85,8 @@ const styles = StyleSheet.create({
   },
   segment: {
     flex: 1,
+    flexDirection: 'row',
+    gap: spacing['1'],
     minHeight: 40,
     alignItems: 'center',
     justifyContent: 'center',
@@ -69,4 +94,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   selected: { backgroundColor: colors.surface, boxShadow: shadows.soft },
+  badge: {
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: spacing['1'],
+    borderRadius: radius.full,
+    backgroundColor: colors.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: colors.primaryForeground },
 });

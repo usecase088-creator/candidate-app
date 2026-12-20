@@ -1,11 +1,13 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { SavedJobsScreen } from '@/features/jobs/screens/SavedJobsScreen';
 import { colors } from '@/theme/tokens';
 
 import { isMyJobsView, MyJobsSegments, type MyJobsView } from '../components/MyJobsSegments';
+import { useApplications } from '../hooks/useApplications';
+import { candidateAction } from '../logic/interview';
 import { ApplicationsScreen } from './ApplicationsScreen';
 
 /**
@@ -29,9 +31,16 @@ export function MyJobsScreen() {
     }, [asked, router]),
   );
 
+  // Client-eye review of e74ba69: Interviews shows how many invitations wait for an answer (same list as below).
+  const apps = useApplications().data;
+  const waiting = useMemo(
+    () => (apps ?? []).filter((a) => candidateAction(a) === 'interview').length,
+    [apps],
+  );
+
   return (
     <View testID="myjobs.screen" style={styles.screen}>
-      <MyJobsSegments value={view} onChange={setView} />
+      <MyJobsSegments value={view} onChange={setView} badges={{ interviews: waiting }} />
       <View style={styles.body}>
         {view === 'saved' ? (
           <SavedJobsScreen embedded />

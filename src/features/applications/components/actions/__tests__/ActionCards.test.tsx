@@ -219,6 +219,16 @@ describe('interview', () => {
     expect(StyleSheet.flatten(join.props.style).minHeight).toBe(44);
   });
 
+  // Client-eye review of e74ba69: "the first big button is Join Meeting, for an interview I haven't confirmed". The
+  // website puts the answers first (Join is a link inside the details); the answers come first here too.
+  it('the answers come before Join Meeting', async () => {
+    await show(interviewVirtual);
+    const order = screen
+      .getAllByTestId(/^action\.interview\.(answers|join)$/)
+      .map((n) => n.props.testID as string);
+    expect(order).toEqual(['action.interview.answers', 'action.interview.join']);
+  });
+
   it('every button has a spoken label', async () => {
     await show(interviewVirtual);
     expect(screen.getByLabelText('Accept interview')).toBeOnTheScreen();

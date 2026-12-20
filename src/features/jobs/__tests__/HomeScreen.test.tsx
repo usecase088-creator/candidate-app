@@ -718,7 +718,8 @@ describe('Home: interview or offer card (D36 item 17)', () => {
     return d.toISOString();
   };
 
-  it('an interview coming up: a card at the top with the time and "Join"', async () => {
+  // Client-eye review of e74ba69: not answered yet, the card asks for an answer ("Respond"), not "Join".
+  it('an interview coming up, not answered yet: a card at the top with the time and "Respond"', async () => {
     installJobsBackend({ jobs: [nurse] });
     installApplicationsBackend({
       apps: [application({ ...interviewVirtual, interviewDate: tomorrowAt11() })],
@@ -727,7 +728,10 @@ describe('Home: interview or offer card (D36 item 17)', () => {
     const card = await screen.findByTestId('home.next');
     expect(card).toHaveTextContent(/Interview (tomorrow|today|on \d+ \w+), 11:00 am/);
     expect(card).toHaveTextContent(/Emergency Physician · Seed City Multispeciality Hospital/);
-    expect(within(card).getByTestId('home.next.action')).toHaveTextContent('Join');
+    expect(within(card).getByTestId('home.next.action')).toHaveTextContent('Respond');
+    expect(within(card).getByTestId('home.next.action').props.accessibilityLabel).toBe(
+      'Respond to the interview',
+    );
     await fireEvent.press(within(card).getByTestId('home.next.open'));
     expect(await screen.findByTestId('application.screen')).toBeOnTheScreen();
   });
@@ -741,6 +745,8 @@ describe('Home: interview or offer card (D36 item 17)', () => {
     await home();
     const card = await screen.findByTestId('home.next');
     expect(within(card).getByText(/^Interview /)).not.toHaveProp('numberOfLines', expect.anything());
+    // Client-eye review of e74ba69 (L7): at 2.0 the hospital was cut ("Emergency Physician · Se…"): three lines.
+    expect(within(card).getByText(/Emergency Physician ·/)).toHaveProp('numberOfLines', 3);
   });
 
   it('an offer waiting: "Offer received" with "View", which opens the application', async () => {

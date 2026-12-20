@@ -9,14 +9,26 @@ import type { ToastAction } from '@/components/ui/Toast';
 /** My jobs on its Applied part (review of 6b83470, UX 6: a bare /applications kept whichever part was left open). */
 export const MY_JOBS_APPLIED = { pathname: '/applications', params: { view: 'applied' } } as const;
 
-/** "View" on the success toast: the new application, or My jobs → Applied when the id is not known. */
+/** The wait before Search opens after a submit (useLeaveToSearchAfter), while it runs. */
+let pendingLeave: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * "View" on the success toast: the new application, or My jobs → Applied when the id is not known. Review of e74ba69
+ * (bug 2): tapped during the short wait before Search opens, the timer used to pull the application away again. Now
+ * "View" ends the wait: Search opens at once (D36 item 7) and the application goes over it, so Back lands on Search.
+ */
 export function viewApplicationAction(applicationId: string | undefined): ToastAction {
   return {
     label: 'View',
-    onPress: () =>
-      applicationId
-        ? router.push({ pathname: '/application/[id]', params: { id: applicationId } })
-        : router.navigate(MY_JOBS_APPLIED),
+    onPress: () => {
+      if (pendingLeave) {
+        clearTimeout(pendingLeave);
+        pendingLeave = null;
+        leaveToSearch();
+      }
+      if (applicationId) router.push({ pathname: '/application/[id]', params: { id: applicationId } });
+      else router.navigate(MY_JOBS_APPLIED);
+    },
   };
 }
 
@@ -44,8 +56,15 @@ export function leaveToSearch() {
 export function useLeaveToSearchAfter(submitted: boolean) {
   useEffect(() => {
     if (!submitted) return;
-    const t = setTimeout(leaveToSearch, PROGRESS.successMs);
-    return () => clearTimeout(t);
+    const t = setTimeout(() => {
+      pendingLeave = null;
+      leaveToSearch();
+    }, PROGRESS.successMs);
+    pendingLeave = t;
+    return () => {
+      clearTimeout(t);
+      if (pendingLeave === t) pendingLeave = null;
+    };
   }, [submitted]);
 }
 

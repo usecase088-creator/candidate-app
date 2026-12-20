@@ -47,7 +47,11 @@ export function PushListener() {
 
   useEffect(() => {
     if (!signedIn) return;
+    // Review of e74ba69 (bug 1): two taps while the applications load stacked two screens. Each tap takes a ticket and
+    // only the latest one navigates.
+    let ticket = 0;
     const open = (response: Response) => {
+      const mine = ++ticket;
       const content = response?.notification?.request?.content;
       const route = resolvePushData(content?.data);
       if (route !== '/applications') {
@@ -56,7 +60,7 @@ export function PushListener() {
       }
       // D36 item 23: the backend's generic "/applications" link: open the application the notification names.
       void routeFor({ title: content?.title ?? '', message: content?.body ?? '', link: route }).then((r) => {
-        if (r) openRoute(router, r);
+        if (r && mine === ticket) openRoute(router, r);
       });
     };
     void syncPushToken();

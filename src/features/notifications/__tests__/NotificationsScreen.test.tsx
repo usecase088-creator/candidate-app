@@ -1,6 +1,7 @@
 import { useFonts } from 'expo-font';
+import { router } from 'expo-router';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { StyleSheet } from 'react-native';
 
 import { applicantMe, application } from '@/test/fixtures/applications';
@@ -109,7 +110,6 @@ async function swipe(el: Parameters<typeof fireEvent>[0], points: { x: number; t
   await act(async () => props.onResponderRelease(event(points.at(-2) ?? last, last)));
 }
 
-
 beforeEach(() => {
   resetAppState();
   jest.mocked(useFonts).mockReturnValue([true, null]);
@@ -176,6 +176,52 @@ describe('Notifications', () => {
     await fireEvent.press(await screen.findByTestId('notifications.item.a'));
     expect(await screen.findByTestId('application.screen')).toBeOnTheScreen();
     expect(screen).toHavePathname('/application/app-2');
+  });
+
+  // Review of e74ba69 (bug 1): finding the application can wait on the network. A second tap meanwhile pushed the
+  // application twice, and Back pressed meanwhile was followed by the jump anyway.
+  describe('while the application is being looked up', () => {
+    const slowApps = () => {
+      server.use(
+        http.get(`${API}/api/applications`, async () => {
+          await delay(300);
+          return HttpResponse.json([
+            application({ id: 'app-2', job: { id: 'j2', role: 'Cardiologist', hospital: 'Valley Care' } }),
+          ]);
+        }),
+      );
+    };
+    const interview = n({
+      id: 'a',
+      title: 'Interview Scheduled',
+      message: 'Your interview for Cardiologist has been scheduled.',
+    });
+
+    it('a second tap does not open it twice', async () => {
+      setup([interview]);
+      slowApps();
+      const app = await open();
+      const row = await screen.findByTestId('notifications.item.a');
+      await fireEvent.press(row);
+      await fireEvent.press(row);
+      expect(await screen.findByTestId('application.screen')).toBeOnTheScreen();
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(rootStackNames(app).filter((name) => name === 'application/[id]')).toHaveLength(1);
+    });
+
+    it('Back pressed before it is found: no jump afterwards', async () => {
+      setup([interview]);
+      slowApps();
+      await open();
+      await fireEvent.press(await screen.findByTestId('notifications.item.a'));
+      await act(async () => router.back());
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(screen.queryByTestId('application.screen')).toBeNull();
+    });
   });
 
   it('marks as read and stays when the link is not one the app can open', async () => {
@@ -277,10 +323,15 @@ describe('Look (D36 item 23)', () => {
     for (const row of [unread, read]) {
       expect(row.boxShadow).toBeUndefined();
       expect(row.borderRadius ?? 0).toBe(0);
-      expect(row).toMatchObject({ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator });
+      expect(row).toMatchObject({
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: colors.separator,
+      });
     }
     // No side margins: the rows run edge to edge.
-    expect(StyleSheet.flatten(screen.getByTestId('notifications.item.a.swipe').props.style).marginHorizontal ?? 0).toBe(0);
+    expect(
+      StyleSheet.flatten(screen.getByTestId('notifications.item.a.swipe').props.style).marginHorizontal ?? 0,
+    ).toBe(0);
   });
 
   it('groups the list under Today and Earlier, each shown only when it has notifications', async () => {

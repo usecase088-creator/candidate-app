@@ -4,7 +4,7 @@ import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { AccessibilityInfo, Linking, StyleSheet } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 
 import { TOKEN_KEY } from '@/features/auth/sessionStore';
 import { secureStorage } from '@/lib/secureStorage';
@@ -14,6 +14,7 @@ import { applicantMe, application } from '@/test/fixtures/applications';
 import { API } from '@/test/msw/handlers';
 import { installJobsBackend } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
+import { rootStackNames } from '@/test/routerState';
 import { colors } from '@/theme/tokens';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
 
@@ -106,8 +107,14 @@ describe('tapping a notification', () => {
     server.use(
       http.get(`${API}/api/applications`, () =>
         HttpResponse.json([
-          application({ id: 'app-icu', job: { id: 'j-icu', role: 'ICU Nurse', hospital: 'Seed City Hospital' } }),
-          application({ id: 'app-cardio', job: { id: 'j-c', role: 'Cardiologist', hospital: 'Seed City Hospital' } }),
+          application({
+            id: 'app-icu',
+            job: { id: 'j-icu', role: 'ICU Nurse', hospital: 'Seed City Hospital' },
+          }),
+          application({
+            id: 'app-cardio',
+            job: { id: 'j-c', role: 'Cardiologist', hospital: 'Seed City Hospital' },
+          }),
         ]),
       ),
     );
@@ -123,6 +130,42 @@ describe('tapping a notification', () => {
     );
     expect(await screen.findByTestId('application.screen')).toBeOnTheScreen();
     expect(screen).toHavePathname('/application/app-icu');
+  });
+
+  // Review of e74ba69 (bug 1): two taps while the applications load stacked two screens. The latest tap wins.
+  it('two taps while the applications load: one screen, for the latest tap', async () => {
+    server.use(
+      http.get(`${API}/api/applications`, async () => {
+        await delay(300);
+        return HttpResponse.json([
+          application({
+            id: 'app-icu',
+            job: { id: 'j-icu', role: 'ICU Nurse', hospital: 'Seed City Hospital' },
+          }),
+          application({
+            id: 'app-cardio',
+            job: { id: 'j-c', role: 'Cardiologist', hospital: 'Seed City Hospital' },
+          }),
+        ]);
+      }),
+    );
+    const app = await startSignedIn('/profile', 'profile.screen');
+    await act(async () => {
+      emit(
+        { link: '/applications' },
+        { title: 'Interview Scheduled', body: 'Your interview for ICU Nurse.' },
+      );
+      emit(
+        { link: '/applications' },
+        { title: 'Interview Scheduled', body: 'Your interview for Cardiologist.' },
+      );
+    });
+    expect(await screen.findByTestId('application.screen')).toBeOnTheScreen();
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(screen).toHavePathname('/application/app-cardio');
+    expect(rootStackNames(app).filter((name) => name === 'application/[id]')).toHaveLength(1);
   });
 
   it('opens an application from its id', async () => {

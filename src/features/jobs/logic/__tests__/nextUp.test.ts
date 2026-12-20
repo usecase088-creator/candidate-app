@@ -13,14 +13,29 @@ describe('nextUp: the interview or offer card at the top of Home (D36 item 17)',
   });
 
   // Phone check 2026-12-20: "am" wrapped onto its own line in the card; a no-break space keeps it with the time.
-  it('an interview tomorrow: "Interview tomorrow, 11:00 am", with the meeting link to join', () => {
+  // Client-eye review of e74ba69: "Join" on an interview not yet accepted. Until the candidate answers, the card asks
+  // for an answer ("Respond" opens the application); once accepted, it offers the meeting link.
+  it('an interview tomorrow, not answered yet: "Interview tomorrow, 11:00 am", asking for an answer', () => {
     const row = parse({ ...interviewVirtual, interviewDate: '2026-12-21T05:30:00.000Z' });
     expect(nextUp([row], NOW)).toEqual({
       kind: 'interview',
       id: row.id,
       title: 'Interview tomorrow, 11:00\u00A0am',
       subtitle: 'Emergency Physician · Seed City Multispeciality Hospital',
+      joinUrl: null,
+      needsAnswer: true,
+    });
+  });
+
+  it('an accepted virtual interview: the meeting link to join', () => {
+    const row = parse({
+      ...interviewVirtual,
+      status: 'InterviewAccepted',
+      interviewDate: '2026-12-21T05:30:00.000Z',
+    });
+    expect(nextUp([row], NOW)).toMatchObject({
       joinUrl: 'https://example.org/meet/seed-interview',
+      needsAnswer: false,
     });
   });
 

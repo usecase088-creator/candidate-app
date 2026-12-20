@@ -56,7 +56,12 @@ export function InterviewCard({ application: a }: { application: Application }) 
           {/* D36 item 18: icon rows; the website label is spoken. A date, not a section: no header role (R3 a11y P3-4). */}
           <Fact id="date" icon={CALENDAR} label="Date:" value={formatIstDateTime(a.interviewDate)} tabular />
           {a.interviewType ? (
-            <Fact id="type" icon={a.interviewType === 'Virtual' ? VIDEO : PIN} label="Type:" value={a.interviewType} />
+            <Fact
+              id="type"
+              icon={a.interviewType === 'Virtual' ? VIDEO : PIN}
+              label="Type:"
+              value={a.interviewType}
+            />
           ) : null}
           {place.kind === 'link' ? null : (
             <Fact
@@ -70,18 +75,6 @@ export function InterviewCard({ application: a }: { application: Application }) 
             <Fact id="interviewer" icon={PERSON} label="Interviewer:" value={a.interviewerName} />
           ) : null}
         </View>
-
-        {place.kind === 'link' ? (
-          <Button
-            testID="action.interview.join"
-            label="Join Meeting"
-            accessibilityLabel="Join meeting"
-            variant="indigoOutline"
-            icon={VIDEO}
-            size="md"
-            onPress={() => openLink(place.url)}
-          />
-        ) : null}
 
         {rescheduling ? (
           <View style={styles.actions}>
@@ -156,6 +149,19 @@ export function InterviewCard({ application: a }: { application: Application }) 
             </AppText>
           </View>
         )}
+
+        {/* Client-eye review of e74ba69: the answers come first, as on the website (Join is a link in its details). */}
+        {place.kind === 'link' ? (
+          <Button
+            testID="action.interview.join"
+            label="Join Meeting"
+            accessibilityLabel="Join meeting"
+            variant="indigoOutline"
+            icon={VIDEO}
+            size="md"
+            onPress={() => openLink(place.url)}
+          />
+        ) : null}
       </View>
     </CardFrame>
   );
@@ -182,7 +188,12 @@ function Fact({
       accessibilityLabel={`${label} ${value}`}
       style={styles.fact}
     >
-      <Icon testID={`action.interview.fact.${id}.icon`} name={icon} size={18} tintColor={colors.mutedForeground} />
+      <Icon
+        testID={`action.interview.fact.${id}.icon`}
+        name={icon}
+        size={18}
+        tintColor={colors.mutedForeground}
+      />
       <AppText accessibilityRole="text" tabular={tabular} style={styles.factText}>
         {value}
       </AppText>
