@@ -58,3 +58,4 @@ ios-out/
 ios[0-9]/
 
 *.tmp.log
+.neon
