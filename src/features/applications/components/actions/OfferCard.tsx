@@ -6,12 +6,13 @@
 // as a document row with a share button, one full-width primary, Reject as red text.
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Application } from '@/api/schemas/applications';
 import { Button } from '@/components/ui/Button';
 import { HoldButton } from '@/components/ui/HoldButton';
 import { Icon } from '@/components/ui/Icon';
+import { Loader } from '@/components/ui/Loader';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { AppText } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/Toast';
@@ -90,7 +91,7 @@ export function OfferCard({ application: a }: { application: Application }) {
                 </AppText>
               </View>
               {working === 'view' ? (
-                <ActivityIndicator color={colors.mutedForeground} />
+                <Loader testID="action.offer.view.loader" size="sm" color={colors.mutedForeground} />
               ) : (
                 <Icon name={CHEVRON} size={20} tintColor={colors.mutedForeground} />
               )}
@@ -105,7 +106,7 @@ export function OfferCard({ application: a }: { application: Application }) {
               style={styles.share}
             >
               {working === 'share' ? (
-                <ActivityIndicator color={colors.brand} />
+                <Loader testID="action.offer.share.loader" size="sm" />
               ) : (
                 <Icon name={SHARE} size={22} tintColor={colors.brand} />
               )}

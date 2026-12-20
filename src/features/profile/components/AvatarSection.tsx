@@ -1,9 +1,10 @@
 import { type ReactNode, useState } from 'react';
-import { ActivityIndicator, type GestureResponderEvent, StyleSheet, View } from 'react-native';
+import { type GestureResponderEvent, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { Loader } from '@/components/ui/Loader';
 import { type MenuAnchor, type MenuItem, OriginMenu } from '@/components/ui/OriginMenu';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { AppText } from '@/components/ui/Text';
@@ -120,7 +121,7 @@ export function AvatarSection({
           <Avatar testID="profile.photo" name={name} uri={avatarUrl} size={SIZE} ring={ringPercent === undefined} />
           {busy ? (
             <View testID="profile.photo.busy" style={styles.busy}>
-              <ActivityIndicator color={colors.brandForeground} />
+              <Loader testID="profile.photo.busy.loader" size="sm" color={colors.brandForeground} />
             </View>
           ) : null}
         </PressableScale>

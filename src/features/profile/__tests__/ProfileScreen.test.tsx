@@ -2,7 +2,7 @@ import { useFonts } from 'expo-font';
 import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { Alert, Dimensions, StyleSheet } from 'react-native';
-import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
+import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { http, HttpResponse } from 'msw';
 
 import { applicantMe } from '@/test/fixtures/applications';
@@ -566,6 +566,25 @@ describe('Profile photo', () => {
     await waitFor(() => expect(calls).toEqual(['POST avatar']));
     expect(screen.queryByTestId('profile.photo.menu.panel')).toBeNull();
     expect(await screen.findByText('Profile picture updated successfully!')).toBeOnTheScreen();
+  });
+
+  // Client point 6 (premium loader): the upload shows the app's dot loader on the avatar, not the system spinner.
+  it('while the picture uploads, the avatar shows the brand loader', async () => {
+    setup();
+    let release: () => void = () => {};
+    server.use(
+      http.post(`${API}/api/upload/avatar`, async () => {
+        await new Promise<void>((r) => (release = r));
+        return HttpResponse.json({ url: 'https://res.example.test/a.jpg', publicId: 'avatars/a' });
+      }),
+    );
+    jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce(photo());
+    await openProfile();
+    await openSheet();
+    await fireEvent.press(item('gallery'));
+    expect(await screen.findByTestId('profile.photo.busy.loader')).toBeOnTheScreen();
+    await act(async () => release());
+    await waitFor(() => expect(screen.queryByTestId('profile.photo.busy')).toBeNull());
   });
 
   // Client review D35 (s50): the picture rules sit in the photo menu, not on the cover.

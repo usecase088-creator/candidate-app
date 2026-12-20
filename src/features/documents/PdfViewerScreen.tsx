@@ -3,13 +3,14 @@
 // bottom says "Page x of y" while the document has more than one page.
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Pdf from 'react-native-pdf';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorState } from '@/components/ui/ErrorState';
 import { GlassView } from '@/components/ui/GlassView';
 import { Icon } from '@/components/ui/Icon';
+import { Loader } from '@/components/ui/Loader';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Screen } from '@/components/ui/Screen';
 import { AppText } from '@/components/ui/Text';
@@ -26,6 +27,8 @@ const LOAD_FAILED = "Couldn't open this document.";
 const CANNOT_DOWNLOAD = 'Could not download the document. Please try again.';
 
 type Params = { url?: string | string[]; title?: string | string[] };
+/** react-native-pdf draws its own "12.34%" while it downloads; the screen's Loader overlay replaces it. */
+const renderNothing = () => <View />;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
 
 export function PdfViewerScreen() {
@@ -76,7 +79,7 @@ export function PdfViewerScreen() {
           style={styles.headerButton}
         >
           {sharing ? (
-            <ActivityIndicator color={colors.brand} />
+            <Loader testID="pdf.share.loader" size="sm" />
           ) : (
             <Icon name={SHARE} size={22} tintColor={colors.brand} />
           )}
@@ -107,10 +110,12 @@ export function PdfViewerScreen() {
               setPages(count);
             }}
             onError={() => setState('error')}
+            // Our own loader sits on top while it downloads; without this the library prints "12.34%".
+            renderActivityIndicator={renderNothing}
           />
           {state === 'loading' && (
             <View testID="pdf.loading" style={[StyleSheet.absoluteFill, styles.centre]} pointerEvents="none">
-              <ActivityIndicator color={colors.brand} size="large" />
+              <Loader testID="pdf.loading.loader" />
             </View>
           )}
           {state === 'ready' && pages > 1 && (

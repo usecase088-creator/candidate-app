@@ -662,6 +662,8 @@ describe('offer', () => {
     expect(screen.getByTestId('action.offer.share')).toBeDisabled();
     expect(screen.getByTestId('action.offer.share').props.accessibilityState).toMatchObject({ busy: true });
     expect(screen.getByTestId('action.offer.view')).toBeDisabled();
+    // Client point 6: the app's dot loader, not the system spinner.
+    expect(screen.getByTestId('action.offer.share.loader')).toBeOnTheScreen();
     await act(async () => finish());
     await waitFor(() => expect(screen.getByTestId('action.offer.view')).toBeEnabled());
     expect(screen.getByTestId('action.offer.share')).toBeEnabled();

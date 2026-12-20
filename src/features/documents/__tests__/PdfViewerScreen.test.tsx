@@ -100,6 +100,27 @@ describe('PDF viewer', () => {
     expect(File.downloadFileAsync).toHaveBeenCalledWith(URL, expect.anything());
   });
 
+  // Client point 6 (premium loader): the app's dot loader while the document and the share download load; never the
+  // system spinner, nor the library's own "12.34%" text.
+  it('while the document loads it shows the brand loader, not a spinner or a percentage', async () => {
+    fakePdf.hold = true;
+    await open();
+    expect(await screen.findByTestId('pdf.loading.loader')).toBeOnTheScreen();
+    expect(screen.queryByText(/%/)).not.toBeOnTheScreen();
+  });
+
+  it('while the share download runs, the share button shows the brand loader', async () => {
+    let finish: () => void = () => {};
+    jest.mocked(File.downloadFileAsync).mockImplementationOnce(
+      () => new Promise((resolve) => (finish = () => resolve({ uri: 'file:///cache/letter.pdf', delete: jest.fn() } as never))),
+    );
+    await open();
+    await screen.findByTestId('pdf.view');
+    await fireEvent.press(shareButton());
+    expect(within(screen.getByTestId('stack.header')).getByTestId('pdf.share.loader')).toBeOnTheScreen();
+    await act(async () => finish());
+  });
+
   it('a failed download is reported', async () => {
     jest.mocked(File.downloadFileAsync).mockRejectedValueOnce(new Error('404'));
     await open();
