@@ -4,6 +4,16 @@ Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
 
 ## Where we are
 
+- **2026-12-20 evening (D36 round shipped to staging):** Android preview APK = EAS build `6f60828f` (arm64-v8a only,
+  `e7fc011`; no app code changed after it). Staging runs on the NEW dev Neon project `polished-silence` (old one ran out
+  of compute; old staging accounts are gone, testers sign up again). All 19 Maestro flows pass on Raj's phone with that
+  APK on staging (`8cec11a`); full Jest suite green with `workerIdleMemoryLimit` (`e22d456`). **Push tone is on
+  staging** (Raj: "merge the sound thing on staging"): `feat/push-sound` merged into local `../job-hotfix`
+  `staging/phase4` (`ad5bbb6`, not pushed to apronhanger/job), synced into `staging-backend/` (`c91c4c2`), Render
+  auto-deployed it. Checked on the phone: a push with the staging payload arrived on the `alerts` channel with
+  `raw/notification`. Known, not ours: 2 payment-verify tests on `staging/phase4` fail (mock lacks `updateMany`), they
+  failed before the merge too. Production untouched (`f185fe0`); `feat/push-sound` still needs a PR for the live server.
+
 - **2026-12-19/20 (D35, client round after e7bfb610):** built locally, tested on Raj's phone (debug APK, staging via the
   view-only proxy), NOT pushed, NOT on a build. Local commits: `c15a13e` + the D35 fix commit on top. What is in it: see
   D35 in `docs/DECISIONS.md` (in-app PDF viewer, own calendar, aurora hero + ticker, new Profile, CV, 10 interactions,
