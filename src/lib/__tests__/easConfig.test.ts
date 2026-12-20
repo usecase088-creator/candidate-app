@@ -82,3 +82,11 @@ describe('.eas/workflows/e2e.yml', () => {
     expect(workflow).not.toMatch(/auth-/);
   });
 });
+
+// 2026-12-20: two preview builds hit the free plan's 45-minute limit (EAS shows "canceled", buildDuration 2 700 003 ms).
+// Most of the time is native C++ (Skia, Reanimated, worklets) compiled for four CPU types. Test APKs only need
+// arm64-v8a (every phone since ~2017); store builds keep all four, so nothing changes for real users.
+it('preview APKs compile native code for arm64-v8a only; production keeps every CPU type', () => {
+  expect(profile('preview').env?.ORG_GRADLE_PROJECT_reactNativeArchitectures).toBe('arm64-v8a');
+  expect(profile('production').env?.ORG_GRADLE_PROJECT_reactNativeArchitectures).toBeUndefined();
+});
