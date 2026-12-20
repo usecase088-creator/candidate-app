@@ -90,7 +90,9 @@ Needs the reference repo at `../job` and `.env.local` filled (dev Neon database 
 project `polished-silence-14389780` (org `org-noisy-resonance-27772556`, AWS Singapore, database `neondb`). It is linked
 with the Neon CLI (`neon init --agent claude-code --no-config`: no `neon.ts`, no Neon packages in the app; `.neon` is
 git-ignored) and its URLs are in `.env.local` as `DATABASE_URL` / `DATABASE_URL_UNPOOLED`. The staging server (D24) uses
-the same database; Raj sets the two URLs in its Render environment (we never change Render).
+the same database. On 2026-12-20, at Raj's request, its two URLs were updated with the staging key
+(`RENDER_STAGING_API`, Raj's own workspace) and it was redeployed: only `DATABASE_URL` / `DATABASE_URL_UNPOOLED`,
+one at a time (`staging:deploy` would replace every env var). The live server's Render stays read-only.
 This laptop cannot route IPv6: if Prisma says `P1001` while Neon is up, connect through the host's IPv4 address with
 `options=endpoint=<endpoint id>` (see `scripts/demo/reseed-ipv4.cjs`).
 
