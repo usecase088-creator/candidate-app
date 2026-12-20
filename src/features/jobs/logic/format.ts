@@ -64,11 +64,6 @@ export function experienceStat(job: {
   return job.experience || '—';
 }
 
-export function applicantsLine(applicants: Num): string | null {
-  if (!applicants || applicants <= 0) return null;
-  return `🧑‍⚕️ ${applicants} ${applicants === 1 ? 'person has' : 'people have'} already applied`;
-}
-
 /** Website lib/renderHtml.ts. */
 export function isHtml(text: string): boolean {
   return /<[a-z][\s\S]*>/i.test(text);

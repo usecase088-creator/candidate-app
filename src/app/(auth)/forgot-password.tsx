@@ -273,7 +273,7 @@ const ARROW = { ios: 'arrow.left', android: 'arrow_back', web: 'arrow_back' } as
 
 /** The top-left way back on each step; its words are the website's link text (without the arrow glyph). */
 const BACK: Record<Step, { testID: string; label: string } | undefined> = {
-  phone: { testID: 'forgot.back', label: 'Back to Sign In' },
+  phone: { testID: 'forgot.back', label: 'Back to Sign in' },
   otp: { testID: 'forgot.change', label: 'Change Mobile Number' },
   reset: { testID: 'forgot.restart', label: 'Start Over' },
   success: undefined,

@@ -5,6 +5,8 @@ import { http, HttpResponse } from 'msw';
 import { Dimensions, StyleSheet } from 'react-native';
 
 import { useFilterStore } from '@/features/jobs/filterStore';
+import { useHistoryStore } from '@/features/jobs/historyStore';
+import { useFirstRun } from '@/features/onboarding/firstRun';
 import { API } from '@/test/msw/handlers';
 import { installJobsBackend, makeJob } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
@@ -465,8 +467,11 @@ describe('Search: active filters', () => {
     const labels = within(row)
       .queryAllByTestId(/^search\.active\.[^.]+(\.[^.]+)?\.label$/)
       .map((n) => n.props.children);
-    expect(labels).toEqual(['Kolkata', 'Bengaluru', 'Locum', '1+ yrs', '₹2+ LPA', 'Salary high to low']);
-    expect(screen.getByTestId('search.active.city.Kolkata')).toHaveAccessibleName('Kolkata, tap to remove');
+    // Review 2026-12-20: Kolkata and Bengaluru have quick chips above (selected there), so the row does not repeat them.
+    expect(labels).toEqual(['Locum', '1+ yrs', '₹2+ LPA', 'Salary high to low']);
+    expect(screen.getByTestId('search.quick.city.Kolkata')).toBeSelected();
+    expect(screen.getByTestId('search.quick.city.Bengaluru')).toBeSelected();
+    expect(screen.getByTestId('search.active.type.Locum')).toHaveAccessibleName('Locum, tap to remove');
     expect(ids()).toEqual(['d1']);
 
     await fireEvent.press(screen.getByTestId('search.active.type.Locum'));
@@ -703,7 +708,7 @@ describe('Search: quick filter chips (D36 item 21) and no counters (D36 items 28
     for (const id of ['type.Full-time', 'type.Part-time', 'salary']) {
       expect(within(quick).getByTestId(`search.quick.${id}`)).toBeOnTheScreen();
     }
-    expect(within(quick).getByTestId('search.quick.salary')).toHaveTextContent('10+ LPA');
+    expect(within(quick).getByTestId('search.quick.salary')).toHaveTextContent('₹10+ LPA');
     await fireEvent.press(screen.getByTestId('search.quick.type.Part-time'));
     expect(ids()).toEqual(['t1']);
     expect(screen.getByTestId('search.quick.type.Part-time')).toBeSelected();
@@ -723,5 +728,106 @@ describe('Search: quick filter chips (D36 item 21) and no counters (D36 items 28
     expect(screen.queryByTestId('search.count')).not.toBeOnTheScreen();
     expect(screen.queryByText(/Showing \d+ of/)).not.toBeOnTheScreen();
     expect(screen.queryByTestId('search.appFooter')).not.toBeOnTheScreen();
+  });
+});
+
+// Review of the D36 build (2026-12-20): fixes from the UX and code reviews.
+describe('Search: review fixes (D36)', () => {
+  it('the role and city picked at first start are defaults, not a search: Search still opens ready to type', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    useFirstRun.setState({ status: 'done', prefs: { category: 'Technicians', city: 'Pune' }, opened: false });
+    useFilterStore.getState().setCategory('Technicians');
+    useFilterStore.getState().setCity('Pune');
+    await search();
+    expect(await screen.findByTestId('search.ready')).toBeOnTheScreen();
+    // The city is there to search in, as a starting point.
+    expect(screen.getByTestId('search.city').props.value).toBe('Pune');
+    // Anything else is a search: a typed role shows results (still for the picked role, shown as its chip).
+    expect(screen.getByTestId('search.category')).toHaveTextContent('Technicians');
+    await fireEvent.changeText(screen.getByTestId('search.query'), 'lab');
+    expect(await screen.findByTestId('job.card.t1')).toBeOnTheScreen();
+  });
+
+  it('after applying (Search opened with applied=1) nothing searched: ready, but no keyboard over the toast', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await startSignedIn('/search?applied=1', 'search.screen');
+    expect(await screen.findByTestId('search.ready')).toBeOnTheScreen();
+    expect(screen.getByTestId('search.query').props.autoFocus).toBeFalsy();
+  });
+
+  it('coming back to results does not replay the unroll or remount the fields (stale state bug)', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await search();
+    await screen.findByTestId('search.ready');
+    await fireEvent.changeText(screen.getByTestId('search.query'), 'nurse');
+    await screen.findByTestId('job.card.n1');
+    const field = screen.getByTestId('search.query');
+    await act(async () => router.navigate('/'));
+    await screen.findByTestId('home.screen');
+    await act(async () => router.navigate('/search'));
+    await screen.findByTestId('job.card.n1');
+    expect(screen.getByTestId('search.query')).toBe(field);
+    expect(screen.getByTestId('search.query').props.autoFocus).toBeFalsy();
+  });
+
+  it("Home's search pill opens Search ready to type with the keyboard, also when Search was open before", async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await startSignedIn('/', 'home.screen');
+    await fireEvent.press(await screen.findByTestId('home.search'));
+    expect(await screen.findByTestId('search.ready')).toBeOnTheScreen();
+    expect(screen.getByTestId('search.query').props.autoFocus).toBe(true);
+  });
+
+  it('tapping the Search tab while on "See all jobs" goes back to ready to type', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await searchAll();
+    await screen.findByTestId('job.card.n1');
+    await fireEvent.press(screen.getByTestId('tabs.search'));
+    expect(await screen.findByTestId('search.ready')).toBeOnTheScreen();
+  });
+
+  it('ready screen: placeholders while the jobs load, the offline line without network', async () => {
+    installJobsBackend({ jobs: [nurse] });
+    server.use(
+      http.get(`${API}/api/jobs`, async () => {
+        await new Promise((r) => setTimeout(r, 400));
+        return HttpResponse.json([nurse]);
+      }),
+    );
+    await search();
+    expect(await screen.findByTestId('search.popular.loading')).toBeOnTheScreen();
+    expect(await screen.findByTestId('search.popular')).toBeOnTheScreen();
+    expect(screen.queryByTestId('search.popular.loading')).not.toBeOnTheScreen();
+  });
+
+  it('recent searches can be cleared', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await search();
+    await fireEvent.press(await screen.findByTestId('search.popular.role.Cardiologist'));
+    await fireEvent.changeText(screen.getByTestId('search.query'), '');
+    await fireEvent.press(await screen.findByTestId('search.recent.clear'));
+    expect(screen.queryByTestId('search.recent')).not.toBeOnTheScreen();
+    expect(useHistoryStore.getState().searches).toEqual([]);
+  });
+
+  it('a quick chip is not repeated as an active-filter chip under it', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await searchAll();
+    await screen.findByTestId('job.card.n1');
+    await fireEvent.press(screen.getByTestId('search.quick.type.Part-time'));
+    await fireEvent.press(screen.getByTestId('search.quick.salary'));
+    await fireEvent.press(screen.getByTestId('search.quick.city.Pune'));
+    expect(screen.queryByTestId('search.active')).not.toBeOnTheScreen();
+    // A filter from the panel that has no quick chip still shows there.
+    await act(async () => useFilterStore.getState().setMinExp(3));
+    expect(await screen.findByTestId('search.active')).toBeOnTheScreen();
+  });
+
+  it('the results heading: "All jobs" for everything, "Results" for a search', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await searchAll();
+    expect(await screen.findByTestId('search.heading')).toHaveTextContent('All jobs');
+    await fireEvent.changeText(screen.getByTestId('search.query'), 'nurse');
+    expect(screen.getByTestId('search.heading')).toHaveTextContent('Results');
   });
 });

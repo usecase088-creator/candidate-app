@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { openRoute } from '@/features/navigation/openRoute';
 import type { AppNotification } from '@/api/schemas/notifications';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -41,7 +42,7 @@ export function NotificationsScreen() {
     if (!n.read) markRead.mutate(n.id);
     // D36 item 23: the application it is about, not just the list.
     void routeFor(n).then((route) => {
-      if (route) router.push(route as never);
+      if (route) openRoute(router, route);
     });
   };
 

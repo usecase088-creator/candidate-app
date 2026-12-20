@@ -1,5 +1,4 @@
 import {
-  applicantsLine,
   experienceStat,
   formatExp,
   formatLPA,
@@ -47,15 +46,6 @@ describe('experienceStat (job details side card)', () => {
     expect(experienceStat({ experienceMin: 0, experienceMax: 0, experience: '2+ years' })).toBe('2+ years');
     expect(experienceStat({ experienceMin: null, experienceMax: null, experience: null })).toBe('—');
     expect(experienceStat({ experienceMin: 0, experienceMax: 0 })).toBe('—');
-  });
-});
-
-describe('applicantsLine', () => {
-  it('hidden at 0, singular at 1, plural above', () => {
-    expect(applicantsLine(0)).toBeNull();
-    expect(applicantsLine(undefined)).toBeNull();
-    expect(applicantsLine(1)).toBe('🧑‍⚕️ 1 person has already applied');
-    expect(applicantsLine(7)).toBe('🧑‍⚕️ 7 people have already applied');
   });
 });
 

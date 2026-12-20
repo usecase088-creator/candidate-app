@@ -133,7 +133,7 @@ describe('Saved jobs: removing', () => {
 });
 
 describe('Saved jobs: states', () => {
-  it('empty: the website text and "Find opportunities"', async () => {
+  it('empty: the website text and "Browse opportunities" (one wording with the link above a list)', async () => {
     installJobsBackend({ jobs: [a], saved: [] });
     const app = await open();
     expect(await screen.findByText('No saved jobs yet')).toBeOnTheScreen();
@@ -141,7 +141,7 @@ describe('Saved jobs: states', () => {
     // D32 round 2: the empty state carries the message; no "0 roles saved for later" above it.
     expect(screen.queryByTestId('saved.count')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('saved.browse')).not.toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Find opportunities' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Browse opportunities' }));
     await waitFor(() => expect(app.getPathname()).toBe('/'));
   });
 

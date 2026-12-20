@@ -4,9 +4,11 @@ import { router } from 'expo-router';
 import * as Network from 'expo-network';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { delay, http, HttpResponse } from 'msw';
-import { Share, StyleSheet } from 'react-native';
+import { Dimensions, Share, StyleSheet } from 'react-native';
 
+import { application } from '@/test/fixtures/applications';
 import { candidateMe, formProfile } from '@/test/fixtures/jobs';
+import { installApplicationsBackend } from '@/test/msw/applications';
 import { createGate } from '@/test/msw/gate';
 import { API } from '@/test/msw/handlers';
 import { installJobsBackend, makeJob } from '@/test/msw/jobs';
@@ -157,7 +159,7 @@ describe('Job details: content (website wording)', () => {
   it('Compensation: salary and experience; job type, location and posted only in the header', async () => {
     installJobsBackend({ jobs: [full] });
     await open();
-    await screen.findByText('Compensation');
+    await screen.findByTestId('job.compensation');
     expect(screen.getByTestId('job.salary')).toHaveTextContent('₹3–4.5 LPA');
     expect(field('job.experience')).toBeTruthy();
     expect(screen.getByTestId('job.experience')).toHaveTextContent('Experience: 1–5 yrs');
@@ -198,19 +200,19 @@ describe('Job details: content (website wording)', () => {
   it('applicants: hidden at 0, singular, plural', async () => {
     installJobsBackend({ jobs: [{ ...full, applicants: 1 }] });
     await open();
-    expect(await screen.findByText('🧑‍⚕️ 1 person has already applied')).toBeOnTheScreen();
+    expect(await screen.findByText('1 person has already applied')).toBeOnTheScreen();
   });
 
   it('applicants plural', async () => {
     installJobsBackend({ jobs: [full] });
     await open();
-    expect(await screen.findByText('🧑‍⚕️ 7 people have already applied')).toBeOnTheScreen();
+    expect(await screen.findByText('7 people have already applied')).toBeOnTheScreen();
   });
 
   it('no applicants line when nobody applied', async () => {
     installJobsBackend({ jobs: [{ ...full, applicants: 0 }] });
     await open();
-    await screen.findByText('Compensation');
+    await screen.findByTestId('job.compensation');
     expect(screen.queryByText(/already applied/)).not.toBeOnTheScreen();
   });
 
@@ -346,8 +348,9 @@ describe('Job details: D33 layout (website job page)', () => {
       'job.section.responsibilities',
       'job.section.requirements',
       'job.section.perks',
-      'job.section.hospital',
+      // Review 2026-12-20: the same order as the quick tabs (Overview · Salary · Hospital · Match).
       'job.compensation',
+      'job.section.hospital',
       'job.match',
     ]);
     for (const id of order) {
@@ -356,7 +359,7 @@ describe('Job details: D33 layout (website job page)', () => {
         borderRadius: radius.card,
       });
     }
-    for (const label of ['About the role', 'About Seed City Hospital', 'Compensation', 'Match insights']) {
+    for (const label of ['About the role', 'About Seed City Hospital', 'Salary', 'Match insights']) {
       const style = flat(screen.getByText(label).props.style);
       // Was the website's 12-pt uppercase muted label; the client approved plain headings (D36 item 11).
       expect(style.textTransform).toBeUndefined();
@@ -425,7 +428,7 @@ describe('Job details: Apply Now and Save', () => {
   it('Save job: the heart turns to saved at once and the job is saved', async () => {
     const backend = installJobsBackend({ jobs: [full] });
     await open();
-    await screen.findByText('Compensation');
+    await screen.findByTestId('job.compensation');
     await waitFor(() => expect(backend.calls).toContain('GET /api/saved-jobs'));
     await fireEvent.press(screen.getByTestId('job.savebutton'));
     await waitFor(() =>
@@ -443,7 +446,7 @@ describe('Job details: Apply Now and Save', () => {
     installJobsBackend({ jobs: [full] });
     server.use(http.post(`${API}/api/saved-jobs`, () => HttpResponse.json({ error: 'x' }, { status: 500 })));
     await open();
-    await screen.findByText('Compensation');
+    await screen.findByTestId('job.compensation');
     await fireEvent.press(screen.getByTestId('job.savebutton'));
     expect(await screen.findByText('Failed to save job')).toBeOnTheScreen();
     expect(screen.getByLabelText('Save job')).toBeOnTheScreen();
@@ -473,7 +476,7 @@ describe('Job details: similar opportunities', () => {
   it('no section when there is nothing similar, or the job has no category', async () => {
     const backend = installJobsBackend({ jobs: [{ ...full, category: null }, similar1] });
     await open();
-    await screen.findByText('Compensation');
+    await screen.findByTestId('job.compensation');
     expect(screen.queryByText('Similar opportunities')).not.toBeOnTheScreen();
     expect(backend.calls.filter((c) => c.includes('category='))).toEqual([]);
   });
@@ -700,5 +703,67 @@ describe('Job details: D36 client round', () => {
       }),
     );
     share.mockRestore();
+  });
+});
+
+// Review of the D36 build (2026-12-20).
+describe('Job details: review fixes (D36)', () => {
+  const scrollTo = (y: number) =>
+    fireEvent.scroll(screen.getByTestId('job.screen.scroll'), {
+      nativeEvent: {
+        contentOffset: { x: 0, y },
+        contentSize: { width: 360, height: 2000 },
+        layoutMeasurement: { width: 360, height: 700 },
+      },
+    });
+  const place = (id: string, y: number) =>
+    fireEvent(screen.getByTestId(id), 'layout', {
+      nativeEvent: { layout: { x: 16, y, width: 328, height: 150 } },
+    });
+
+  it('the highlighted tab is the section in view, in the same order as the page', async () => {
+    installJobsBackend({ jobs: [full] });
+    await open();
+    await place('job.header', 12);
+    await place('job.compensation', 500);
+    await place('job.section.hospital', 800);
+    await place('job.match', 1000);
+    await scrollTo(600);
+    expect(screen.getByTestId('job.tab.salary').props.accessibilityState).toMatchObject({ selected: true });
+    await scrollTo(820);
+    expect(screen.getByTestId('job.tab.hospital').props.accessibilityState).toMatchObject({ selected: true });
+    const labels = screen.getAllByTestId(/^job\.tab\.[a-z]+$/).map((t) => t.props.testID as string);
+    expect(labels).toEqual(['job.tab.overview', 'job.tab.salary', 'job.tab.hospital', 'job.tab.match']);
+  });
+
+  it('the salary is shown once, in its section, not again in the bar (also on a wide phone at normal text)', async () => {
+    const dims = jest
+      .spyOn(Dimensions, 'get')
+      .mockImplementation(() => ({ width: 412, height: 900, scale: 3, fontScale: 1 }));
+    installJobsBackend({ jobs: [full] });
+    await open();
+    await screen.findByTestId('job.compensation');
+    expect(within(screen.getByTestId('job.bar')).queryByText(/₹/)).toBeNull();
+    expect(screen.getAllByText(/₹/)).toHaveLength(1);
+    dims.mockRestore();
+  });
+
+  it('a job the user already applied to: "Applied · View application" opens the application', async () => {
+    installJobsBackend({ jobs: [full] });
+    installApplicationsBackend({ apps: [application({ id: 'app-1', jobId: 'j1' })] as never });
+    await open();
+    const button = await screen.findByText('Applied · View application');
+    expect(screen.queryByText('Apply Now')).toBeNull();
+    await fireEvent.press(button);
+    expect(screen).toHavePathname('/application/app-1');
+  });
+
+  it('a guest is asked to sign in to see the match, not to complete a profile', async () => {
+    installJobsBackend({ jobs: [makeJob({ id: 'j1', matchPercent: null })] });
+    const { renderRouter } = jest.requireActual('expo-router/testing-library');
+    const { appRoutes } = jest.requireActual('@/test/appRoutes');
+    await renderRouter(appRoutes, { initialUrl: '/job/j1' });
+    expect(await screen.findByText('Sign in to see how well you match.')).toBeOnTheScreen();
+    expect(screen.queryByText('Complete your profile for a personalized match.')).toBeNull();
   });
 });

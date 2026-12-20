@@ -1,4 +1,4 @@
-// "My Applications" (website: routes/applications.tsx): count, the nine tabs with counts, one card per application.
+// The Applied part of My jobs (website "My Applications", routes/applications.tsx): count, the status tabs with counts, one card per application.
 // The title is drawn by the TopBar (D32). Loading, error, offline and empty states are the app's own (the website
 // only has an error state here). The list stays in the server's order, newest first: a fresh application must be
 // the first row after Quick Apply (see APPLICATIONS_LIST_PROPS), so "needs you" is said by the amber pill and the

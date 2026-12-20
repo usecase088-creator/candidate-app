@@ -21,6 +21,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
 import { LogoTile } from '@/components/ui/LogoTile';
 import { hospitalLine } from '@/lib/hospitalLine';
+import { SITE } from '@/lib/site';
 import { Pill } from '@/components/ui/Pill';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Screen } from '@/components/ui/Screen';
@@ -36,14 +37,14 @@ import { MatchRing } from '../components/MatchRing';
 import { SaveButton } from '../components/SaveButton';
 import { queryView } from '../hooks/queryView';
 import { useJob, useMatchProfile, useSimilarJobs } from '../hooks/useJobsData';
+import { useAppliedId } from '../hooks/useAppliedJobs';
 import { useSavedIdSet, useToggleSave } from '../hooks/useSavedJobs';
-import { applicantsLine, experienceStat, htmlToText, jobAgeDays, postedLabel } from '../logic/format';
-import { salaryFitsActionBar } from '../logic/layout';
+import { applicantsText } from '../logic/applicants';
+import { experienceStat, htmlToText, jobAgeDays, postedLabel } from '../logic/format';
 import { matchBreakdown, type MatchBreakdown } from '../logic/match';
 import { useOpenJob } from '../useOpenJob';
 
 /** Website jobs.$jobId.tsx prints the raw numbers on the details page (cards use formatLPA). */
-const salaryOf = (job: Job) => `₹${job.salaryMin}–${job.salaryMax} LPA`;
 
 const ICONS = {
   seal: { ios: 'checkmark.seal.fill', android: 'verified', web: 'verified' },
@@ -59,7 +60,7 @@ const ICONS = {
 } as const;
 
 /** The website's public job page (candidates routes/jobs.$jobId.tsx): what "Share job" sends. */
-const WEBSITE_JOB_URL = 'https://apronhanger.work/jobs/';
+const WEBSITE_JOB_URL = `${SITE}/jobs/`;
 /** The pushed screen's short title (pushedScreens.ts) until the role scrolls into the top bar. */
 const SHORT_TITLE = 'Job details';
 /** Height of the quick tabs strip; a tab scrolls its section to just under it. */
@@ -103,9 +104,14 @@ export function JobDetailsScreen() {
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = e.nativeEvent.contentOffset.y;
     setPast(headerBottom > 0 && y > cardsTop + headerBottom);
-    const reached = tabs.filter((t) => (anchors[t] ?? Infinity) + cardsTop - TABS_HEIGHT <= y + 1);
-    const last = reached.at(-1);
-    if (last) setActive(last);
+    // Review 2026-12-20: the section in view is the passed one that starts lowest, whatever the tab order.
+    let current: TabId | undefined;
+    for (const t of tabs) {
+      const top = anchors[t];
+      if (top === undefined || top + cardsTop - TABS_HEIGHT > y + 1) continue;
+      if (current === undefined || top > (anchors[current] ?? -Infinity)) current = t;
+    }
+    if (current) setActive(current);
   };
 
   const anchor = (tab: TabId) => (e: LayoutChangeEvent) => {
@@ -264,7 +270,9 @@ function Details({
   const openJob = useOpenJob();
   const similar = useSimilarJobs(job);
   const { data: profile } = useMatchProfile();
-  const applicants = applicantsLine(job.applicants);
+  // Same words as on the job cards (review 2026-12-20: the job page had an emoji the cards did not).
+  const applicants = applicantsText(job.applicants);
+  const signedIn = useIsSignedIn();
   const experience = experienceStat(job);
   const why = job.matchPercent ? matchBreakdown(job, profile) : null;
 
@@ -343,15 +351,10 @@ function Details({
           </Section>
         )}
 
-        {job.hospitalAbout ? (
-          <Section id="hospital" title={`About ${job.hospital}`} onLayout={anchor('hospital')}>
-            <AppText style={styles.prose}>{job.hospitalAbout}</AppText>
-          </Section>
-        ) : null}
-
         {/* D36 item 11: job type, location and posted are in the header; the website repeats them here in tiles. */}
         <Card testID="job.compensation" style={styles.sectionCard} onLayout={anchor('salary')}>
-          <SectionLabel>Compensation</SectionLabel>
+          {/* Review 2026-12-20: named like its quick tab ("Salary"); the website calls it "Compensation". */}
+          <SectionLabel>Salary</SectionLabel>
           <AppText testID="job.salary" variant="title" accessibilityRole="text" tabular>
             {`₹${job.salaryMin}–${job.salaryMax}`}
             <AppText testID="job.salary.unit" variant="body" weight="medium" color="mutedForeground">
@@ -373,6 +376,12 @@ function Details({
           ) : null}
         </Card>
 
+        {job.hospitalAbout ? (
+          <Section id="hospital" title={`About ${job.hospital}`} onLayout={anchor('hospital')}>
+            <AppText style={styles.prose}>{job.hospitalAbout}</AppText>
+          </Section>
+        ) : null}
+
         <Card testID="job.match" style={styles.sectionCard} onLayout={anchor('match')}>
           <SectionLabel>Match insights</SectionLabel>
           {job.matchPercent ? (
@@ -387,7 +396,12 @@ function Details({
               {why ? <WhyMatch why={why} /> : null}
             </>
           ) : (
-            <AppText>Complete your profile for a personalized match.</AppText>
+            // A guest has no profile to complete yet (review 2026-12-20).
+            <AppText>
+              {signedIn
+                ? 'Complete your profile for a personalized match.'
+                : 'Sign in to see how well you match.'}
+            </AppText>
           )}
         </Card>
       </View>
@@ -412,23 +426,12 @@ function ActionBar({ job }: { job: Job }) {
   const signedIn = useIsSignedIn();
   const savedIds = useSavedIdSet();
   const { toggle } = useToggleSave();
-  const { width, fontScale } = useWindowDimensions();
+  const applied = useAppliedId(job.id);
   const closed = job.status === 'Closed';
-  // At 320-375 pt, with large text or a closed job, two buttons already fill the bar: the salary stays in the
-  // Compensation section.
-  const roomForSalary = salaryFitsActionBar(width, fontScale, closed);
 
+  // Review 2026-12-20: the salary sits in its own section, once; the bar holds the actions only.
   return (
-    <StickyActionBar
-      testID="job.bar"
-      leading={
-        roomForSalary ? (
-          <AppText variant="rowTitle" tabular numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-            {salaryOf(job)}
-          </AppText>
-        ) : undefined
-      }
-    >
+    <StickyActionBar testID="job.bar">
       {/* Review D35 (#15): one action group: a square heart, then Apply Now across the rest. */}
       <View style={styles.barRow}>
         <SaveButton
@@ -438,19 +441,31 @@ function ActionBar({ job }: { job: Job }) {
           onPress={() => toggle(job)}
         />
         <View testID="job.apply.slot" style={styles.flex}>
-          <Button
-            testID="job.apply"
-            label={closed ? 'Position closed' : 'Apply Now'}
-            size="md"
-            disabled={closed}
-            haptic="medium"
-            magnetic
-            onPress={() =>
-              signedIn
-                ? router.push({ pathname: '/apply/[jobId]', params: { jobId: job.id } })
-                : goToSignIn(`/apply/${job.id}`)
-            }
-          />
+          {applied ? (
+            // Already applied: point at the application instead of a second Apply (review 2026-12-20).
+            <Button
+              testID="job.applied"
+              label="Applied · View application"
+              accessibilityLabel="Applied. View application"
+              size="md"
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/application/[id]', params: { id: applied } })}
+            />
+          ) : (
+            <Button
+              testID="job.apply"
+              label={closed ? 'Position closed' : 'Apply Now'}
+              size="md"
+              disabled={closed}
+              haptic="medium"
+              magnetic
+              onPress={() =>
+                signedIn
+                  ? router.push({ pathname: '/apply/[jobId]', params: { jobId: job.id } })
+                  : goToSignIn(`/apply/${job.id}`)
+              }
+            />
+          )}
         </View>
       </View>
     </StickyActionBar>

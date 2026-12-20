@@ -1,6 +1,6 @@
 // Client review 2026-12-12 (phone screenshots g02-g06): brand on every auth screen, website text sizes, field icons.
 import { useFonts } from 'expo-font';
-import { renderRouter, screen } from 'expo-router/testing-library';
+import { renderRouter, screen, within } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
 import { StyleSheet } from 'react-native';
 
@@ -43,17 +43,15 @@ describe('brand header (client point 10; website auth.tsx mobile brand header)',
 describe('website text sizes', () => {
   it('mode tabs use the small 12-pt website label', async () => {
     await open('/login', 'login.screen');
-    expect(flat(screen.getByText('Sign In').props.style)).toMatchObject({ fontSize: fontSizes.sm.fontSize });
-    expect(flat(screen.getByText('Create Account').props.style)).toMatchObject({ fontSize: fontSizes.sm.fontSize });
+    expect(flat(within(screen.getByTestId('auth.tabs')).getByText('Sign in').props.style)).toMatchObject({ fontSize: fontSizes.sm.fontSize });
+    expect(flat(within(screen.getByTestId('auth.tabs')).getByText('Create account').props.style)).toMatchObject({ fontSize: fontSizes.sm.fontSize });
   });
 
-  // Client review D35 (g03): the card became one line; the long pitch is gone (the tabs already offer sign-up).
-  it('"New to ApronHanger?" is one muted 14-pt line beside the link', async () => {
+  // Client review D35 (g03): the long pitch is gone. Review of 6b83470 (UX 8): so is the "New to ApronHanger?" line and
+  // its button, because the "Create account" tab already offers sign-up.
+  it('no sign-up card, line or second button under the form (the tab offers sign-up)', async () => {
     await open('/login', 'login.screen');
-    expect(flat(screen.getByText('New to ApronHanger?').props.style)).toMatchObject({
-      fontSize: fontSizes.base.fontSize,
-      color: colors.mutedForeground,
-    });
+    expect(screen.queryByText('New to ApronHanger?')).toBeNull();
     expect(screen.queryByText(/Build your verified candidate profile/)).toBeNull();
   });
 

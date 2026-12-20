@@ -6,7 +6,7 @@ import { getAnimatedStyle } from 'react-native-reanimated';
 
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
-import { TABS, type Tab } from '../../logic/status';
+import { APPLIED_TABS, TABS, type Tab } from '../../logic/status';
 import { StatusTabs } from '../StatusTabs';
 
 let mockReduceMotion = false;
@@ -26,9 +26,9 @@ const advance = async (ms: number) => {
   });
 };
 
-/** Every tab is 90 wide, side by side from x = 16. */
+/** Every tab on the bar (My jobs > Applied has no "Interview Scheduled" tab: Interviews is its own part) is 90 wide, side by side from x = 16. */
 async function layOut() {
-  for (const [i, t] of TABS.entries()) {
+  for (const [i, t] of APPLIED_TABS.entries()) {
     const slug = t.toLowerCase().replace(/\s+/g, '-');
     await fireEvent(screen.getByTestId(`applications.tab.${slug}`), 'layout', {
       nativeEvent: { layout: { x: 16 + i * (WIDTH + 4), y: 0, width: WIDTH, height: 44 } },

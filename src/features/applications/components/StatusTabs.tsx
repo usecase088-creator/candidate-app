@@ -12,7 +12,7 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { AppText } from '@/components/ui/Text';
 import { colors, radius, spacing } from '@/theme/tokens';
 
-import { TABS, type Tab } from '../logic/status';
+import { APPLIED_TABS, type Tab } from '../logic/status';
 
 export const tabSlug = (tab: Tab) => tab.toLowerCase().replace(/\s+/g, '-');
 
@@ -91,7 +91,7 @@ export function StatusTabs({ value, counts, onChange }: Props) {
           pointerEvents="none"
           style={[styles.pill, pillStyle]}
         />
-        {TABS.map((t) => {
+        {APPLIED_TABS.map((t) => {
           const isActive = value === t;
           const id = `applications.tab.${tabSlug(t)}`;
           return (

@@ -306,6 +306,25 @@ describe('submitting', () => {
     });
   });
 
+  // Review of 6b83470 (bug 6): the move to Search waits a moment for the check mark; leaving the screen in that moment
+  // cancels it (as on the chooser), so Back is not followed by a jump to Search.
+  it('going back during the success moment stays where the user went back to', async () => {
+    setup();
+    await startSignedIn('/job/job-2', 'job.screen');
+    await act(async () => router.push('/apply/job-2/upload'));
+    await screen.findByTestId('apply.upload.screen');
+    pickPdf();
+    await choose();
+    await screen.findByText('my-cv.pdf');
+    await fireEvent.press(screen.getByTestId('apply.upload.submit'));
+    await screen.findByText('Application submitted with your CV!');
+    await act(async () => router.back());
+    expect(await screen.findByTestId('job.screen')).toBeOnTheScreen();
+    // Longer than the success moment (PROGRESS.successMs); findBy waits with real or fake timers alike.
+    await expect(screen.findByTestId('search.screen', {}, { timeout: 1500 })).rejects.toThrow();
+    expect(screen.getByTestId('job.screen')).toBeOnTheScreen();
+  });
+
   it('sends the email exactly as typed (no lowercasing)', async () => {
     const backend = setup();
     await open();

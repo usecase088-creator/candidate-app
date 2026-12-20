@@ -136,10 +136,10 @@ describe('phone step', () => {
     await expectToast('Network error. Please try again.');
   });
 
-  it('"Back to Sign In" returns to login', async () => {
+  it('"Back to Sign in" returns to login', async () => {
     await open();
     // D33: website place, under the Send OTP button inside the form, still a 44-pt target; spoken name = website text.
-    expect(screen.getByRole('button', { name: 'Back to Sign In' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Back to Sign in' })).toBeOnTheScreen();
     expect(within(screen.getByTestId('forgot.form')).getByTestId('forgot.back')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('forgot.back'));
     expect(await screen.findByTestId('login.screen')).toBeOnTheScreen();

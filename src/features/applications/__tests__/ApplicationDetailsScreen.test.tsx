@@ -225,8 +225,11 @@ describe('Application details: loading, not found, error, offline', () => {
     setup([applied]);
     await open('does-not-exist');
     expect(await screen.findByText('Application not found')).toBeOnTheScreen();
+    // Review of 6b83470 (UX 6): "My jobs", on its Applied part.
+    expect(screen.getByTestId('application.notfound.back')).toHaveTextContent('My jobs');
     await fireEvent.press(screen.getByTestId('application.notfound.back'));
     expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    expect(screen.getByTestId('myjobs.segment.applied')).toBeSelected();
   });
 
   it('a failed load shows Try Again, and Try Again loads it', async () => {
@@ -261,7 +264,7 @@ describe('Application details: dates on the steps (D36)', () => {
     setup([interviewVirtual]);
     await open(interviewVirtual.id);
     const row = (i: number) => within(screen.getByTestId(`application.timeline.row.${i}`));
-    expect((await screen.findByTestId('application.timeline.row.0'))).toBeOnTheScreen();
+    expect(await screen.findByTestId('application.timeline.row.0')).toBeOnTheScreen();
     expect(row(0).getByText('21 Oct 2026')).toBeOnTheScreen();
     expect(row(1).getByText('23 Oct 2026')).toBeOnTheScreen();
     expect(row(2).getByText('Scheduled for 30 Oct 2026, 7:30 pm')).toBeOnTheScreen();
@@ -288,6 +291,28 @@ describe('Application details: dates on the steps (D36)', () => {
     await open(moved.id);
     const row = within(await screen.findByTestId('application.timeline.row.2'));
     expect(row.getByText('Scheduled for 30 Oct 2026, 7:30 pm')).toBeOnTheScreen();
+    expect(row.getByText('Moved from 28 Oct 2026, 2:30 pm')).toBeOnTheScreen();
+  });
+
+  // Review 2026-12-20 (bug #9): a history that repeats a slot, or lists the current one, showed the same line twice
+  // (and React warned about the duplicate key). Each earlier slot shows once; the current one is not "moved from".
+  it('a repeated or current slot in the history is listed once, or not at all', async () => {
+    const moved = {
+      ...interviewVirtual,
+      status: 'InterviewRescheduled',
+      interviewHistory: {
+        rescheduleCount: 3,
+        history: [
+          { interviewDate: '2026-10-28T09:00:00.000Z' },
+          { interviewDate: '2026-10-28T09:00:00.000Z' },
+          { interviewDate: interviewVirtual.interviewDate },
+        ],
+      },
+    };
+    setup([moved]);
+    await open(moved.id);
+    const row = within(await screen.findByTestId('application.timeline.row.2'));
+    expect(row.getAllByText(/^Moved from/)).toHaveLength(1);
     expect(row.getByText('Moved from 28 Oct 2026, 2:30 pm')).toBeOnTheScreen();
   });
 

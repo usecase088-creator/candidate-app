@@ -187,23 +187,7 @@ export default function Login() {
           />
           {success && <LottieAnimation testID="login.success" name="authSuccess" size={64} />}
         </View>
-
-        {/* D36 item 27 (client approved 2026-12-20): no trust strip; "Create an account" is an app button, not a link. */}
-        <View style={styles.footer}>
-          <View testID="login.signupLine" style={styles.signupLine}>
-            <AppText color="mutedForeground" align="center">
-              New to ApronHanger?
-            </AppText>
-            <Button
-              testID="login.signup"
-              label="Create an account"
-              variant="outline"
-              fullWidth
-              disabled={working}
-              onPress={() => router.replace('/signup')}
-            />
-          </View>
-        </View>
+        {/* D36 item 27: no trust strip. Review of 6b83470 (UX 8): no second "Create an account" button, the tab does it. */}
       </View>
     </Screen>
   );
@@ -216,6 +200,4 @@ const styles = StyleSheet.create({
   fields: { gap: spacing['4'] },
   labelLink: { marginVertical: -spacing['2'] },
   // Pushed to the bottom of a tall screen; on a short one it follows the form.
-  footer: { marginTop: 'auto', gap: spacing['4'] },
-  signupLine: { gap: spacing['2'] },
 });

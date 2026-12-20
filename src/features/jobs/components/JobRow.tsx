@@ -8,6 +8,7 @@ import { LogoTile } from '@/components/ui/LogoTile';
 import { AppText } from '@/components/ui/Text';
 import { colors, ICON_BUTTON, logoTints, radius, spacing } from '@/theme/tokens';
 
+import { useAppliedId } from '../hooks/useAppliedJobs';
 import { formatExp, formatLPA, jobAgeDays, postedLabel } from '../logic/format';
 import { applicantsText, isEarlyApplicantJob } from '../logic/applicants';
 import { MatchRing } from './MatchRing';
@@ -19,6 +20,7 @@ const LOGO = 40;
 const RING = 40;
 const PIN = { ios: 'mappin', android: 'location_on', web: 'location_on' } as const;
 const EARLY_LABEL = 'Be an early applicant';
+const APPLIED_LABEL = 'Applied';
 
 /** Website pill-blue / pill-indigo / pill-violet (styles.css): soft fill, AA text, a 1-pt border in the text hue. */
 const TAGS = {
@@ -27,6 +29,7 @@ const TAGS = {
   salary: { bg: logoTints[5].bg, fg: logoTints[5].fg },
   shift: { bg: colors.muted, fg: colors.foreground },
   early: { bg: colors.successSoft, fg: colors.successText },
+  applied: { bg: colors.indigoSoft, fg: colors.indigoText },
 } as const;
 
 type Props = {
@@ -44,7 +47,8 @@ type Props = {
  * (item 14), shift and sub-speciality (item 20). The whole card is one button; the save heart is a sibling target over
  * the top-right corner, never nested (a button inside a button hides it from TalkBack and VoiceOver).
  * testIDs: `job.card|open|title|save|match|logo|verified|specialty|bottom|applicants.{id}`, pills
- * `job.type|exp|salary|shift|early.{id}`.
+ * `job.type|exp|salary|shift|early|applied.{id}`. Review 2026-12-20 (UX #3): a job the user applied to shows "Applied"
+ * instead of the early-applicant tag.
  */
 function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
   const large = useWindowDimensions().fontScale > 1.3;
@@ -52,7 +56,8 @@ function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
   const salary = formatLPA(job.salaryMin, job.salaryMax);
   const match = job.matchPercent != null ? `${Math.round(job.matchPercent)}% match` : null;
   const applicants = applicantsText(job.applicants);
-  const early = isEarlyApplicantJob(job.applicants);
+  const applied = useAppliedId(job.id) != null;
+  const early = !applied && isEarlyApplicantJob(job.applicants);
   const specialty = [job.specialty, job.subSpecialty].filter(Boolean).join(' · ');
   const spoken = [
     `${job.role} at ${job.hospital}`,
@@ -61,6 +66,7 @@ function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
     job.location,
     salary,
     match,
+    applied ? APPLIED_LABEL : null,
     early ? EARLY_LABEL : null,
   ]
     .filter(Boolean)
@@ -68,26 +74,40 @@ function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
 
   return (
     <View testID={`job.card.${job.id}`} style={styles.wrap}>
-      <Card testID={`job.open.${job.id}`} accessibilityLabel={spoken} onPress={() => onOpen(job)}>
+      <Card
+        testID={`job.open.${job.id}`}
+        accessibilityLabel={spoken}
+        onPress={() => onOpen(job)}
+        style={styles.card}
+      >
         <View testID={`job.top.${job.id}`} style={[styles.top, large && styles.topStacked]}>
           <LogoTile testID={`job.logo.${job.id}`} name={job.hospital} uri={job.hospitalLogoUrl} size={LOGO} />
           <View style={[styles.who, large && styles.whoStacked]}>
-            <View style={styles.hospital}>
-              <AppText variant="secondary" weight="semibold" numberOfLines={2} style={styles.shrink}>
-                {job.hospital}
-              </AppText>
-              {job.hospitalVerified ? (
-                <View testID={`job.verified.${job.id}`}>
-                  <VerifiedBadge />
-                </View>
-              ) : null}
-            </View>
-            {job.location ? (
-              <View style={styles.place}>
-                <Icon name={PIN} tintColor={colors.mutedForeground} size={12} />
-                <AppText variant="secondary" color="mutedForeground" numberOfLines={2} style={styles.shrink}>
-                  {job.location}
-                </AppText>
+            <AppText variant="secondary" weight="semibold" numberOfLines={2}>
+              {job.hospital}
+            </AppText>
+            {/* Phone check 2026-12-20: after a long hospital name "Verified" took a line of its own; the place line
+                is short, so the badge sits there. */}
+            {job.location || job.hospitalVerified ? (
+              <View testID={`job.place.${job.id}`} style={styles.place}>
+                {job.location ? (
+                  <View style={styles.pin}>
+                    <Icon name={PIN} tintColor={colors.mutedForeground} size={12} />
+                    <AppText
+                      variant="secondary"
+                      color="mutedForeground"
+                      numberOfLines={1}
+                      style={styles.shrink}
+                    >
+                      {job.location}
+                    </AppText>
+                  </View>
+                ) : null}
+                {job.hospitalVerified ? (
+                  <View testID={`job.verified.${job.id}`}>
+                    <VerifiedBadge />
+                  </View>
+                ) : null}
               </View>
             ) : null}
           </View>
@@ -112,24 +132,34 @@ function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
           {experience ? <Tag testID={`job.exp.${job.id}`} label={experience} tone={TAGS.exp} /> : null}
           {salary ? <Tag testID={`job.salary.${job.id}`} label={salary} tone={TAGS.salary} tabular /> : null}
           {job.shift ? <Tag testID={`job.shift.${job.id}`} label={job.shift} tone={TAGS.shift} /> : null}
+          {applied ? (
+            <Tag testID={`job.applied.${job.id}`} label={APPLIED_LABEL} tone={TAGS.applied} />
+          ) : null}
           {early ? <Tag testID={`job.early.${job.id}`} label={EARLY_LABEL} tone={TAGS.early} /> : null}
         </View>
 
         <View testID={`job.bottom.${job.id}`} style={styles.bottom}>
-          <View style={styles.shrink}>
+          {/* Phone check 2026-12-20 (item 12): age and applicants share one line, so the card is a row shorter. */}
+          <View testID={`job.meta.${job.id}`} style={styles.meta}>
             <AppText variant="caption" weight="regular" color="mutedForeground">
               {postedLabel(jobAgeDays(job))}
             </AppText>
             {applicants ? (
-              <AppText
-                testID={`job.applicants.${job.id}`}
-                variant="caption"
-                weight="regular"
-                color="mutedForeground"
-                numberOfLines={2}
-              >
-                {applicants}
-              </AppText>
+              <>
+                <AppText variant="caption" weight="regular" color="mutedForeground">
+                  ·
+                </AppText>
+                <AppText
+                  testID={`job.applicants.${job.id}`}
+                  variant="caption"
+                  weight="regular"
+                  color="mutedForeground"
+                  numberOfLines={1}
+                  style={styles.shrink}
+                >
+                  {applicants}
+                </AppText>
+              </>
             ) : null}
           </View>
           {job.matchPercent != null ? (
@@ -172,6 +202,9 @@ export const JobRow = memo(JobRowView);
 const styles = StyleSheet.create({
   // Website: separate cards, 16-pt side margins, 12-pt gap (client #4).
   wrap: { marginHorizontal: spacing['4'], marginBottom: spacing['3'] },
+  // D36 item 12: 12 pt at top and bottom (16 at the sides), so more cards fit on a screen.
+  card: { paddingVertical: spacing['3'] },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'], flexShrink: 1 },
   // Room on the right for the save heart that sits over the corner.
   // Large text: the hospital block goes under the logo at full width, so Android never splits a word (phone, 2026-12-20).
   topStacked: { flexDirection: 'column' },
@@ -183,14 +216,14 @@ const styles = StyleSheet.create({
     paddingRight: ICON_BUTTON - spacing['2'],
   },
   who: { flex: 1, gap: spacing['1'] },
-  hospital: {
+  place: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    columnGap: spacing['1'] + spacing['0.5'],
+    columnGap: spacing['2'],
     rowGap: spacing['0.5'],
   },
-  place: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'] },
+  pin: { flexDirection: 'row', alignItems: 'center', gap: spacing['1'], flexShrink: 1 },
   shrink: { flexShrink: 1 },
   role: { marginTop: spacing['2'] },
   tags: {
@@ -202,8 +235,8 @@ const styles = StyleSheet.create({
   tag: {
     borderWidth: 1,
     borderRadius: radius.full,
-    paddingHorizontal: spacing['2'] + spacing['0.5'],
-    paddingVertical: spacing['1'],
+    paddingHorizontal: spacing['2'],
+    paddingVertical: spacing['0.5'],
   },
   // D36 item 12: no rule and no "View Details" button: a shorter card, so three or more fit on a phone screen.
   bottom: {

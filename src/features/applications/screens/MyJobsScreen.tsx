@@ -1,5 +1,5 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { SavedJobsScreen } from '@/features/jobs/screens/SavedJobsScreen';
@@ -15,15 +15,19 @@ import { ApplicationsScreen } from './ApplicationsScreen';
  * interviews` opens a part directly.
  */
 export function MyJobsScreen() {
+  const router = useRouter();
   const params = useLocalSearchParams<{ view?: string }>();
   const asked = isMyJobsView(params.view) ? params.view : undefined;
   const [view, setView] = useState<MyJobsView>(asked ?? 'applied');
-  // A new `?view=` (a link while the tab is open) switches the part; adjusted while rendering, not in an effect.
-  const [lastAsked, setLastAsked] = useState(asked);
-  if (asked !== lastAsked) {
-    setLastAsked(asked);
-    if (asked) setView(asked);
-  }
+  // A link names its part (`?view=`). Review of 6b83470 (UX 6): it wins on every arrival, also when the same link came
+  // before and the user then moved to another part; the param is then cleared so the tab button keeps the user's part.
+  useFocusEffect(
+    useCallback(() => {
+      if (!asked) return;
+      setView(asked);
+      router.setParams({ view: undefined });
+    }, [asked, router]),
+  );
 
   return (
     <View testID="myjobs.screen" style={styles.screen}>
@@ -32,9 +36,10 @@ export function MyJobsScreen() {
         {view === 'saved' ? (
           <SavedJobsScreen embedded />
         ) : view === 'interviews' ? (
-          <ApplicationsScreen only="interviews" />
+          // Separate instances (review of 6b83470, bug 3): a status tab picked in Applied must not filter Interviews.
+          <ApplicationsScreen key="interviews" only="interviews" />
         ) : (
-          <ApplicationsScreen />
+          <ApplicationsScreen key="applied" />
         )}
       </View>
     </View>

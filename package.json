@@ -87,6 +87,7 @@
     "e2e:android": "adb reverse tcp:3000 tcp:3000 && adb reverse tcp:8081 tcp:8081 && maestro test e2e/maestro",
     "backend:local": "node scripts/backend-local.ts",
     "drift-check": "jest --config tests/drift/jest.config.js",
+    "phone:mock": "jest --testMatch \"**/mockApi.phone.ts\" --testTimeout=86400000 --watchAll=false",
     "staging:sync": "node scripts/staging-sync.ts",
     "staging:deploy": "node scripts/staging-deploy.ts"
   },

@@ -49,7 +49,8 @@ export function WelcomeScreen() {
             Welcome to ApronHanger
           </AppText>
           <AppText color="mutedForeground">
-            Pick your role and city so Home shows the right jobs first. You can change them any time in Search.
+            Pick your role and city to start with: Home shows jobs for your role, and Search starts in your city. You
+            can change both any time.
           </AppText>
         </View>
 

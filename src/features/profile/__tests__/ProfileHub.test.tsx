@@ -4,7 +4,7 @@
 import Constants from 'expo-constants';
 import { useFonts } from 'expo-font';
 import * as WebBrowser from 'expo-web-browser';
-import { fireEvent, screen, within } from 'expo-router/testing-library';
+import { act, fireEvent, screen, waitFor, within , renderRouter } from 'expo-router/testing-library';
 import { http, HttpResponse } from 'msw';
 import { Linking } from 'react-native';
 
@@ -15,6 +15,8 @@ import { API } from '@/test/msw/handlers';
 import { installJobsBackend } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
+import { appRoutes } from '@/test/appRoutes';
+
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -77,11 +79,30 @@ describe('Profile hub', () => {
     expect(await screen.findByTestId('builder.screen')).toBeOnTheScreen();
   });
 
-  it('Saved jobs opens the saved list', async () => {
+  // Review of 6b83470 (UX 7): one Saved jobs screen, the My jobs part (was a second, pushed copy).
+  it('Saved jobs opens My jobs on its Saved part', async () => {
     installJobsBackend({ me: applicantMe, saved: [] });
     await openHub();
     await fireEvent.press(screen.getByTestId('profile.saved'));
     expect(await screen.findByTestId('saved.screen')).toBeOnTheScreen();
+    expect(screen.getByTestId('myjobs.segment.saved')).toBeSelected();
+  });
+
+  // Review of 6b83470 (UX 14): the hub reloads with a pull, like the other tabs.
+  it('pull to refresh loads the profile again', async () => {
+    let calls = 0;
+    installJobsBackend({ me: applicantMe });
+    server.use(
+      http.get(`${API}/api/candidates/me`, () => {
+        calls += 1;
+        return HttpResponse.json(applicantMe);
+      }),
+    );
+    await openHub();
+    const before = calls;
+    const scroll = screen.getByTestId('profile.scroll');
+    await act(async () => scroll.props.refreshControl.props.onRefresh());
+    await waitFor(() => expect(calls).toBeGreaterThan(before));
   });
 
   it('opens Settings', async () => {
@@ -139,13 +160,43 @@ describe('More (the footer moved here, D36 item 1)', () => {
     open.mockRestore();
   });
 
-  it('ends with the logo, the app name and the version', async () => {
+  it('ends with the logo, the app name, the version and this year in the copyright', async () => {
     installJobsBackend({ me: applicantMe });
     await openHub();
     expect(screen.getByTestId('profile.about.logo')).toBeOnTheScreen();
     expect(screen.getByTestId('profile.version')).toHaveTextContent(
       `ApronHanger · Version ${Constants.expoConfig?.version ?? ''}`,
     );
+    expect(screen.getByTestId('profile.copyright')).toHaveTextContent(
+      `© ${new Date().getFullYear()} ApronHanger Technologies Pvt. Ltd.`,
+    );
+  });
+
+  // Review of 6b83470 (bug 10): no browser or no mail app must not end in an unhandled error; the user is told.
+  it('a link that cannot be opened says so instead of failing silently', async () => {
+    jest.mocked(WebBrowser.openBrowserAsync).mockRejectedValueOnce(new Error('no browser'));
+    const open = jest.spyOn(Linking, 'openURL').mockRejectedValueOnce(new Error('no mail app'));
+    installJobsBackend({ me: applicantMe });
+    await openHub();
+    await fireEvent.press(screen.getByTestId('profile.more.privacy'));
+    expect(await screen.findByText('Could not open the page. Please try again.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('profile.more.support'));
+    expect(await screen.findByText('No mail app found. Write to support@apronhanger.work')).toBeOnTheScreen();
+    open.mockRestore();
+  });
+
+  // Review of 6b83470 (UX 10): a guest must reach the privacy policy and terms (store review); the footer is gone from
+  // the lists, so the guest Profile tab shows the same More list under the sign-in prompt.
+  it('a guest sees the sign-in prompt and the same More list, with the version', async () => {
+    installJobsBackend({});
+    await renderRouter(appRoutes, { initialUrl: '/profile' });
+    expect(await screen.findByTestId('profile.signin')).toBeOnTheScreen();
+    const more = screen.getByTestId('profile.group.more');
+    for (const id of ['about', 'conduct', 'privacy', 'terms', 'support'])
+      expect(within(more).getByTestId(`profile.more.${id}`)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('profile.more.privacy'));
+    expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith(PRIVACY_URL);
+    expect(screen.getByTestId('profile.version')).toBeOnTheScreen();
   });
 
   it('the old page footer is gone from Profile', async () => {

@@ -237,11 +237,12 @@ describe('review findings (independent review, 2026-11-01)', () => {
   });
 
   // D36 item 6: the ✕ replaces "Browse jobs without signing in" (same job: end the signed-out state, go to the jobs).
-  it('the ✕ after signing out of Settings leaves one tabs screen, not two', async () => {
+  // Sign out lives on the Profile hub only (review of 6b83470, UX 8).
+  it('the ✕ after signing out of Profile leaves one tabs screen, not two', async () => {
     await openApp();
     await act(async () => useSession.setState({ status: 'signedIn', user: null as never }));
-    await act(async () => router.push('/settings'));
-    await fireEvent.press(await screen.findByTestId('settings.signout'));
+    await act(async () => router.navigate('/profile'));
+    await fireEvent.press(await screen.findByTestId('profile.signout'));
     await screen.findByTestId('login.screen');
     await fireEvent.press(screen.getByTestId('login.close'));
     expect(await screen.findByTestId('home.screen')).toBeOnTheScreen();
@@ -254,6 +255,8 @@ describe('review findings (independent review, 2026-11-01)', () => {
 describe('sign-in as a pop-up with a close button', () => {
   it('the sign-in screens are presented as a modal that slides up', () => {
     expect(AUTH_SCREEN_OPTIONS).toMatchObject({ presentation: 'modal', headerShown: false });
+    // Review of 6b83470 (bug 8): a swipe down would skip the ✕ clean-up (the saved sign-in target); only the ✕ closes it.
+    expect(AUTH_SCREEN_OPTIONS).toMatchObject({ gestureEnabled: false });
   });
 
   it('Sign in, Create account and Forgot password each have a ✕ labelled "Close"', async () => {
@@ -263,7 +266,7 @@ describe('sign-in as a pop-up with a close button', () => {
     await fireEvent.press(screen.getByTestId('login.forgot'));
     expect(await screen.findByTestId('forgot.close')).toHaveProp('accessibilityLabel', 'Close');
     await act(async () => router.back());
-    await fireEvent.press(await screen.findByTestId('login.signup'));
+    await fireEvent.press(await screen.findByTestId('auth.tab.signup'));
     expect(await screen.findByTestId('signup.close')).toHaveProp('accessibilityLabel', 'Close');
   });
 
@@ -281,7 +284,7 @@ describe('sign-in as a pop-up with a close button', () => {
     const app = await openApp();
     await fireEvent.press(await screen.findByTestId('job.open.j1'));
     await fireEvent.press(await screen.findByTestId('job.savebutton'));
-    await fireEvent.press(await screen.findByTestId('login.signup'));
+    await fireEvent.press(await screen.findByTestId('auth.tab.signup'));
     await fireEvent.press(await screen.findByTestId('signup.close'));
     expect(await screen.findByTestId('job.header')).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/job/j1');

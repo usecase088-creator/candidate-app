@@ -13,6 +13,7 @@ import { installApplicationsBackend } from '@/test/msw/applications';
 import { API } from '@/test/msw/handlers';
 import { installJobsBackend, makeJob } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
+import { rootStackNames } from '@/test/routerState';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
 import { colors, radius, shadows } from '@/theme/tokens';
 
@@ -78,7 +79,10 @@ describe('Apply chooser: one simple Apply (D36 item 13)', () => {
       'Seed Valley Care Centre ·\u00A0Bengaluru, Karnataka',
     );
     const titleRow = screen.getByTestId('apply.job.titleRow');
-    expect(StyleSheet.flatten(titleRow.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    expect(StyleSheet.flatten(titleRow.props.style)).toMatchObject({
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+    });
     expect(within(titleRow).getByTestId('apply.job.verified')).toBeOnTheScreen();
   });
 
@@ -118,6 +122,25 @@ describe('Apply chooser: one simple Apply (D36 item 13)', () => {
     expect(screen.queryByTestId('apply.recommended')).toBeNull();
   });
 
+  // Phone check 2026-12-20: with a profile the screen was mostly empty between the job and the buttons. A short card
+  // says what the hospital gets (the saved profile), with a way to fix it first.
+  it('with a profile: "Sent with your application" shows the profile in short, and "Edit profile" opens it', async () => {
+    setup();
+    await open();
+    const summary = within(await screen.findByTestId('apply.summary'));
+    expect(summary.getByText('Sent with your application')).toBeOnTheScreen();
+    expect(summary.getByText('Demo Applicant')).toBeOnTheScreen();
+    expect(summary.getByText('General Medicine · 6 yrs experience')).toBeOnTheScreen();
+    expect(summary.getByText('Kolkata, West Bengal')).toBeOnTheScreen();
+    // Font scale 2.0 on the phone: the address broke into three pieces; it stays on one line, shortened in the middle.
+    const email = summary.getByText('applicant@apronhanger.test');
+    expect(email).toHaveProp('numberOfLines', 1);
+    expect(email).toHaveProp('ellipsizeMode', 'middle');
+    expect(summary.getByText('9876500088')).toBeOnTheScreen();
+    await fireEvent.press(summary.getByTestId('apply.summary.edit'));
+    expect(screen).toHavePathname('/my-profile');
+  });
+
   it('"Use a different CV" opens the CV upload for this job', async () => {
     setup();
     await open();
@@ -131,7 +154,9 @@ describe('Apply chooser: one simple Apply (D36 item 13)', () => {
     await open();
     const bar = within(await screen.findByTestId('apply.start.card'));
     expect(bar.getByTestId('apply.choice.form')).toHaveTextContent('Start form');
-    expect(screen.getByText('Fill in your profile once. After that you can apply with one tap.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Fill in your profile once. After that you can apply with one tap.'),
+    ).toBeOnTheScreen();
     expect(screen.queryByTestId('apply.quick')).toBeNull();
     expect(screen.queryByTestId('apply.choice.upload')).toBeNull();
   });
@@ -157,7 +182,8 @@ describe('Apply chooser: one simple Apply (D36 item 13)', () => {
 });
 
 describe('Apply chooser: already applied', () => {
-  it('says so, with the job, and leads to My Applications', async () => {
+  // Review of 6b83470 (UX 6): the button names My jobs and opens its Applied part.
+  it('says so, with the job, and leads to My jobs → Applied ("View in My jobs")', async () => {
     setup({ apps: [{ ...applied, jobId: 'job-1' }] });
     await open();
     expect(await screen.findByText('Already applied')).toBeOnTheScreen();
@@ -167,8 +193,10 @@ describe('Apply chooser: already applied', () => {
       ),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId('apply.quick')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('apply.applied.view')).toHaveTextContent('View in My jobs');
     await fireEvent.press(screen.getByTestId('apply.applied.view'));
     expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    expect(screen.getByTestId('myjobs.segment.applied')).toBeSelected();
   });
 
   it('when the list of applications cannot be loaded, applying stays possible (the server refuses a double apply)', async () => {
@@ -251,6 +279,17 @@ describe('Quick Apply', () => {
     expect(useFilterStore.getState().query).toBe('Radiology');
     await fireEvent.press(screen.getByTestId('toast.action'));
     expect(screen).toHavePathname('/application/new-1');
+  }, 20_000);
+
+  // Review of 6b83470 (bug 1): `navigate('/search')` from the apply screen pushed a second copy of the tabs over the
+  // job and apply screens, so Back reopened them. After applying, the apply and job screens close.
+  it('after applying, the apply and job screens close: one tabs screen, nothing to go back to', async () => {
+    setup();
+    const app = await startSignedIn('/job/job-1', 'job.screen');
+    await act(async () => router.push('/apply/job-1'));
+    await fireEvent.press(await screen.findByTestId('apply.quick'));
+    expect(await screen.findByTestId('search.screen')).toBeOnTheScreen();
+    await waitFor(() => expect(rootStackNames(app)).toEqual(['(tabs)']));
   }, 20_000);
 
   it('applies with the saved profile, says "Application submitted!" and goes to Search (D36 item 7)', async () => {

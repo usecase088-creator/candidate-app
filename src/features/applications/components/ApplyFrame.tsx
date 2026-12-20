@@ -17,13 +17,14 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { AppText } from '@/components/ui/Text';
 import { radius, spacing } from '@/theme/tokens';
 
+import { openMyJobs } from '../afterApply';
 import { useApplyContext } from '../hooks/useApplyContext';
 
 export type ApplyReady = {
   job: Job;
   me: CandidateMe | undefined;
   hasFormCv: boolean;
-  /** Call after a successful submit: the form stays (its check, then My Applications) instead of "Already applied". */
+  /** Call after a successful submit: the form stays (its check, then Search) instead of "Already applied". */
   onSubmitted: () => void;
 };
 
@@ -48,7 +49,7 @@ export function ApplyFrame({ prefix, jobId, appliedMessage, children, bare }: Pr
   const notFound = isApiError(ctx.jobError) && ctx.jobError.status === 404;
   const failure = ctx.view === 'error' ? (ctx.jobError ?? ctx.meError) : undefined;
   // "Already applied" is for a job applied to before (or the server saying so). After a successful submit on this screen
-  // the refreshed applications also hold the job: the form stays so its check and the move to My Applications are not
+  // the refreshed applications also hold the job: the form stays so its check and the move to Search are not
   // lost and the page does not flash (found 2026-12-20 with Quick Apply's progress button).
   const [submitted, setSubmitted] = useState(false);
   const showForm = ctx.view === 'ready' && !!ctx.job && (!ctx.alreadyApplied || submitted);
@@ -114,7 +115,7 @@ export function ApplyFrame({ prefix, jobId, appliedMessage, children, bare }: Pr
                 ? appliedMessage(ctx.job)
                 : `You have already submitted an application for ${ctx.job.role} at ${ctx.job.hospital}.`
             }
-            onView={() => router.replace('/applications')}
+            onView={openMyJobs}
           />
         )}
       </ApplyBody>
@@ -165,7 +166,7 @@ function AlreadyApplied({
       <AppText color="mutedForeground" align="center">
         {message}
       </AppText>
-      <Button testID={`${testID}.view`} label="View my applications" fullWidth={false} onPress={onView} />
+      <Button testID={`${testID}.view`} label="View in My jobs" fullWidth={false} onPress={onView} />
     </View>
   );
 }

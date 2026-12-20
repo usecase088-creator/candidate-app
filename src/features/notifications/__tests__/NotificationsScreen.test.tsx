@@ -8,6 +8,7 @@ import { installApplicationsBackend } from '@/test/msw/applications';
 import { API } from '@/test/msw/handlers';
 import { installJobsBackend } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
+import { rootStackNames } from '@/test/routerState';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
 import { colors } from '@/theme/tokens';
 
@@ -146,10 +147,14 @@ describe('Notifications', () => {
 
   it('marks one as read and opens the screen its link points to', async () => {
     setup([n({ id: 'a', link: '/applications' })]);
-    await open();
+    const app = await open();
     await fireEvent.press(await screen.findByTestId('notifications.item.a'));
     await waitFor(() => expect(calls).toEqual(['read a']));
     expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    // Review of 6b83470 (bug 1, UX 6): My jobs opens on its Applied part, and the notifications screen closes instead of
+    // a second copy of the tabs being pushed over it.
+    expect(screen.getByTestId('myjobs.segment.applied')).toBeSelected();
+    expect(rootStackNames(app)).toEqual(['(tabs)']);
   });
 
   // D36 item 23 (client): a notification opens the place it is about, not the general list the backend links to.

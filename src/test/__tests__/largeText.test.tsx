@@ -1,7 +1,7 @@
 // Layout rules for 320 pt width and font scale 2 (CLAUDE.md). Each one comes from a check on the Realme phone
 // (2026-10-31, density 540 = 320 dp, font scale 2.0) where text ran off the screen or covered an icon.
 import { useFonts } from 'expo-font';
-import { renderRouter, screen } from 'expo-router/testing-library';
+import { renderRouter, screen, within } from 'expo-router/testing-library';
 import { StyleSheet } from 'react-native';
 import { http, HttpResponse } from 'msw';
 
@@ -98,9 +98,9 @@ describe('large text (font scale 2, 320 pt)', () => {
   it('sign in: the mode tabs stay readable (no auto-shrink to ~6 pt), wrap to 2 lines and grow the track', async () => {
     await renderRouter(appRoutes, { initialUrl: '/login' });
     await screen.findByTestId('login.screen');
-    // Found on the phone at 2.0: adjustsFontSizeToFit shrank "Sign In" / "Create Account" to about 6 pt.
-    for (const name of ['Sign In', 'Create Account']) {
-      const label = screen.getByText(name);
+    // Found on the phone at 2.0: adjustsFontSizeToFit shrank "Sign in" / "Create account" to about 6 pt.
+    for (const name of ['Sign in', 'Create account']) {
+      const label = within(screen.getByTestId('auth.tabs')).getByText(name);
       expect(label).toHaveProp('maxFontSizeMultiplier', 1.3);
       expect(label).toHaveProp('numberOfLines', 2);
       expect(label.props.adjustsFontSizeToFit).toBeFalsy();

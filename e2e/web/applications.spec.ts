@@ -117,12 +117,15 @@ test('Without a form CV, CV upload and Quick Apply are locked and say why', asyn
   await expect(page.getByTestId('apply.choice.upload')).toBeDisabled();
 });
 
-test('A job already applied to says "Already applied"', async ({ page }) => {
+// Review 2026-12-20 (UX #3): the job page itself says so now; the apply chooser's "Already applied" stays for links
+// that open /apply directly.
+test('A job already applied to says "Applied · View application"', async ({ page }) => {
   await mockBackend(page, [nurse]);
   await mockApplications(page, { apps: [application({ id: 'a1', jobId: 'n1' })], me: profileMe });
   await signIn(page);
-  await openApplyChooser(page, 'n1');
-  await expect(page.getByText('Already applied')).toBeVisible();
-  await page.getByTestId('apply.applied.view').click();
-  await expect(page.getByTestId('applications.screen')).toBeVisible();
+  await page.getByTestId('job.open.n1').click();
+  await expect(page.getByTestId('job.applied')).toHaveText('Applied · View application');
+  await expect(page.getByTestId('job.apply')).toHaveCount(0);
+  await page.getByTestId('job.applied').click();
+  await expect(page.getByTestId('application.screen')).toBeVisible();
 });

@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { Job } from '@/api/schemas/jobs';
 import { LogoTile } from '@/components/ui/LogoTile';
@@ -7,19 +7,23 @@ import { AppText } from '@/components/ui/Text';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
 const CARD_WIDTH = 200;
+/** Phone at font scale 2.0 (2026-12-20): "Pharmacist" split into "Pharmacis / t". The card grows with the text, to 1.6x. */
+const MAX_GROW = 1.6;
 /** How far `shadows.card` reaches below a card (kept inside the scroll view so it is not clipped). */
 const CARD_SHADOW_REACH = 28;
 
 /**
- * D36 item 16: "Continue where you left off", the jobs the user opened last (newest first), as small cards that
+ * D36 item 16: "Recently viewed" (review 2026-12-20; was "Continue where you left off"), the jobs the user opened last (newest first), as small cards that
  * scroll sideways. testIDs `home.recent`, `home.recent.job.{id}`.
  */
 export function RecentRail({ jobs, onOpen }: { jobs: readonly Job[]; onOpen: (job: Job) => void }) {
+  const { fontScale } = useWindowDimensions();
+  const width = CARD_WIDTH * Math.min(Math.max(fontScale, 1), MAX_GROW);
   if (jobs.length === 0) return null;
   return (
     <View testID="home.recent" style={styles.section}>
       <AppText variant="heading" accessibilityRole="header" style={styles.title}>
-        Continue where you left off
+        Recently viewed
       </AppText>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {jobs.map((j) => (
@@ -28,7 +32,7 @@ export function RecentRail({ jobs, onOpen }: { jobs: readonly Job[]; onOpen: (jo
             testID={`home.recent.job.${j.id}`}
             accessibilityLabel={`${j.role} at ${j.hospital}`}
             onPress={() => onOpen(j)}
-            style={styles.card}
+            style={[styles.card, { width }]}
           >
             <LogoTile
               testID={`home.recent.logo.${j.id}`}
@@ -61,7 +65,6 @@ const styles = StyleSheet.create({
     paddingBottom: CARD_SHADOW_REACH - spacing['3'],
   },
   card: {
-    width: CARD_WIDTH,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing['3'],

@@ -14,7 +14,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import type { CustomFieldResponses, UploadedFile } from '@/api/schemas/applications';
 import type { CandidateMe, SupportingDocument } from '@/api/schemas/candidate';
 import type { Job } from '@/api/schemas/jobs';
-import { Button, PROGRESS } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { FormErrorBox } from '@/components/ui/FormErrorBox';
 import { Pill } from '@/components/ui/Pill';
@@ -25,7 +25,7 @@ import { StickyActionBar } from '@/components/ui/StickyActionBar';
 import { AppText } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/Toast';
 import { useKeyboardScroll } from '@/components/ui/useKeyboardScroll';
-import { leaveToSearch, viewApplicationAction } from '@/features/applications/afterApply';
+import { useLeaveToSearchAfter, viewApplicationAction } from '@/features/applications/afterApply';
 import { applicationsApi } from '@/features/applications/applicationsApi';
 import { JobQuestionsForm } from '@/features/applications/components/JobQuestionsForm';
 import { APPLICATIONS_KEY } from '@/features/applications/hooks/queryKeys';
@@ -180,6 +180,7 @@ function Builder({
   const [saving, setSaving] = useState(false);
   // Button to progress (client list 2026-12-18), apply mode: a sweeping bar while sending, then a check.
   const [submitted, setSubmitted] = useState(false);
+  useLeaveToSearchAfter(submitted);
   const [error, setError] = useState<string>();
   // Files already on the server: kept with every save (only files picked now can be removed, as on the website).
   const saved = me.supportingDocuments ?? [];
@@ -310,10 +311,9 @@ function Builder({
       void queryClient.invalidateQueries({ queryKey: MATCH_PROFILE_KEY });
       void askPushAfterApply();
       onSubmitted?.();
+      // Same as Quick Apply: Search with the user's search after the check (D36 item 7; the website goes to
+      // "/applications"); useLeaveToSearchAfter below.
       setSubmitted(true);
-      await new Promise((resolve) => setTimeout(resolve, PROGRESS.successMs));
-      // Same as Quick Apply: Search with the user's search (D36 item 7; the website goes to "/applications").
-      leaveToSearch();
     } catch (e) {
       // D27 item 8: the website sentence for a refusal, else the server's reason (4xx) or the website headline.
       const text = applyRefusalText(e) ?? failureText(e, 'Failed to submit application', { reasonOnly: true });

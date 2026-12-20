@@ -97,13 +97,24 @@ describe('first-time setup', () => {
     expect(await secureStorage.getItem(FIRST_RUN_DONE_KEY)).toBeNull();
   });
 
-  it('is not shown once done; the stored picks are used again on the next start', async () => {
+  // Review 2026-12-20: the picks are put in the fields once, when the setup is finished. On a later start they are
+  // read back only as Search's defaults (so a role or city the user cleared does not come back by itself).
+  it('is not shown once done; a later start does not put the picks back into the fields', async () => {
     await secureStorage.setItem(FIRST_RUN_DONE_KEY, '1');
     await secureStorage.setItem(FIRST_RUN_PREFS_KEY, JSON.stringify({ category: 'Doctors', city: 'Mumbai' }));
     await renderRouter(appRoutes, { initialUrl: '/' });
     expect(await screen.findByTestId('home.screen')).toBeOnTheScreen();
-    await waitFor(() => expect(useFilterStore.getState()).toMatchObject({ category: 'Doctors', city: 'Mumbai' }));
+    await waitFor(() => expect(useFirstRun.getState().prefs).toEqual({ category: 'Doctors', city: 'Mumbai' }));
+    expect(useFilterStore.getState()).toMatchObject({ category: null, city: '' });
     expect(screen.queryByTestId('welcome.screen')).toBeNull();
+  });
+
+  it('the setup text promises only what it does', async () => {
+    await renderRouter(appRoutes, { initialUrl: '/' });
+    expect(await screen.findByTestId('welcome.screen')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Pick your role and city to start with: Home shows jobs for your role, and Search starts in your city. You can change both any time.'),
+    ).toBeOnTheScreen();
   });
 
   it('a link straight to a job on the first start opens the job, not the setup', async () => {

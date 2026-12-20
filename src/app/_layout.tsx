@@ -11,7 +11,7 @@ import { UpdateGate } from '@/features/appConfig/UpdateGate';
 import { AUTH_SCREEN_OPTIONS } from '@/features/auth/authPresentation';
 import { useSession } from '@/features/auth/sessionStore';
 import { useFilterStore } from '@/features/jobs/filterStore';
-import { applyFirstRunPrefs, loadFirstRun } from '@/features/onboarding/firstRun';
+import { loadFirstRun } from '@/features/onboarding/firstRun';
 import { getEnv } from '@/lib/env';
 import { appQueryClient, setupFocusManager, setupOnlineManager } from '@/lib/queryClient';
 import { secureStorage } from '@/lib/secureStorage';
@@ -46,8 +46,6 @@ export default function RootLayout() {
       if (prev.status === 'signedIn' && state.status === 'signedOut') {
         appQueryClient.clear();
         useFilterStore.getState().resetAll();
-        // The role and city picked in the first-time setup belong to this phone, not to the account.
-        applyFirstRunPrefs();
       }
       // A guest's job lists came without match scores (the server adds them only for a signed-in candidate): fetch again.
       if (prev.status === 'signedOut' && state.status === 'signedIn') {

@@ -286,7 +286,7 @@ describe('Home: loaded', () => {
     await home();
     expect(await screen.findByTestId('job.card.n1')).toBeOnTheScreen();
     expect(screen.getByTestId('job.card.d1')).toBeOnTheScreen();
-    expect(screen.getByRole('header', { name: 'All Opportunities' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'All jobs' })).toBeOnTheScreen();
   });
 
   // D33: the website job card again (client #3, #4): the same facts in the website layout (D36: no "View Details");
@@ -377,9 +377,12 @@ describe('Home: loaded', () => {
     await fireEvent.press(screen.getByTestId('categories.chip.Doctors'));
     expect(screen.queryByTestId('job.card.n1')).not.toBeOnTheScreen();
     expect(screen.getByTestId('job.card.d1')).toBeOnTheScreen();
+    // Review 2026-12-20 (UX #9): the list heading says what it shows, with Search's words.
+    expect(screen.getByRole('header', { name: 'Results' })).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByTestId('categories.chip.all'));
     expect(screen.getByTestId('job.card.n1')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'All jobs' })).toBeOnTheScreen();
   });
 });
 
@@ -412,12 +415,15 @@ describe('Home: navigation', () => {
     await waitFor(() => expect(app.getPathname()).toBe('/search'));
   });
 
-  it('home.link.saved opens Saved jobs', async () => {
+  // Review of 6b83470 (UX 7): one Saved jobs screen, the Saved part of My jobs (/saved-jobs stays for deep links).
+  it('home.link.saved opens My jobs on its Saved part', async () => {
     installJobsBackend({ jobs: [nurse] });
     const app = await home();
     await screen.findByTestId('job.card.n1');
     await fireEvent.press(screen.getByRole('button', { name: 'Saved jobs' }));
-    await waitFor(() => expect(app.getPathname()).toBe('/saved-jobs'));
+    await waitFor(() => expect(app.getPathname()).toBe('/applications'));
+    expect(await screen.findByTestId('saved.screen')).toBeOnTheScreen();
+    expect(screen.getByTestId('myjobs.segment.saved')).toBeSelected();
   });
 
   // D36 item 5: Govt and International live in Search's tabs; the tiles open Search on that tab.
@@ -577,6 +583,21 @@ describe('Home: shorter banner after sign-in (D36 item 10)', () => {
     expect(await screen.findByTestId('search.screen')).toBeOnTheScreen();
   });
 
+  // Raj 2026-12-20 ("more crazy animations"): signed in, the short greeting sits on the same GPU aurora as the guest
+  // hero, only shorter (no ticker, no subtitle), so the first screen still moves.
+  it('signed in: the greeting sits on a compact aurora with light text', async () => {
+    installJobsBackend({ jobs: [nurse] });
+    await home();
+    await screen.findByTestId('job.card.n1');
+    const band = screen.getByTestId('home.greeting');
+    expect(
+      within(band).getByTestId('home.greeting.canvas', { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+    const title = screen.getByRole('header', { name: 'Hi, Test' });
+    expect(flat(title.props.style).color).toBe(hero.ink);
+    expect(flat(screen.getByText('Find your next clinical role.').props.style).color).toBe(hero.inkSoft);
+  });
+
   it('guest: the full aurora hero, no greeting', async () => {
     installJobsBackend({ jobs: [nurse] });
     await guestHome();
@@ -594,7 +615,7 @@ describe('Home: no footer, no counter (D36 items 1 and 28)', () => {
     expect(screen.queryByTestId('home.footer')).toBeNull();
     expect(screen.queryByTestId('home.count')).toBeNull();
     expect(screen.queryByText(/Showing \d+ of/)).toBeNull();
-    expect(screen.getByRole('header', { name: 'All Opportunities' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'All jobs' })).toBeOnTheScreen();
   });
 });
 
@@ -622,10 +643,26 @@ describe('Home: search stays on top (D36 item 9)', () => {
     await scrollTo(0);
     await waitFor(() => expect(screen.queryByTestId('home.sticky')).toBeNull());
   });
+
+  // Phone check 2026-12-20: the app drew ~52 frames a second while the list sat still with the hero scrolled away
+  // (battery). Out of view the aurora holds still: only the faint heartbeat trace is drawn, no moving glow.
+  it('the hero holds still once it is scrolled out of view, and moves again back at the top', async () => {
+    installJobsBackend({ jobs: [nurse, doctor] });
+    await guestHome();
+    await screen.findByTestId('job.card.n1');
+    const paths = () =>
+      within(screen.getByTestId('home.hero')).queryAllByTestId('skia.Path', { includeHiddenElements: true });
+    expect(paths()).toHaveLength(3);
+    await scrollTo(3000);
+    await waitFor(() => expect(paths()).toHaveLength(1));
+    await scrollTo(0);
+    await waitFor(() => expect(paths()).toHaveLength(3));
+  });
 });
 
 describe('Home: recently viewed (D36 item 16)', () => {
-  it('"Continue where you left off" lists the jobs opened last, newest first', async () => {
+  // Review 2026-12-20 (UX #9): one plain name, "Recently viewed", like the Search screen's recent list.
+  it('"Recently viewed" lists the jobs opened last, newest first', async () => {
     installJobsBackend({ jobs: [nurse, doctor, dentist] });
     await home();
     expect(await screen.findByTestId('job.card.n1')).toBeOnTheScreen();
@@ -637,7 +674,7 @@ describe('Home: recently viewed (D36 item 16)', () => {
     await screen.findByTestId('job.screen');
     await act(async () => router.back());
     const rail = await screen.findByTestId('home.recent');
-    expect(within(rail).getByText('Continue where you left off')).toBeOnTheScreen();
+    expect(within(rail).getByText('Recently viewed')).toBeOnTheScreen();
     const order = within(rail)
       .getAllByTestId(/^home\.recent\.job\./)
       .map((n) => n.props.testID as string);
@@ -646,6 +683,22 @@ describe('Home: recently viewed (D36 item 16)', () => {
     expect(await screen.findByTestId('job.screen')).toBeOnTheScreen();
     // Three screen changes in the full app router: slower than one.
   }, 20_000);
+
+  // Phone check at font scale 2.0 (2026-12-20): the 200-pt card split "Pharmacist" into "Pharmacis / t". The card
+  // grows with the text (up to 1.6x), so words stay whole.
+  it.each([
+    [1, 200],
+    [2, 320],
+  ])(
+    'the cards grow with large text, so a role is never split mid-word (font scale %d: %d pt)',
+    async (scale, width) => {
+      useHistoryStore.getState().addViewed('n1');
+      installJobsBackend({ jobs: [nurse] });
+      atFontScale(scale);
+      await home();
+      expect(flat((await screen.findByTestId('home.recent.job.n1')).props.style).width).toBe(width);
+    },
+  );
 
   it('a viewed job that is no longer listed is left out', async () => {
     useHistoryStore.getState().addViewed('gone');
@@ -677,6 +730,17 @@ describe('Home: interview or offer card (D36 item 17)', () => {
     expect(within(card).getByTestId('home.next.action')).toHaveTextContent('Join');
     await fireEvent.press(within(card).getByTestId('home.next.open'));
     expect(await screen.findByTestId('application.screen')).toBeOnTheScreen();
+  });
+
+  // Phone check at font scale 2.0 (2026-12-20): the title stopped at "Interview tomorrow, 11:00 ..", cutting the time.
+  it('the title is never cut: no line limit on it', async () => {
+    installJobsBackend({ jobs: [nurse] });
+    installApplicationsBackend({
+      apps: [application({ ...interviewVirtual, interviewDate: tomorrowAt11() })],
+    });
+    await home();
+    const card = await screen.findByTestId('home.next');
+    expect(within(card).getByText(/^Interview /)).not.toHaveProp('numberOfLines', expect.anything());
   });
 
   it('an offer waiting: "Offer received" with "View", which opens the application', async () => {

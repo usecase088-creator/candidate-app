@@ -12,12 +12,13 @@ describe('nextUp: the interview or offer card at the top of Home (D36 item 17)',
     expect(nextUp([parse(application())], NOW)).toBeNull();
   });
 
+  // Phone check 2026-12-20: "am" wrapped onto its own line in the card; a no-break space keeps it with the time.
   it('an interview tomorrow: "Interview tomorrow, 11:00 am", with the meeting link to join', () => {
     const row = parse({ ...interviewVirtual, interviewDate: '2026-12-21T05:30:00.000Z' });
     expect(nextUp([row], NOW)).toEqual({
       kind: 'interview',
       id: row.id,
-      title: 'Interview tomorrow, 11:00 am',
+      title: 'Interview tomorrow, 11:00\u00A0am',
       subtitle: 'Emergency Physician · Seed City Multispeciality Hospital',
       joinUrl: 'https://example.org/meet/seed-interview',
     });
@@ -25,9 +26,9 @@ describe('nextUp: the interview or offer card at the top of Home (D36 item 17)',
 
   it('today, and a later date with its day; an in-person interview has nothing to join', () => {
     const today = parse({ ...interviewInPerson, interviewDate: '2026-12-20T09:00:00.000Z' });
-    expect(nextUp([today], NOW)).toMatchObject({ title: 'Interview today, 2:30 pm', joinUrl: null });
+    expect(nextUp([today], NOW)).toMatchObject({ title: 'Interview today, 2:30\u00A0pm', joinUrl: null });
     const later = parse({ ...interviewInPerson, interviewDate: '2026-12-28T04:30:00.000Z' });
-    expect(nextUp([later], NOW)).toMatchObject({ title: 'Interview on 28 Dec, 10:00 am' });
+    expect(nextUp([later], NOW)).toMatchObject({ title: 'Interview on 28 Dec, 10:00\u00A0am' });
   });
 
   it('the soonest upcoming interview wins; past interviews are ignored', () => {

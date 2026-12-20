@@ -281,8 +281,8 @@ describe('signed in with notifications already allowed', () => {
 describe('sign out', () => {
   it('removes this phone from the server before the session ends', async () => {
     await secureStorage.setItem(PUSH_TOKEN_KEY, 'ExponentPushToken[abc]');
-    await startSignedIn('/settings', 'settings.screen');
-    await fireEvent.press(screen.getByTestId('settings.signout'));
+    await startSignedIn('/profile', 'profile.screen');
+    await fireEvent.press(screen.getByTestId('profile.signout'));
     expect(await screen.findByTestId('login.screen')).toBeOnTheScreen();
     expect(calls).toEqual(['DELETE']);
   });
@@ -290,8 +290,8 @@ describe('sign out', () => {
   it('still signs out when the server cannot be reached', async () => {
     await secureStorage.setItem(PUSH_TOKEN_KEY, 'ExponentPushToken[abc]');
     server.use(http.delete(`${API}/api/push-tokens`, () => HttpResponse.error()));
-    await startSignedIn('/settings', 'settings.screen');
-    await fireEvent.press(screen.getByTestId('settings.signout'));
+    await startSignedIn('/profile', 'profile.screen');
+    await fireEvent.press(screen.getByTestId('profile.signout'));
     expect(await screen.findByTestId('login.screen')).toBeOnTheScreen();
   });
 });

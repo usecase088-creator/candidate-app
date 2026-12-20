@@ -58,7 +58,7 @@ export function SavedJobsScreen({ embedded = false }: { embedded?: boolean } = {
         testID="saved.empty"
         title="No saved jobs yet"
         message="Tap the heart on any job to save it here."
-        action={{ label: 'Find opportunities', onPress: browse }}
+        action={{ label: 'Browse opportunities', onPress: browse }}
       />
     ) : null;
 

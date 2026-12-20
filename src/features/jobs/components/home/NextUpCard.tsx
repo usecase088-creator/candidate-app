@@ -39,9 +39,8 @@ export function NextUpCard({ next }: { next: NextUp }) {
           <Icon name={next.kind === 'interview' ? CALENDAR : OFFER} tintColor={colors.brand} size={20} />
         </View>
         <View style={styles.text}>
-          <AppText variant="rowTitle" numberOfLines={2}>
-            {next.title}
-          </AppText>
+          {/* No line limit: at font scale 2.0 the time was cut ("11:00 .."), and the time is the point. */}
+          <AppText variant="rowTitle">{next.title}</AppText>
           <AppText variant="secondary" color="mutedForeground" numberOfLines={2}>
             {next.subtitle}
           </AppText>

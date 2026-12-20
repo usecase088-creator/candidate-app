@@ -1,4 +1,5 @@
 // What the Applications and Profile tabs show a signed-out visitor (website: those pages send a guest to sign-in).
+import { type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
@@ -14,12 +15,14 @@ type Props = {
   title: string;
   /** Where to go after signing in. */
   heading: string;
+  /** Shown under the prompt (the guest Profile tab's More list); the screen then scrolls. */
+  children?: ReactNode;
 };
 
-export function SignInPrompt({ testID, title, heading }: Props) {
+export function SignInPrompt({ testID, title, heading, children }: Props) {
   return (
-    <Screen testID={testID} edges={[]}>
-      <View style={styles.stack}>
+    <Screen testID={testID} edges={[]} scroll={children != null} padded={children == null}>
+      <View style={[styles.stack, children != null && styles.inset]}>
         <AppText variant="title" accessibilityRole="header">
           {title}
         </AppText>
@@ -32,14 +35,18 @@ export function SignInPrompt({ testID, title, heading }: Props) {
         />
         <Button
           testID={`${testID}.signup`}
-          label="Create an account"
-          accessibilityLabel="Create an account"
+          label="Create account"
+          accessibilityLabel="Create account"
           variant="outline"
           onPress={() => goToSignUp(heading)}
         />
       </View>
+      {children}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({ stack: { gap: spacing['4'] } });
+const styles = StyleSheet.create({
+  stack: { gap: spacing['4'] },
+  inset: { padding: spacing['4'], paddingBottom: spacing['2'] },
+});

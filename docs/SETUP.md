@@ -73,6 +73,14 @@ Git Bash rewrites phone paths like `/sdcard/...` into Windows paths. Prefix adb 
 - **With a Mac**: Xcode (latest, from App Store) + iOS Simulator + Command Line Tools; run `npx expo run:ios`
   and `maestro test` locally as on Android
 
+## Fake API for phone checks (no database)
+
+When staging is down, or to click through the app without touching any database: `npm run phone:mock` serves the Jest
+MSW test backends (`src/test/msw`) over HTTP on port 3006, with 12 sample jobs, the seeded applications (one virtual
+interview tomorrow at 11:00), three notifications, and any email and password accepted. Nothing is stored; a restart
+starts fresh. Point the phone at it with `adb reverse tcp:3000 tcp:3006`, start Metro, and open the dev build. Stop it
+with Ctrl+C. Source: `src/test/phone/mockApi.phone.ts`.
+
 ## Local backend
 
 Needs the reference repo at `../job` and `.env.local` filled (dev Neon database URL, dev Cloudinary keys,

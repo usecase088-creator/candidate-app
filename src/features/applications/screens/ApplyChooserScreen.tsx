@@ -4,12 +4,12 @@
 // once), so the one action is "Start form". The website's three method cards and long explanations are left out.
 // testIDs stay: `apply.quick` (main), `apply.choice.upload`, `apply.choice.form`, `apply.quick.card` (the bar).
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { CustomFieldResponses } from '@/api/schemas/applications';
 import type { Job } from '@/api/schemas/jobs';
-import { Button, PROGRESS } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
 import { Panel } from '@/components/ui/Panel';
 import { StickyActionBar } from '@/components/ui/StickyActionBar';
 import { AppText } from '@/components/ui/Text';
@@ -18,9 +18,10 @@ import { announce } from '@/lib/announce';
 import { haptic } from '@/lib/haptics';
 import { spacing } from '@/theme/tokens';
 
-import { leaveToSearch } from '../afterApply';
+import { useLeaveToSearchAfter } from '../afterApply';
 import { ApplyBody, ApplyFrame, type ApplyReady } from '../components/ApplyFrame';
 import { ApplyingForCard } from '../components/ApplyingForCard';
+import { ApplySummaryCard } from '../components/ApplySummaryCard';
 import { JobQuestionsForm } from '../components/JobQuestionsForm';
 import { useQuickApply } from '../hooks/useApply';
 import { type AnswerProblem, answersForSubmit, firstProblem } from '../logic/customFields';
@@ -49,13 +50,9 @@ function Chooser({ job, me, hasFormCv, onSubmitted }: ApplyReady) {
 
   const { scrollRef, onLayoutOf, scrollToField } = useFieldScroll();
 
-  useEffect(() => {
-    // The success haptic comes with the success toast (R3 #7: one source).
-    // Button to progress (client list 2026-12-18): the check shows for a moment, then Search opens (D36 item 7).
-    if (!quick.isSuccess) return;
-    const t = setTimeout(leaveToSearch, PROGRESS.successMs);
-    return () => clearTimeout(t);
-  }, [quick.isSuccess]);
+  // The success haptic comes with the success toast (R3 #7: one source).
+  // Button to progress (client list 2026-12-18): the check shows for a moment, then Search opens (D36 item 7).
+  useLeaveToSearchAfter(quick.isSuccess);
 
   const onQuickApply = () => {
     if (!me) return;
@@ -71,7 +68,10 @@ function Chooser({ job, me, hasFormCv, onSubmitted }: ApplyReady) {
     }
     setProblem(undefined);
     haptic('medium');
-    quick.mutate({ jobId: job.id, me, answers: answersForSubmit(fields, answers) }, { onSuccess: onSubmitted });
+    quick.mutate(
+      { jobId: job.id, me, answers: answersForSubmit(fields, answers) },
+      { onSuccess: onSubmitted },
+    );
   };
 
   const open = (screen: '/apply/[jobId]/form' | '/apply/[jobId]/upload') =>
@@ -97,7 +97,9 @@ function Chooser({ job, me, hasFormCv, onSubmitted }: ApplyReady) {
       >
         <ApplyingForCard job={job} />
         <Panel testID="apply.start" tone="neutral" title="Build your profile to apply">
-          <AppText color="mutedForeground">Fill in your profile once. After that you can apply with one tap.</AppText>
+          <AppText color="mutedForeground">
+            Fill in your profile once. After that you can apply with one tap.
+          </AppText>
         </Panel>
       </ApplyBody>
     );
@@ -133,6 +135,7 @@ function Chooser({ job, me, hasFormCv, onSubmitted }: ApplyReady) {
   return (
     <ApplyBody prefix="apply" bar={bar} scrollRef={scrollRef}>
       <ApplyingForCard job={job} />
+      <ApplySummaryCard me={me} />
 
       {fields.length > 0 && (
         <View testID="apply.questions.group" style={styles.questions} onLayout={onLayoutOf('questions')}>

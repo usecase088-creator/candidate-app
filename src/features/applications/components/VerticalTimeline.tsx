@@ -34,9 +34,16 @@ function stageDates(i: number, a: Application): string[] {
   if (i === 0) lines.push(day(a.appliedOn));
   if (i === 1) lines.push(day(a.reviewedAt));
   if (i === 2) {
-    if (a.interviewDate) lines.push(`Scheduled for ${formatIstDateTime(a.interviewDate)}`);
+    const current = a.interviewDate ? formatIstDateTime(a.interviewDate) : '';
+    if (current) lines.push(`Scheduled for ${current}`);
+    // Review 2026-12-20 (bug #9): each earlier slot once, and never the current one (the backend history can repeat
+    // a slot when an interview is moved back and forth).
+    const seen = new Set<string>(current ? [current] : []);
     for (const slot of a.interviewHistory?.history ?? []) {
-      if (slot.interviewDate) lines.push(`Moved from ${formatIstDateTime(slot.interviewDate)}`);
+      const when = slot.interviewDate ? formatIstDateTime(slot.interviewDate) : '';
+      if (!when || seen.has(when)) continue;
+      seen.add(when);
+      lines.push(`Moved from ${when}`);
     }
   }
   if (i === 4) {
@@ -86,8 +93,8 @@ export function VerticalTimeline({ testID, application: a }: { testID: string; a
               <AppText variant="label" color={state === 'todo' ? 'mutedForeground' : 'foreground'}>
                 {name}
               </AppText>
-              {dates.map((line) => (
-                <AppText key={line} variant="secondary" color="mutedForeground" tabular>
+              {dates.map((line, n) => (
+                <AppText key={n} variant="secondary" color="mutedForeground" tabular>
                   {line}
                 </AppText>
               ))}

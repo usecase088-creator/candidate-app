@@ -36,6 +36,9 @@ export function MyJobsSegments({ value, onChange }: { value: MyJobsView; onChang
               variant="rowTitle"
               color={selected ? 'foreground' : 'mutedForeground'}
               align="center"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
               maxFontSizeMultiplier={1.5}
             >
               {LABELS[v]}

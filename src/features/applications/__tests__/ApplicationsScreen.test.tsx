@@ -10,7 +10,6 @@ import { appQueryClient } from '@/lib/queryClient';
 import {
   applied,
   documentsRequested,
-  interviewVirtual,
   rejected,
   seededApplications,
 } from '@/test/fixtures/applications';
@@ -98,14 +97,16 @@ describe('My Applications: content (website wording)', () => {
 });
 
 describe('My Applications: tabs', () => {
-  it('shows the nine tabs of the website, each with its count', async () => {
+  // Review of 6b83470 (UX 5): inside My jobs, Interviews has its own part, so Applied drops the website's
+  // "Interview Scheduled" tab (it disagreed with the Interviews count). The other eight website tabs stay.
+  it('shows the website tabs except "Interview Scheduled" (My jobs → Interviews), each with its count', async () => {
     installApplicationsBackend({ apps: [...seededApplications] as never });
     await open();
     await screen.findByTestId(`application.row.${applied.id}`);
     expect(tab('All')).toHaveTextContent('All 8');
     expect(tab('Applied')).toHaveTextContent('Applied 1');
     expect(tab('Reviewed')).toHaveTextContent('Reviewed 0');
-    expect(tab('Interview Scheduled')).toHaveTextContent('Interview Scheduled 2');
+    expect(screen.queryByTestId('applications.tab.interview-scheduled')).toBeNull();
     expect(tab('Shortlisted')).toHaveTextContent('Shortlisted 0');
     expect(tab('Documents Requested')).toHaveTextContent('Documents Requested 1');
     expect(tab('Offer Sent')).toHaveTextContent('Offer Sent 1');
@@ -117,10 +118,9 @@ describe('My Applications: tabs', () => {
     installApplicationsBackend({ apps: [...seededApplications] as never });
     await open();
     await screen.findByTestId(`application.row.${applied.id}`);
-    await fireEvent.press(tab('Interview Scheduled'));
-    expect(screen.getByTestId(`application.row.${interviewVirtual.id}`)).toBeOnTheScreen();
+    await fireEvent.press(tab('Offer Sent'));
     expect(screen.queryByTestId(`application.row.${applied.id}`)).not.toBeOnTheScreen();
-    expect(tab('Interview Scheduled').props.accessibilityState.selected).toBe(true);
+    expect(tab('Offer Sent').props.accessibilityState.selected).toBe(true);
     await fireEvent.press(tab('All'));
     expect(screen.getByTestId(`application.row.${applied.id}`)).toBeOnTheScreen();
   });
@@ -192,7 +192,7 @@ describe('My Applications: tabs', () => {
     installApplicationsBackend({ apps: [...seededApplications] as never });
     await open();
     await screen.findByTestId(`application.row.${applied.id}`);
-    expect(screen.getByLabelText('Interview Scheduled, 2')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Documents Requested, 1')).toBeOnTheScreen();
   });
 });
 

@@ -31,7 +31,8 @@ export function nextUp(apps: readonly Application[], now: number = Date.now()): 
   const first = interviews[0];
   if (first) {
     const iso = first.a.interviewDate as string;
-    const time = formatIstDateTime(iso).split(', ')[1] ?? '';
+    // A no-break space keeps "am"/"pm" with the time (phone check 2026-12-20: it wrapped alone).
+    const time = (formatIstDateTime(iso).split(', ')[1] ?? '').replace(' ', '\u00A0');
     const place = interviewPlace(first.a);
     return {
       kind: 'interview',

@@ -206,7 +206,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             accessibilityRole="alert"
             accessibilityLabel={toast.message}
             accessibilityLiveRegion="polite"
-            accessibilityHint="Tap to dismiss"
+            // A screen reader focuses the whole toast as one element, so the nested
+            // action button is not reachable by swiping: expose it as an action.
+            accessibilityHint={toast.action ? `Tap to dismiss. Actions: ${toast.action.label}` : 'Tap to dismiss'}
+            accessibilityActions={toast.action ? [{ name: 'action', label: toast.action.label }] : undefined}
+            onAccessibilityAction={(e) => {
+              if (e.nativeEvent.actionName !== 'action') return;
+              toast.action?.onPress();
+              hide();
+            }}
             onPress={hide}
             style={[styles.toast, { backgroundColor: colors[look.bg] }, animated]}
           >

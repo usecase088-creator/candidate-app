@@ -22,6 +22,7 @@ import { colors, radius, shadows, spacing } from '@/theme/tokens';
 import { StatusPill } from '../components/StatusPill';
 import { VerticalTimeline } from '../components/VerticalTimeline';
 import { ActionCard } from '../components/actions/ActionCard';
+import { openMyJobs } from '../afterApply';
 import { useApplications } from '../hooks/useApplications';
 import { formatIndianDate } from '../logic/interview';
 import { timelineView } from '../logic/status';
@@ -29,7 +30,6 @@ import { hospitalLine } from '@/lib/hospitalLine';
 
 export function ApplicationDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
   const query = useApplications();
   const view = queryView(query);
   const application = query.data?.find((a) => a.id === id);
@@ -65,10 +65,10 @@ export function ApplicationDetailsScreen() {
             </AppText>
             <Button
               testID="application.notfound.back"
-              label="My Applications"
+              label="My jobs"
               size="md"
               fullWidth={false}
-              onPress={() => router.replace('/applications')}
+              onPress={openMyJobs}
             />
           </View>
         )}

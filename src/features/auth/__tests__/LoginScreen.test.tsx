@@ -69,8 +69,6 @@ describe('layout (website wording)', () => {
     expect(screen.getByTestId('login.password').props.returnKeyType).toBe('done');
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Forgot password?' })).toBeOnTheScreen();
-    expect(screen.getByText('New to ApronHanger?')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Create an account' })).toBeOnTheScreen();
   });
 
   it('D32: display hero title (D33: 26 pt), "Forgot password?" on the Password label row, one navy primary button', async () => {
@@ -87,24 +85,23 @@ describe('layout (website wording)', () => {
     expect(screen.queryByTestId('login.submit.gradient')).toBeNull();
   });
 
-  // D36 item 27 (client approved 2026-12-20): no trust strip, and "Create an account" is an app button (outline, full
-  // width, 44 pt or more) under "New to ApronHanger?", not a blue web link.
-  it('"New to ApronHanger?" sits over an outline "Create an account" button; no trust strip', async () => {
+  // D36 item 27: no trust strip. Review of 6b83470 (UX 8): the "Create account" tab at the top already opens sign-up,
+  // so the second "Create an account" button under the form is gone.
+  it('one way to sign-up (the tab), no second "Create an account" button; no trust strip', async () => {
     await openLogin();
-    const line = screen.getByTestId('login.signupLine');
-    expect(within(line).getByText('New to ApronHanger?')).toBeOnTheScreen();
-    const signup = within(line).getByTestId('login.signup');
-    expect(signup).toHaveProp('accessibilityRole', 'button');
-    expect(StyleSheet.flatten(signup.props.style).minHeight).toBeGreaterThanOrEqual(44);
-    expect(screen.queryByTestId('login.signup.gradient')).toBeNull();
+    expect(screen.queryByTestId('login.signupLine')).toBeNull();
+    expect(screen.queryByTestId('login.signup')).toBeNull();
+    expect(screen.queryByText('Create an account')).toBeNull();
     expect(screen.queryByTestId('login.promises')).toBeNull();
     for (const promise of ['100% Free', 'Verified Hospitals', 'Fast Response'])
       expect(screen.queryByText(promise)).toBeNull();
     expect(screen.queryByTestId('login.browse')).toBeNull();
   });
 
-  it('has the Sign In / Create Account tabs, Sign In selected', async () => {
+  it('has the Sign in / Create account tabs (one casing with the buttons), Sign in selected', async () => {
     await openLogin();
+    expect(screen.getByRole('tab', { name: 'Sign in' })).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'Create account' })).toBeOnTheScreen();
     expect(screen.getByTestId('auth.tab.signin').props.accessibilityState).toMatchObject({ selected: true });
     await fireEvent.press(screen.getByTestId('auth.tab.signup'));
     expect(await screen.findByTestId('signup.screen')).toBeOnTheScreen();
@@ -270,9 +267,4 @@ describe('links', () => {
     expect(await screen.findByTestId('forgot.screen')).toBeOnTheScreen();
   });
 
-  it('Create an account opens signup', async () => {
-    await openLogin();
-    await fireEvent.press(screen.getByTestId('login.signup'));
-    expect(await screen.findByTestId('signup.screen')).toBeOnTheScreen();
-  });
 });

@@ -15,6 +15,8 @@ type Actions = {
   hydrate: () => Promise<void>;
   addSearch: (text: string) => void;
   addViewed: (jobId: string) => void;
+  /** "Clear" next to Recent searches (review 2026-12-20): the searches only; recently viewed jobs stay. */
+  clearSearches: () => void;
   clear: () => void;
 };
 
@@ -62,6 +64,10 @@ export const useHistoryStore = create<State & Actions>()((set, get) => ({
     const viewed = uniqueBy([jobId, ...get().viewed], (s) => s).slice(0, MAX_VIEWED);
     set({ viewed });
     save({ searches: get().searches, viewed });
+  },
+  clearSearches: () => {
+    set({ searches: [] });
+    save({ searches: [], viewed: get().viewed });
   },
   clear: () => {
     set({ searches: [], viewed: [] });

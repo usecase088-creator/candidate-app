@@ -91,13 +91,22 @@ export function activeFilterCount(f: Filters): number {
   );
 }
 
+/** The role and city picked in the first-time setup (D36 item 8): starting points, not a search. */
+export type SearchDefaults = { category: string | null; city: string } | null | undefined;
+
 /**
  * D36 item 4: Search opens ready to type (recent searches, popular roles) until there is something to search for.
  * Anything typed, a category, or a filter / sort that is not the default counts: after applying, the app returns to
  * Search with these kept (item 7), so the user lands on their results, not on an empty page.
+ * Review 2026-12-20: the first-time setup puts its role and city in the same fields. While they still equal those
+ * picks they are defaults, not a search, so Search still opens ready to type (the city waits in its field).
  */
-export function hasActiveSearch(f: FilterState): boolean {
-  return !!f.query.trim() || !!f.city.trim() || f.category != null || activeFilterCount(f) > 0;
+export function hasActiveSearch(f: FilterState, defaults?: SearchDefaults): boolean {
+  const same = (a: string | null, b: string | null | undefined) =>
+    (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
+  const city = !!f.city.trim() && !(defaults?.city && same(f.city, defaults.city));
+  const category = f.category != null && !(defaults?.category && same(f.category, defaults.category));
+  return !!f.query.trim() || city || category || activeFilterCount(f) > 0;
 }
 
 export type ActiveFilterChip =

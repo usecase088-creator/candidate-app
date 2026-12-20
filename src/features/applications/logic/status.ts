@@ -81,6 +81,12 @@ export const TABS = [
 
 export type Tab = (typeof TABS)[number];
 
+/**
+ * The status tabs in My jobs → Applied (review of 6b83470, UX 5): the website's tabs without "Interview Scheduled",
+ * because My jobs has its own Interviews part (which also counts accepted and rescheduled interviews).
+ */
+export const APPLIED_TABS: readonly Tab[] = TABS.filter((t) => t !== 'Interview Scheduled');
+
 /** Tabs match the display label, not the stored status (website). */
 export function inTab(status: string, tab: Tab): boolean {
   return tab === 'All' || statusLabel(status) === tab;

@@ -147,16 +147,19 @@ describe('Profile tab', () => {
       expect(edge.props.pointerEvents).toBe('none');
     });
 
-    it('has the website "Edit profile" and "View CV" buttons, which open the builder and the CV', async () => {
+    // Review of 6b83470 (UX 14): "My CV" everywhere (the Profile hub row says it too), with the share icon of the CV
+    // screen (its PDF is shared from there), not a download arrow.
+    it('has the "Edit profile" and "My CV" buttons, which open the builder and the CV', async () => {
       installJobsBackend({ me: applicantMe });
       await openProfile();
       expect(screen.getByTestId('profile.hero.edit')).toHaveTextContent('Edit profile');
-      expect(screen.getByTestId('profile.hero.cv')).toHaveTextContent('View CV');
+      expect(screen.getByTestId('profile.hero.cv')).toHaveTextContent('My CV');
+      expect(screen.getByTestId('profile.hero.cv.icon')).toHaveProp('name', 'square.and.arrow.up');
       await fireEvent.press(screen.getByTestId('profile.hero.edit'));
       expect(await screen.findByTestId('builder.screen')).toBeOnTheScreen();
     });
 
-    it('"View CV" opens the CV', async () => {
+    it('"My CV" opens the CV', async () => {
       installJobsBackend({ me: applicantMe });
       await openProfile();
       await fireEvent.press(screen.getByTestId('profile.hero.cv'));
@@ -445,81 +448,35 @@ describe('Profile tab: website profile content', () => {
 });
 
 describe('Settings', () => {
-  it('shows the app version and opens the privacy policy in the in-app browser', async () => {
+  it('shows the app version', async () => {
     installJobsBackend({ me: applicantMe });
     await startSignedIn('/settings', 'settings.screen');
     expect(screen.getByTestId('settings.version')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('settings.privacy'));
-    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
-      expect.stringMatching(/^https:\/\/apronhanger\.work\//),
-    );
   });
 
-  it("M14: the website footer's Legal & Policies links: About, Code of Conduct, Privacy Policy, Terms & Conditions", async () => {
+  // Review of 6b83470 (UX 8): the legal links and Sign out live on the Profile hub; Settings no longer repeats them.
+  it('does not repeat the Profile hub: no Legal & Policies group and no Sign out row', async () => {
     installJobsBackend({ me: applicantMe });
     await startSignedIn('/settings', 'settings.screen');
-    expect(screen.getByTestId('settings.group.about.header')).toHaveTextContent('Legal & Policies');
-    const group = within(screen.getByTestId('settings.group.about'));
-    expect(group.getByTestId('settings.aboutPdf')).toHaveTextContent('About');
-    expect(group.getByTestId('settings.conduct')).toHaveTextContent('Code of Conduct');
-    await fireEvent.press(group.getByTestId('settings.aboutPdf'));
-    expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith(
-      'https://apronhanger.work/APRONHANGER_About.pdf',
-    );
-    await fireEvent.press(group.getByTestId('settings.conduct'));
-    expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith(
-      'https://apronhanger.work/APRONHANGER_Code_of_Conduct.pdf',
-    );
-    for (const id of ['settings.aboutPdf', 'settings.conduct']) {
-      expect(screen.getByTestId(`${id}.icon`)).toHaveProp('tintColor', colors.brand);
-    }
+    expect(screen.queryByTestId('settings.group.about')).toBeNull();
+    for (const id of ['settings.aboutPdf', 'settings.conduct', 'settings.privacy', 'settings.terms', 'settings.signout'])
+      expect(screen.queryByTestId(id)).toBeNull();
   });
 
-  // Client review D35 (s60): legal rows end in a chevron (no web-style "open in new window" icon).
-  it('legal rows end in the list chevron, not an external-link icon', async () => {
+  it('D32: Account is a grouped list; Delete account is its red-text row with the note as the footer', async () => {
     installJobsBackend({ me: applicantMe });
     await startSignedIn('/settings', 'settings.screen');
-    for (const id of ['settings.aboutPdf', 'settings.conduct', 'settings.privacy', 'settings.terms']) {
-      expect(screen.queryByTestId(`${id}.external`)).toBeNull();
-      expect(screen.getByTestId(`${id}.chevron`)).toBeOnTheScreen();
-    }
-  });
-
-  it('signs out', async () => {
-    installJobsBackend({ me: applicantMe });
-    await startSignedIn('/settings', 'settings.screen');
-    await fireEvent.press(screen.getByTestId('settings.signout'));
-    expect(await screen.findByTestId('login.screen')).toBeOnTheScreen();
-  });
-
-  it('D32: About and Account are grouped lists; Delete account is the last, red-text row', async () => {
-    installJobsBackend({ me: applicantMe });
-    await startSignedIn('/settings', 'settings.screen');
-    expect(screen.getByTestId('settings.group.about')).toBeOnTheScreen();
-    // M14: the website footer's label.
-    expect(screen.getByTestId('settings.terms')).toHaveTextContent('Terms & Conditions');
-    await fireEvent.press(screen.getByTestId('settings.terms'));
-    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(expect.stringMatching(/terms/i));
     // D32 R2 (issue 19): Delete account is the last row of the Account group instead of a group of its own.
     expect(screen.queryByTestId('settings.group.danger')).toBeNull();
     const account = within(screen.getByTestId('settings.group.account'));
-    expect(account.getByTestId('settings.signout')).toBeOnTheScreen();
     expect(account.getByTestId('settings.delete')).toBeOnTheScreen();
     expect(account.getByTestId('settings.group.account.footer')).toHaveTextContent(
       'Deletes your profile, CV, photo, documents and saved jobs. Your applications stay with the hospitals.',
     );
     expect(screen.getByTestId('settings.delete.title')).toHaveStyle({ color: colors.errorText });
+    expect(screen.getByTestId('settings.delete.icon')).toHaveProp('tintColor', colors.errorText);
     await fireEvent.press(screen.getByTestId('settings.delete'));
     expect(await screen.findByTestId('delete.screen')).toBeOnTheScreen();
-  });
-
-  it('D32 R2 (issue 19): every leading icon is brand blue, the destructive row carries a red trash icon', async () => {
-    installJobsBackend({ me: applicantMe });
-    await startSignedIn('/settings', 'settings.screen');
-    for (const id of ['settings.privacy', 'settings.terms', 'settings.signout']) {
-      expect(screen.getByTestId(`${id}.icon`)).toHaveProp('tintColor', colors.brand);
-    }
-    expect(screen.getByTestId('settings.delete.icon')).toHaveProp('tintColor', colors.errorText);
   });
 });
 
@@ -803,7 +760,7 @@ describe('website-compact profile', () => {
   });
 
   // Round 3 review (s50): the two header buttons left the right of the card empty.
-  it('Edit profile and View CV share the row in two equal halves', async () => {
+  it('Edit profile and My CV share the row in two equal halves', async () => {
     installJobsBackend({ me: richMe });
     await openProfile();
     for (const id of ['profile.hero.edit', 'profile.hero.cv']) {

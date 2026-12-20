@@ -24,7 +24,7 @@ export function goToSignIn(heading?: string): void {
   router.navigate('/login');
 }
 
-/** Same, for "Create an account". */
+/** Same, for "Create account". */
 export function goToSignUp(heading?: string): void {
   remember(heading);
   router.navigate('/signup');

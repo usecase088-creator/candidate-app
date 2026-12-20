@@ -37,11 +37,13 @@ const GLOW_OUT_MS = 700;
 type Props = {
   testID: string;
   children: ReactNode;
-  /** True while Home is not on screen: nothing moves. */
+  /** True while Home is not on screen or the hero is scrolled away: nothing moves. */
   paused?: boolean;
+  /** The signed-in greeting band: less padding, the same living aurora. */
+  compact?: boolean;
 };
 
-export function HeroAurora({ testID, children, paused = false }: Props) {
+export function HeroAurora({ testID, children, paused = false, compact = false }: Props) {
   const reduceMotion = useReducedMotion();
   const [foreground, setForeground] = useState(AppState.currentState !== 'background');
   const [size, setSize] = useState({ width: 360, height: 360 });
@@ -95,7 +97,7 @@ export function HeroAurora({ testID, children, paused = false }: Props) {
     <View
       ref={heroRef}
       testID={testID}
-      style={styles.hero}
+      style={[styles.hero, compact && styles.compact]}
       onLayout={onLayout}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
@@ -162,5 +164,6 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: BOTTOM_RADIUS,
     borderBottomRightRadius: BOTTOM_RADIUS,
   },
+  compact: { paddingTop: spacing['4'], paddingBottom: spacing['4'] },
   layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' },
 });

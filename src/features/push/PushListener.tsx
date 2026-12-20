@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
 
+import { openRoute } from '@/features/navigation/openRoute';
 import { useSession } from '@/features/auth/sessionStore';
 import { useNotificationRoute } from '@/features/notifications/hooks/useNotificationRoute';
 import { resolvePushData } from '@/lib/linking';
@@ -50,12 +51,12 @@ export function PushListener() {
       const content = response?.notification?.request?.content;
       const route = resolvePushData(content?.data);
       if (route !== '/applications') {
-        if (route) router.push(route as never);
+        if (route) openRoute(router, route);
         return;
       }
       // D36 item 23: the backend's generic "/applications" link: open the application the notification names.
       void routeFor({ title: content?.title ?? '', message: content?.body ?? '', link: route }).then((r) => {
-        if (r) router.push(r as never);
+        if (r) openRoute(router, r);
       });
     };
     void syncPushToken();

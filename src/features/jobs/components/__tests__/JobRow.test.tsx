@@ -1,9 +1,12 @@
 import { Dimensions, StyleSheet } from 'react-native';
 
+import { resetSessionForTests, useSession } from '@/features/auth/sessionStore';
 import { haptic } from '@/lib/haptics';
+import { application } from '@/test/fixtures/applications';
+import { installApplicationsBackend } from '@/test/msw/applications';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
 import { makeJob } from '@/test/msw/jobs';
-import { fireEvent, renderWithProviders, screen } from '@/test/render';
+import { fireEvent, renderWithProviders, screen, within } from '@/test/render';
 
 import { JobRow } from '../JobRow';
 
@@ -157,6 +160,28 @@ describe('JobRow (website job card)', () => {
     expect(screen.getByRole('button', { name: /Be an early applicant/ })).toBeOnTheScreen();
   });
 
+  // Phone check 2026-12-20 (D36 item 12): cards were ~215 pt, so only 2.5 fit. The age and the applicant count share one
+  // line, the card is 12 pt tall at top and bottom (16 at the sides) and the pills are slimmer.
+  it('a shorter card: age and applicants on one line, 12-pt top and bottom padding, slim pills', async () => {
+    await renderWithProviders(
+      <JobRow job={{ ...job, applicants: 3 }} saved={false} onOpen={() => {}} onToggleSave={() => {}} />,
+    );
+    const meta = screen.getByTestId('job.meta.n1');
+    expect(flat(meta.props.style)).toMatchObject({ flexDirection: 'row' });
+    expect(within(meta).getByText('Today')).toBeOnTheScreen();
+    expect(within(meta).getByTestId('job.applicants.n1')).toHaveProp('numberOfLines', 1);
+    expect(flat(screen.getByTestId('job.open.n1').props.style)).toMatchObject({ paddingVertical: 12 });
+    expect(flat(screen.getByTestId('job.type.n1').props.style)).toMatchObject({ paddingVertical: 2 });
+  });
+
+  // Phone check 2026-12-20: after a long hospital name "Verified" took a line of its own; it sits by the place now.
+  it('the Verified badge sits on the location line, not after the hospital name', async () => {
+    await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
+    const place = screen.getByTestId('job.place.n1');
+    expect(within(place).getByTestId('job.verified.n1')).toBeOnTheScreen();
+    expect(within(place).getByText(job.location as string)).toBeOnTheScreen();
+  });
+
   it('a busy job (10+ applicants) has the count but no early tag; an unknown count shows neither', async () => {
     await renderWithProviders(
       <JobRow job={{ ...job, applicants: 12 }} saved={false} onOpen={() => {}} onToggleSave={() => {}} />,
@@ -258,5 +283,28 @@ describe('JobRow (website job card)', () => {
     await renderWithProviders(<JobRow job={job} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
     expect(screen.getByTestId(`job.logo.${job.id}.icon`)).toBeOnTheScreen();
     expect(screen.queryByText('SC')).toBeNull();
+  });
+});
+
+// Review of the D36 build (2026-12-20, UX #3): after applying, the app goes back to Search, where the same job was
+// still offered as "Be an early applicant". A job the user applied to is marked "Applied" instead.
+describe('JobRow: applied marker', () => {
+  afterEach(() => resetSessionForTests());
+  const quiet = makeJob({ id: 'q1', applicants: 2, postedOn: null });
+
+  it('shows "Applied" (and no early-applicant tag) on a job the signed-in user applied to', async () => {
+    installApplicationsBackend({ apps: [application({ id: 'app-1', jobId: 'q1' })] });
+    useSession.setState({ status: 'signedIn', user: null });
+    await renderWithProviders(<JobRow job={quiet} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
+    expect(await screen.findByTestId('job.applied.q1')).toHaveTextContent('Applied');
+    expect(screen.queryByTestId('job.early.q1')).toBeNull();
+    expect(screen.getByTestId('job.open.q1').props.accessibilityLabel).toContain('Applied');
+  });
+
+  it('keeps the early-applicant tag for a guest', async () => {
+    useSession.setState({ status: 'signedOut', user: null });
+    await renderWithProviders(<JobRow job={quiet} saved={false} onOpen={() => {}} onToggleSave={() => {}} />);
+    expect(screen.getByTestId('job.early.q1')).toBeTruthy();
+    expect(screen.queryByTestId('job.applied.q1')).toBeNull();
   });
 });

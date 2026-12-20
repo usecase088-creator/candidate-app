@@ -323,5 +323,21 @@ describe('action', () => {
     await renderWithProviders(<Trigger message="Saved" />);
     await fireEvent.press(screen.getByTestId('trigger'));
     expect(screen.queryByTestId('toast.action')).toBeNull();
+    expect(screen.getByTestId('toast').props.accessibilityActions).toBeUndefined();
+  });
+
+  // Review of 6b83470 (bug 5): the toast is one accessible element, so VoiceOver (and often TalkBack) never reached the
+  // "View" button inside it. The action is offered on the toast itself as a screen-reader action.
+  it('a screen reader can run the action from the toast itself', async () => {
+    const onAction = jest.fn();
+    await renderWithProviders(<WithAction onAction={onAction} />);
+    await fireEvent.press(screen.getByTestId('trigger'));
+    const toast = screen.getByTestId('toast');
+    expect(toast.props.accessibilityActions).toEqual([{ name: 'action', label: 'View' }]);
+    expect(toast.props.accessibilityHint).toBe('Tap to dismiss. Actions: View');
+    await act(async () => toast.props.onAccessibilityAction({ nativeEvent: { actionName: 'action' } }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+    await advance(motion.duration.exit);
+    expect(screen.queryByTestId('toast')).toBeNull();
   });
 });

@@ -49,6 +49,16 @@ describe('My jobs tab', () => {
     expect(screen.getByTestId('applications.tabs')).toBeOnTheScreen();
   });
 
+  // Review of 6b83470 (bug 7): at 320 pt and large text the labels stay on one line, like the Search tabs.
+  it('the part labels stay on one line and shrink a little instead of wrapping', async () => {
+    await open();
+    for (const label of ['Saved', 'Applied', 'Interviews']) {
+      const text = within(screen.getByTestId('myjobs.segments')).getByText(label);
+      expect(text).toHaveProp('numberOfLines', 1);
+      expect(text).toHaveProp('adjustsFontSizeToFit', true);
+    }
+  });
+
   it('Saved shows the saved jobs', async () => {
     await open();
     await fireEvent.press(screen.getByTestId('myjobs.segment.saved'));
@@ -77,6 +87,29 @@ describe('My jobs tab', () => {
     await open();
     await fireEvent.press(screen.getByTestId('myjobs.segment.interviews'));
     expect(await screen.findByTestId('interviews.empty')).toHaveTextContent(/No interviews yet/);
+  });
+
+  // Review of 6b83470 (bug 3): Applied and Interviews shared one list instance, so a status tab picked in Applied
+  // ("Rejected") still filtered Interviews: "2 interviews" over the "No interviews yet" empty state.
+  it('a status tab picked in Applied does not filter Interviews', async () => {
+    await open();
+    await screen.findByTestId(`application.row.${applied.id}`);
+    await fireEvent.press(screen.getByTestId('applications.tab.rejected'));
+    await fireEvent.press(screen.getByTestId('myjobs.segment.interviews'));
+    expect(await screen.findByTestId(`application.row.${interviewVirtual.id}`)).toBeOnTheScreen();
+    expect(screen.queryByTestId('interviews.empty')).toBeNull();
+  });
+
+  // Review of 6b83470 (UX 6): links to My jobs (after a notification, "View in My jobs") name the Applied part, and it
+  // opens even when the user last left My jobs on Saved.
+  it('a link to the Applied part opens it even when Saved was left open', async () => {
+    await startSignedIn('/applications?view=applied', 'myjobs.screen');
+    await fireEvent.press(screen.getByTestId('myjobs.segment.saved'));
+    expect(await screen.findByTestId('saved.screen')).toBeOnTheScreen();
+    await act(async () => router.navigate('/'));
+    await act(async () => router.navigate({ pathname: '/applications', params: { view: 'applied' } }));
+    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+    expect(screen.getByTestId('myjobs.segment.applied')).toBeSelected();
   });
 
   it('a link can open a part directly (?view=saved), and /saved-jobs still works', async () => {

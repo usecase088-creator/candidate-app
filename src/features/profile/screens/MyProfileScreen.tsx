@@ -33,7 +33,7 @@ import { useCandidateMe } from '../hooks/useCandidateMe';
 
 const ICONS = {
   edit: { ios: 'pencil', android: 'edit', web: 'edit' },
-  download: { ios: 'arrow.down.to.line', android: 'download', web: 'download' },
+  share: { ios: 'square.and.arrow.up', android: 'share', web: 'share' },
   location: { ios: 'mappin', android: 'location_on', web: 'location_on' },
   mail: { ios: 'envelope', android: 'mail', web: 'mail' },
   phone: { ios: 'phone', android: 'call', web: 'call' },
@@ -52,7 +52,7 @@ export function edgeProgress(scrollY: number): number {
 /**
  * "My profile" (D36 item 3): the full profile, pushed from the Profile hub (ProfileHubScreen). Before D36 this was the
  * Profile tab, redesigned (client 2026-12-19, "old style"): a gradient cover hero (avatar inside the animated
- * completeness ring, name, headline, verified badge, contact chips) with "Edit profile" / "View CV" under it; one header
+ * completeness ring, name, headline, verified badge, contact chips) with "Edit profile" / "My CV" under it; one header
  * only (client review D35: a soft edge under the tab header once content scrolls); the stats strip (numbers count up); the strength
  * card (segmented bar, checklist); the website profile sections (experience and education as a timeline) entering in
  * a short stagger. With no profile yet the website empty state replaces the strength card and the sections. The menu
@@ -182,8 +182,8 @@ export function MyProfileScreen() {
                   <View testID="profile.hero.cv.slot" style={styles.action}>
                     <Button
                       testID="profile.hero.cv"
-                      label="View CV"
-                      icon={ICONS.download}
+                      label="My CV"
+                      icon={ICONS.share}
                       variant="brand"
                       size="md"
                       onPress={openCv}

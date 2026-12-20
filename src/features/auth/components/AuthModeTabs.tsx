@@ -16,8 +16,8 @@ import { colors, motion, radius, shadows, spacing } from '@/theme/tokens';
 type Mode = 'signin' | 'signup';
 
 const TABS: { mode: Mode; label: string; href: '/login' | '/signup' }[] = [
-  { mode: 'signin', label: 'Sign In', href: '/login' },
-  { mode: 'signup', label: 'Create Account', href: '/signup' },
+  { mode: 'signin', label: 'Sign in', href: '/login' },
+  { mode: 'signup', label: 'Create account', href: '/signup' },
 ];
 
 /**
@@ -28,7 +28,8 @@ const TRACK_MIN_HEIGHT = 48;
 const INSET = spacing['1'];
 
 /**
- * Website auth.tsx mode tabs "Sign In" | "Create Account" (separate routes in the app). D32: segmented control, the
+ * Website auth.tsx mode tabs "Sign In" | "Create Account" (separate routes in the app), in the app's one casing ("Sign in" /
+ * "Create account", review of 6b83470 UX 8). D32: segmented control, the
  * white segment slides to the tapped tab (220 ms ease-out; Reduce Motion: no slide) while the other route replaces
  * this one. testIDs: `auth.tabs`, `auth.tabs.indicator`, `auth.tab.{mode}`.
  */

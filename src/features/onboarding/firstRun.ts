@@ -32,7 +32,7 @@ function parsePrefs(raw: string | null): FirstRunPrefs | null {
   }
 }
 
-/** Puts the stored picks into the search store (Home's category chip, the Search city), where nothing is set yet. */
+/** Puts the picks into the search store (Home's category chip, the Search city), where nothing is set yet. Once, at Continue. */
 export function applyFirstRunPrefs(): void {
   const prefs = useFirstRun.getState().prefs;
   if (!prefs) return;
@@ -49,8 +49,9 @@ export async function loadFirstRun(): Promise<void> {
       secureStorage.getItem(FIRST_RUN_DONE_KEY),
       secureStorage.getItem(FIRST_RUN_PREFS_KEY),
     ]);
+    // Review 2026-12-20: read back as Search's defaults only. The fields got the picks once, at Continue; putting
+    // them back on every start (or sign-out) brought back a role or city the user had cleared.
     useFirstRun.setState({ status: done === '1' ? 'done' : 'needed', prefs: parsePrefs(prefs) });
-    applyFirstRunPrefs();
   } catch {
     useFirstRun.setState({ status: 'done' });
   }

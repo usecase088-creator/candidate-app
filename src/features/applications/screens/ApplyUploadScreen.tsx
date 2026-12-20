@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { CustomFieldResponses } from '@/api/schemas/applications';
-import { Button, PROGRESS } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
 import { StickyActionBar } from '@/components/ui/StickyActionBar';
 import { AppText } from '@/components/ui/Text';
 import { TextInput, type TextInputRef } from '@/components/ui/TextInput';
@@ -19,7 +19,7 @@ import { pickCv } from '@/features/uploads/pickers';
 import type { PickedAsset } from '@/features/uploads/uploadsApi';
 import { spacing } from '@/theme/tokens';
 
-import { leaveToSearch } from '../afterApply';
+import { useLeaveToSearchAfter } from '../afterApply';
 import { ApplyBody, ApplyFrame, type ApplyReady } from '../components/ApplyFrame';
 import { ApplyingForCard } from '../components/ApplyingForCard';
 import { JobQuestionsForm } from '../components/JobQuestionsForm';
@@ -119,9 +119,8 @@ function UploadForm({ job, me, onSubmitted }: ApplyReady) {
     if (!(await run).ok) return;
     onSubmitted();
     setSubmitted(true);
-    await new Promise((resolve) => setTimeout(resolve, PROGRESS.successMs));
-    leaveToSearch();
   };
+  useLeaveToSearchAfter(submitted);
 
   /**
    * R3 #1: the message sits under its field, maybe off-screen: bring the field into view, buzz "error" and speak it.

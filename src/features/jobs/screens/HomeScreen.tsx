@@ -127,10 +127,18 @@ export function HomeScreen() {
   // D36 item 9: past the role chips, a pinned bar keeps the search and the chips on top while the jobs scroll.
   const [pinned, setPinned] = useState(false);
   const [chipsY, setChipsY] = useState<number | null>(null);
+  // Phone check 2026-12-20: with the hero scrolled away the aurora still drew every frame (battery). Past its bottom
+  // edge it holds still, like when Home is not on screen.
+  const [heroBottom, setHeroBottom] = useState<number | null>(null);
+  const [heroGone, setHeroGone] = useState(false);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const past = e.nativeEvent.contentOffset.y > (chipsY ?? PIN_AFTER_FALLBACK);
+    const y = e.nativeEvent.contentOffset.y;
+    const past = y > (chipsY ?? PIN_AFTER_FALLBACK);
     if (past !== pinned) setPinned(past);
+    const gone = y > (heroBottom ?? HERO_BOTTOM_FALLBACK);
+    if (gone !== heroGone) setHeroGone(gone);
   };
+  const heroPaused = !focused || heroGone;
 
   const jobs = jobsQuery.data;
   const view = queryView(jobsQuery);
@@ -161,7 +169,7 @@ export function HomeScreen() {
     if (link.tab) {
       setListing(link.tab);
       router.navigate('/search');
-    } else router.push(link.path);
+    } else router.navigate({ pathname: '/applications', params: { view: 'saved' } }); // UX 7: My jobs → Saved
   };
   const onCategory = (c: string | null) => (signedIn || c === null ? setCategory(c) : goToSignIn('/'));
 
@@ -194,45 +202,62 @@ export function HomeScreen() {
         ))}
       {/* D36 item 10 (client 2026-12-20): guests keep the full hero; signed in, a short greeting with the search, so
           their jobs start on the first screen. */}
-      {signedIn ? (
-        <View testID="home.greeting" style={styles.greeting}>
-          <AppText variant="title" accessibilityRole="header">
-            {greetingOf(userName)}
-          </AppText>
-          <AppText variant="secondary" color="mutedForeground">
-            Find your next clinical role.
-          </AppText>
-          <SearchPill testID="home.search" onPress={() => router.navigate('/search')} />
-        </View>
-      ) : (
-        <HeroAurora testID="home.hero" paused={!focused}>
-          <LivePill />
-          <AppText variant="display" accessibilityRole="header" style={styles.headline}>
-            Your next clinical role, <Text style={styles.curated}>curated</Text> for you.
-          </AppText>
-          {/* Found on the phone at 2.0: the subtitle doubled and the hero ate the screen. Capped at 1.3. */}
-          <AppText
-            testID="home.hero.subtitle"
-            variant="body"
-            maxFontSizeMultiplier={1.3}
-            style={styles.subtitle}
-          >
-            {/* A no-break space keeps the dash with "India" (review 2026-12-19: it dangled alone at a line end). */}
-            {'Browse verified healthcare openings across India\u00A0— salary disclosed, credentials checked.'}
-          </AppText>
-          <View style={styles.ticker}>
-            <JobTicker
-              testID="home.hero.ticker"
-              items={tickerItems}
-              loading={view === 'loading'}
-              paused={!focused}
-              onOpen={(id) => openJob({ id })}
+      <View
+        onLayout={(e: LayoutChangeEvent) =>
+          setHeroBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)
+        }
+      >
+        {signedIn ? (
+          // Raj 2026-12-20 ("more crazy animations"): the short greeting sits on the same GPU aurora, compact.
+          <HeroAurora testID="home.greeting" paused={heroPaused} compact>
+            <AppText variant="title" accessibilityRole="header" style={styles.greetingTitle}>
+              {greetingOf(userName)}
+            </AppText>
+            <AppText variant="secondary" style={styles.greetingLine}>
+              Find your next clinical role.
+            </AppText>
+            <View style={styles.greetingSearch}>
+              <SearchPill
+                testID="home.search"
+                onPress={() => router.navigate({ pathname: '/search', params: { focus: '1' } })}
+              />
+            </View>
+          </HeroAurora>
+        ) : (
+          <HeroAurora testID="home.hero" paused={heroPaused}>
+            <LivePill />
+            <AppText variant="display" accessibilityRole="header" style={styles.headline}>
+              Your next clinical role, <Text style={styles.curated}>curated</Text> for you.
+            </AppText>
+            {/* Found on the phone at 2.0: the subtitle doubled and the hero ate the screen. Capped at 1.3. */}
+            <AppText
+              testID="home.hero.subtitle"
+              variant="body"
+              maxFontSizeMultiplier={1.3}
+              style={styles.subtitle}
+            >
+              {/* A no-break space keeps the dash with "India" (review 2026-12-19: it dangled alone at a line end). */}
+              {
+                'Browse verified healthcare openings across India\u00A0— salary disclosed, credentials checked.'
+              }
+            </AppText>
+            <View style={styles.ticker}>
+              <JobTicker
+                testID="home.hero.ticker"
+                items={tickerItems}
+                loading={view === 'loading'}
+                paused={heroPaused}
+                onOpen={(id) => openJob({ id })}
+              />
+            </View>
+            {/* One pill (Raj 2026-12-19, app-friendly): magnifier, one prompt, a round brand arrow. Opens Search. */}
+            <SearchPill
+              testID="home.search"
+              onPress={() => router.navigate({ pathname: '/search', params: { focus: '1' } })}
             />
-          </View>
-          {/* One pill (Raj 2026-12-19, app-friendly): magnifier, one prompt, a round brand arrow. Opens Search. */}
-          <SearchPill testID="home.search" onPress={() => router.navigate('/search')} />
-        </HeroAurora>
-      )}
+          </HeroAurora>
+        )}
+      </View>
       {next ? <NextUpCard next={next} /> : null}
       {/* ListGroup brings its own 16-pt margin: the rows are not inset twice at large text. */}
       <View testID="home.links.wrap" style={linksAsRows ? styles.heroRows : styles.hero}>
@@ -304,7 +329,8 @@ export function HomeScreen() {
           </View>
           {/* D36 item 28: no "Showing n of m verified roles" counter. */}
           <View style={styles.listHeading}>
-            <AppText variant="heading">All Opportunities</AppText>
+            {/* Review 2026-12-20 (UX #9): Search's words; a chosen category makes it a filtered list. */}
+            <AppText variant="heading">{category ? 'Results' : 'All jobs'}</AppText>
           </View>
         </>
       )}
@@ -363,7 +389,11 @@ export function HomeScreen() {
           style={styles.sticky}
         >
           <View style={styles.stickySearch}>
-            <SearchPill testID="home.sticky.search" compact onPress={() => router.navigate('/search')} />
+            <SearchPill
+              testID="home.sticky.search"
+              compact
+              onPress={() => router.navigate({ pathname: '/search', params: { focus: '1' } })}
+            />
           </View>
           <CategoryChips
             testIDPrefix="home.sticky.categories"
@@ -379,6 +409,8 @@ export function HomeScreen() {
 
 /** D36 item 9: where the pinned bar appears before the chips row has been measured. */
 const PIN_AFTER_FALLBACK = 600;
+/** Until the hero is measured: about the guest hero's bottom edge on a phone. */
+const HERO_BOTTOM_FALLBACK = 600;
 
 /** "Hi, Aarav": the first word of the account name (the website greets no one by title, so no "Dr."). */
 function greetingOf(name: string | null | undefined): string {
@@ -505,11 +537,9 @@ const styles = StyleSheet.create({
   },
   searchPillCompact: { marginTop: 0, minHeight: SEARCH_PILL_COMPACT, boxShadow: shadows.soft },
   searchCtaCompact: { width: SEARCH_CTA_COMPACT, height: SEARCH_CTA_COMPACT },
-  greeting: {
-    gap: spacing['1'],
-    paddingHorizontal: spacing['4'],
-    paddingTop: spacing['4'],
-  },
+  greetingTitle: { color: hero.ink },
+  greetingLine: { color: hero.inkSoft, marginTop: spacing['1'] },
+  greetingSearch: { marginTop: spacing['3'] },
   // D36 item 9: the pinned bar over the top of the list (white, soft shadow under it).
   sticky: {
     position: 'absolute',
