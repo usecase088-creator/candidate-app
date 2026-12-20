@@ -1,8 +1,21 @@
-# Handoff (updated 2026-12-20: D35 client round built locally, client doc of 28 app-only changes sent; earlier: e7bfb610 2026-12-13)
+# Handoff (updated 2026-12-20 night: preview `bbbebf6a` sent to the client; earlier: e7bfb610 2026-12-13)
 
 Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
 
 ## Where we are
+
+- **2026-12-20 night (SENT TO THE CLIENT):** Android preview APK = EAS build `bbbebf6a-e831-466a-9b78-165b1829d42c`
+  from `09b21ab` (staging, arm64-v8a), link
+  https://expo.dev/artifacts/eas/Zmp-KLMRejLtK5_lj8e4kC2q1N-sLMcUbbx6bTjLAIs.apk . Raj sent it on WhatsApp ~23:15 with
+  "sign up again (new test database)" and a short what's-new (his 6 points, 10 interactions, 28 ideas with his 2
+  changes, new Home banner / Profile / My jobs). Only change over `6f60828f`: the brand `Loader` replaces the system
+  spinner on the offer card, PDF viewer (also hides react-native-pdf's "12.34%") and photo upload; a guard test
+  (`noSystemSpinner.test.ts`) fails on any `ActivityIndicator` in app code. Installed and opened on Raj's phone.
+  His previous build was `e7bfb610` (no `alerts` channel), so pushes only show properly once he installs this one.
+  **Next:** his feedback; restore his old staging data from the old Neon project only if Raj asks (it is off until its
+  compute resets; Raj said leave it); live-server PRs for the 6 backend features + push sound (Raj reviews/merges);
+  store blockers (`docs/store/BLOCKERS.md`). Jest: the full run can still time out in Home/ApplyChooser/guestBrowsing
+  when the laptop is busy; those suites pass on a rerun.
 
 - **2026-12-20 evening (D36 round shipped to staging):** Android preview APK = EAS build `6f60828f` (arm64-v8a only,
   `e7fc011`; no app code changed after it). Staging runs on the NEW dev Neon project `polished-silence` (old one ran out
