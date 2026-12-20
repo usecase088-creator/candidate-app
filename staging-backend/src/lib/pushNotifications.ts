@@ -56,7 +56,8 @@ export async function sendPushToUser(userId: string, message: PushMessage): Prom
       const chunk = tokens.slice(i, i + BATCH);
       const json = (await post(
         SEND_URL,
-        chunk.map((to) => ({ to, ...message, sound: 'default', channelId: 'default' })),
+        // The app's own tone: Android plays it on the app's 'alerts' channel, iOS plays the bundled file by this name.
+        chunk.map((to) => ({ to, ...message, sound: 'notification.wav', channelId: 'alerts' })),
       )) as { data?: Ticket[] };
       const tickets = Array.isArray(json?.data) ? json.data : [];
       const dead: string[] = [];
