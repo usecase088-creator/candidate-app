@@ -1,8 +1,30 @@
-# Handoff (updated 2026-12-20 night: preview `bbbebf6a` sent to the client; earlier: e7bfb610 2026-12-13)
+# Handoff (updated 2026-12-22: client round 3 (D37) built and green locally; earlier: bbbebf6a 2026-12-20)
 
 Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
 
 ## Where we are
+
+- **2026-12-22 (D37, client round 3 on `bbbebf6a`, Raj: "do the changes as he told, 11-15 too"):** everything the client
+  asked for on 2026-12-21 is built and committed on `main` (see D37 in `docs/DECISIONS.md` for the list and the
+  reasoning; CR-014..016 in `docs/CHANGE-REQUESTS.md` for the out-of-scope parts). Headlines: calm gradient hero from the
+  top of Home (no tab header; menu, brand and bell on the hero; the D35 aurora/ticker/tilt files are deleted), rotating
+  "Try …" search hints, complete-your-profile card, insights row (profile views + applies match, 7 days), top hospitals
+  rail, app drawer on every page (`AppDrawer`, edge swipe, hamburger in TopBar/StackHeader), own tab button (no clipped
+  ripple, 0.94 squeeze), `lazy: false` tabs + prefetch after sign-in, Material glyphs drawn synchronously (the
+  `SymbolView` pop-in is gone), swipe between My jobs segments and status tabs, place aliases (Bangalore = Bengaluru) +
+  typo fallback with "Showing results for …", pull-to-refresh on every data screen with a one-time peek hint, tone
+  −10 dB (same file name, `alerts` channel unchanged), primary-button sheen and firmer press, CV with city/state,
+  LinkedIn, availability and preferred locations and darker, larger type. Backend: `feat/profile-views` in
+  `../job-hotfix` (table `CandidateProfileView`, recording in the recruiter endpoints, `GET
+  /api/candidates/me/insights?days=7`), merged into local `staging/phase4` and synced into `staging-backend/`; the
+  migration is already applied to the dev Neon DB; Render staging applies it again harmlessly on deploy. Nothing pushed to
+  `apronhanger/job`; PR text in `docs/client/PR-profile-views.md` (local). **Not yet done:** phone check of the new build
+  (hero, drawer, tab press, swipes, refresh peek, tone level, CV PDF), Maestro run (flows already point at
+  `home.hero.*` / `home.greeting.*`), a new EAS preview build (Raj OK), the 10-features doc with screenshots and the
+  client reply. Jest: global `testTimeout` is 15 s now (every screen test mounts all four tabs); the suite still needs a
+  quiet laptop. Notification permission: not a bug (install over the old build kept the grant and the "asked" flag).
+  Demo account (`applicant@apronhanger.test`) was given a full fictional profile for the CV check (original JSON in the
+  session scratchpad only).
 
 - **2026-12-20 night (SENT TO THE CLIENT):** Android preview APK = EAS build `bbbebf6a-e831-466a-9b78-165b1829d42c`
   from `09b21ab` (staging, arm64-v8a), link
