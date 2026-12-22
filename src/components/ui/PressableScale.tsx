@@ -40,6 +40,8 @@ export type PressableScaleProps = Omit<PressableProps, 'style' | 'children'> & {
   haptic?: HapticKind;
   /** Scale while pressed; the default is the system value. 1 keeps only the opacity change. */
   pressScale?: number;
+  /** Spring for the scale (press and release); the default has no bounce. Primary buttons pass a lighter one. */
+  pressSpring?: { damping: number; stiffness: number; mass: number };
   /**
    * Magnetic press: the button leans toward the finger while pressed and springs back on release (touch version of
    * the web's magnetic button). Off with Reduce Motion.
@@ -57,6 +59,7 @@ export type PressableScaleProps = Omit<PressableProps, 'style' | 'children'> & {
 export function PressableScale({
   haptic: kind = 'none',
   pressScale = motion.pressScale,
+  pressSpring = motion.spring,
   magnetic = false,
   onMagnet,
   onLayout,
@@ -96,7 +99,7 @@ export function PressableScale({
   const handleIn = useCallback<NonNullable<PressableProps['onPressIn']>>(
     (e) => {
       // .set(): the React Compiler-safe way to write a shared value (Reanimated 4).
-      scale.set(reduceMotion ? 1 : withSpring(pressScale, motion.spring));
+      scale.set(reduceMotion ? 1 : withSpring(pressScale, pressSpring));
       opacity.set(withTiming(motion.pressOpacity, { duration: motion.duration.press }));
       if (magnetOn) {
         const { width, height } = size.current;
@@ -109,12 +112,12 @@ export function PressableScale({
       }
       onPressIn?.(e);
     },
-    [magnetOn, onMagnet, onPressIn, opacity, pressScale, reduceMotion, scale, tx, ty],
+    [magnetOn, onMagnet, onPressIn, opacity, pressScale, pressSpring, reduceMotion, scale, tx, ty],
   );
 
   const handleOut = useCallback<NonNullable<PressableProps['onPressOut']>>(
     (e) => {
-      scale.set(withSpring(1, motion.spring));
+      scale.set(withSpring(1, pressSpring));
       opacity.set(withTiming(1, { duration: motion.duration.press }));
       if (magnetOn) {
         tx.set(withSpring(0, MAGNET.spring));
@@ -123,7 +126,7 @@ export function PressableScale({
       }
       onPressOut?.(e);
     },
-    [magnetOn, onMagnet, onPressOut, opacity, scale, tx, ty],
+    [magnetOn, onMagnet, onPressOut, opacity, pressSpring, scale, tx, ty],
   );
 
   const handlePress = useCallback<NonNullable<PressableProps['onPress']>>(

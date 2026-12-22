@@ -7,6 +7,7 @@ import { renderWithProviders, screen } from '@/test/render';
 
 import { JobList } from '../components/JobList';
 
+jest.mock('expo-file-system', () => jest.requireActual('@/test/fakeFileSystem').fakeFileSystemModule);
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   ...jest.requireActual('react-native-reanimated'),
@@ -87,5 +88,38 @@ describe('JobList skeleton hand-off', () => {
     expect(screen.getByText('Header')).toBeOnTheScreen();
     expect(screen.getByText('Role 0')).toBeOnTheScreen();
     expect(screen.queryByTestId('l.row.0.skeleton', hidden)).toBeNull();
+  });
+});
+
+describe('JobList refresh hint (client review 2026-12-21)', () => {
+  const { useSession, resetSessionForTests } = jest.requireActual<typeof import('@/features/auth/sessionStore')>(
+    '@/features/auth/sessionStore',
+  );
+  const { resetRefreshHintForTests } = jest.requireActual<typeof import('@/components/ui/RefreshHint')>(
+    '@/components/ui/RefreshHint',
+  );
+  beforeEach(() => {
+    resetSessionForTests();
+    resetRefreshHintForTests();
+  });
+
+  it('a signed-in user with jobs on screen gets the one-time "Pull down to refresh" peek', async () => {
+    useSession.setState({ status: 'signedIn' });
+    await renderWithProviders(list({}));
+    await screen.findByTestId('l.hint.caption', hidden);
+    expect(screen.getByTestId('l.hint.caption', hidden)).toHaveTextContent('Pull down to refresh');
+  });
+
+  it('nothing for a guest, while loading, or when the screen turns it off', async () => {
+    const r = await renderWithProviders(list({}));
+    await advance(1000);
+    expect(screen.queryByTestId('l.hint.caption', hidden)).toBeNull();
+    useSession.setState({ status: 'signedIn' });
+    await r.rerender(list({ loading: true, jobs: [] }));
+    await advance(1000);
+    expect(screen.queryByTestId('l.hint.caption', hidden)).toBeNull();
+    await r.rerender(list({ hint: false }));
+    await advance(1000);
+    expect(screen.queryByTestId('l.hint.caption', hidden)).toBeNull();
   });
 });

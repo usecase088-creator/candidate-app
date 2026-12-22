@@ -10,13 +10,15 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
   withRepeat,
+  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
 
 import { type HapticKind } from '@/lib/haptics';
-import { type ColorToken, colors, gradients, radius, shadows, spacing, touchSlop } from '@/theme/tokens';
+import { type ColorToken, colors, gradients, motion, radius, shadows, spacing, touchSlop } from '@/theme/tokens';
 
 import { Icon } from './Icon';
 import { Loader } from './Loader';
@@ -41,6 +43,13 @@ export type ButtonSize = 'lg' | 'md' | 'sm';
 export const PROGRESS = { bar: 6, morphMs: 250, successMs: 600, sweepMs: 1000, sweepWidth: 0.35 } as const;
 /** Magnetic: the label leans this much further than the button (0.15 + 0.20 = 0.35 of the finger offset). */
 const LABEL_LEAN = 0.2;
+/**
+ * Client review 2026-12-21 ("make the buttons stand out"), primary only. Sheen: a soft white band (35% wide, skewed
+ * 18 degrees, 18% opacity) sweeps across once when the button becomes enabled, then every ~6 s while idle. Press: a
+ * firmer 0.96 scale with a one-step darker navy, and a spring back with a little overshoot.
+ */
+export const SHEEN = { width: 0.35, skewDeg: 18, opacity: 0.18, sweepMs: 900, periodMs: 6000 } as const;
+export const PRESS = { scale: 0.96, spring: { damping: 10, stiffness: 260, mass: 1 } } as const;
 const CHECK = { ios: 'checkmark', android: 'check', web: 'check' } as const;
 
 /** `raised`: the website's shadow-soft under filled buttons (client review 2026-12-12, points 3 and 12). */
@@ -102,6 +111,8 @@ export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   success?: boolean;
   /** Leans toward the finger while pressed (the touch version of a magnetic button). */
   magnetic?: boolean;
+  /** The idle sheen sweep. Default on for `primary`, off for every other variant; screens may turn it off. */
+  sheen?: boolean;
 };
 
 export function Button({
@@ -122,12 +133,16 @@ export function Button({
   progress,
   success = false,
   magnetic = false,
+  sheen = variant === 'primary',
   onLayout,
   onPress,
+  onPressIn,
+  onPressOut,
   ...rest
 }: ButtonProps) {
   const reduceMotion = useReducedMotion();
   const v = VARIANTS[variant];
+  const firm = variant === 'primary';
 
   // The check shows for a moment each time `success` turns true (state adjusted during render, React's pattern).
   const [prevSuccess, setPrevSuccess] = useState(success);
@@ -163,6 +178,31 @@ export function Button({
   const width = useSharedValue(0);
   const leanX = useSharedValue(0);
   const leanY = useSharedValue(0);
+  const shine = useSharedValue(0);
+  const pressed = useSharedValue(0);
+
+  // The sheen runs only while the button can be pressed: not loading, not in progress, not disabled.
+  const sheenOn = sheen && !reduceMotion && !inactive;
+  useEffect(() => {
+    if (!sheenOn) {
+      cancelAnimation(shine);
+      shine.set(0);
+      return;
+    }
+    shine.set(0);
+    shine.set(
+      withRepeat(
+        withSequence(
+          withTiming(1, { duration: SHEEN.sweepMs, easing: Easing.inOut(Easing.ease) }),
+          withDelay(SHEEN.periodMs - SHEEN.sweepMs, withTiming(0, { duration: 0 })),
+        ),
+        -1,
+      ),
+    );
+    return () => {
+      cancelAnimation(shine);
+    };
+  }, [sheenOn, shine]);
 
   useEffect(() => {
     collapse.set(
@@ -207,11 +247,30 @@ export function Button({
     opacity: 1 - collapse.get(),
     transform: [{ translateX: leanX.get() }, { translateY: leanY.get() }],
   }));
+  // Off the left edge at 0, off the right edge at 1; the skew keeps its angle.
+  const shineStyle = useAnimatedStyle(() => {
+    const w = width.get();
+    return {
+      transform: [
+        { translateX: interpolate(shine.get(), [0, 1], [-SHEEN.width * w, w]) },
+        { skewX: `${SHEEN.skewDeg}deg` },
+      ],
+    };
+  });
+  const tintStyle = useAnimatedStyle(() => ({ opacity: pressed.get() }));
 
   const handleLayout = (e: LayoutChangeEvent) => {
     height.set(e.nativeEvent.layout.height);
     width.set(e.nativeEvent.layout.width);
     onLayout?.(e);
+  };
+  const handlePressIn: NonNullable<PressableProps['onPressIn']> = (e) => {
+    if (firm) pressed.set(withTiming(1, { duration: motion.duration.press }));
+    onPressIn?.(e);
+  };
+  const handlePressOut: NonNullable<PressableProps['onPressOut']> = (e) => {
+    if (firm) pressed.set(withTiming(0, { duration: motion.duration.press }));
+    onPressOut?.(e);
   };
   const handleMagnet = (dx: number, dy: number) => {
     const lean = (d: number) => Math.max(-MAGNET.max, Math.min(MAGNET.max, d * LABEL_LEAN));
@@ -228,7 +287,11 @@ export function Button({
       disabled={inactive}
       haptic={haptic}
       onPress={onPress}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
       onLayout={handleLayout}
+      pressScale={firm ? PRESS.scale : undefined}
+      pressSpring={firm ? PRESS.spring : undefined}
       magnetic={magnetic}
       onMagnet={magnetic ? handleMagnet : undefined}
       // R3 #11: sm (36) and md (44) reach the 48 touch target without growing (a caller hitSlop wins).
@@ -278,6 +341,12 @@ export function Button({
           end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
+      )}
+      {firm && !mutedLook && !morph && (
+        <Animated.View testID={`${testID}.pressTint`} pointerEvents="none" style={[styles.tint, tintStyle]} />
+      )}
+      {sheenOn && (
+        <Animated.View testID={`${testID}.sheen`} pointerEvents="none" style={[styles.sheen, shineStyle]} />
       )}
       <Animated.View style={[styles.lean, labelStyle]}>
         <View
@@ -350,4 +419,14 @@ const styles = StyleSheet.create({
   skin: { position: 'absolute', left: 0, right: 0, overflow: 'hidden' },
   fill: { position: 'absolute', top: 0, bottom: 0, left: 0 },
   sweep: { position: 'absolute', top: 0, bottom: 0, left: 0, width: `${PROGRESS.sweepWidth * 100}%` },
+  tint: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.primaryPressed },
+  sheen: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: `${Math.round(SHEEN.width * 100)}%`,
+    backgroundColor: colors.sheen,
+    opacity: SHEEN.opacity,
+  },
 });

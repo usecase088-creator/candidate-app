@@ -13,6 +13,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
 import { ListRow } from '@/components/ui/ListRow';
 import { LogoTile } from '@/components/ui/LogoTile';
+import { RefreshStrip, useBrandRefresh } from '@/components/ui/RefreshStrip';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AppText } from '@/components/ui/Text';
@@ -33,9 +34,12 @@ export function ApplicationDetailsScreen() {
   const query = useApplications();
   const view = queryView(query);
   const application = query.data?.find((a) => a.id === id);
+  // Client review 2026-12-21 (reload animation): pull to refresh on every screen with server data.
+  const { refreshControl, pulled } = useBrandRefresh(query.isRefetching, () => void query.refetch());
 
   return (
-    <Screen testID="application.screen" scroll>
+    <Screen testID="application.screen" scroll refreshControl={refreshControl}>
+      <RefreshStrip testID="application.refreshStrip" visible={query.isRefetching && !pulled} />
       <View style={styles.stack}>
         {view === 'loading' && <DetailsSkeleton testID="application.loading" />}
 

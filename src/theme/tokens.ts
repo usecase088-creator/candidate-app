@@ -14,6 +14,10 @@ export const colors = {
   navy: '#0D172F',
   primary: '#0D172F',
   primaryForeground: '#F7FBFD',
+  /** One step darker navy: a primary button while the finger is down (client review 2026-12-21, button animations). */
+  primaryPressed: '#070D1C',
+  /** The white band that sweeps across a primary button (drawn at 18% opacity). */
+  sheen: '#FFFFFF',
   /** R2: secondary text on the navy hero band (80% of primaryForeground; AA on every gradient stop). */
   primaryForegroundMuted: 'rgba(247,251,253,0.8)',
   /** Boxes and pills on navy (profile builder CV preview; website primary-foreground/10-15). */
@@ -137,6 +141,8 @@ export const fontSizes = {
   xl: { fontSize: 17, lineHeight: 22 },
   '2xl': { fontSize: 20, lineHeight: 26 },
   '3xl': { fontSize: 26, lineHeight: 32 },
+  /** Client 2026-12-21: the Home hero headline only (a calm, bold banner). */
+  '4xl': { fontSize: 32, lineHeight: 38 },
 } as const;
 
 /** Large titles use tight tracking (website: -0.02em on h1-h4; Inter needs it from 20 pt up). */

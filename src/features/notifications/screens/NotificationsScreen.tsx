@@ -2,19 +2,20 @@
 // same screens through src/lib/linking.ts. D32: flat 72-pt rows, "{n} unread" + "Mark all as read" header, pull to
 // refresh, row skeletons while loading.
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { useCallback, useRef } from 'react';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import { openRoute } from '@/features/navigation/openRoute';
 import type { AppNotification } from '@/api/schemas/notifications';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { RefreshStrip, useBrandRefresh } from '@/components/ui/RefreshStrip';
 import { Screen } from '@/components/ui/Screen';
 import { ListRowSkeleton } from '@/components/ui/SkeletonPresets';
 import { AppText } from '@/components/ui/Text';
 import { TextButton } from '@/components/ui/TextButton';
 import { queryView } from '@/features/jobs/hooks/queryView';
-import { colors, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 
 import { NotificationRow } from '../components/NotificationRow';
 import { type DayGroup, groupByDay } from '../logic/groupByDay';
@@ -35,8 +36,8 @@ export function NotificationsScreen() {
   const items = query.data?.data ?? [];
   const unread = query.data?.unreadCount ?? 0;
   const rows = groupByDay(items);
-  // Pull to refresh shows its own spinner; background refetches never do.
-  const [refreshing, setRefreshing] = useState(false);
+  // Pull to refresh spins the brand disc; a background refetch shows the thin strip instead (useBrandRefresh).
+  const { refreshControl, pulled } = useBrandRefresh(query.isRefetching, () => void query.refetch());
 
   // Review of e74ba69 (bug 1): finding the application can wait on the network. One lookup at a time (a second tap
   // pushed it twice), and none lands once the user has left this screen (Back, then a jump anyway).
@@ -64,12 +65,6 @@ export function NotificationsScreen() {
         looking.current = false;
       });
   };
-
-  async function refresh() {
-    setRefreshing(true);
-    await query.refetch();
-    setRefreshing(false);
-  }
 
   return (
     <Screen testID="notifications.screen" padded={false}>
@@ -131,18 +126,11 @@ export function NotificationsScreen() {
               )}
             </View>
           }
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => void refresh()}
-              tintColor={colors.brand}
-              colors={[colors.brand]}
-              progressBackgroundColor={colors.surface}
-            />
-          }
+          refreshControl={refreshControl}
           contentContainerStyle={styles.list}
         />
       )}
+      <RefreshStrip testID="notifications.refreshStrip" visible={query.isRefetching && !pulled} />
     </Screen>
   );
 }

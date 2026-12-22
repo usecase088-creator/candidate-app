@@ -1,6 +1,6 @@
 import { HeaderHeightContext, HeaderShownContext } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
-import { type ComponentRef, type ReactNode, useContext, useEffect, useRef } from 'react';
+import { type ComponentRef, type ReactElement, type ReactNode, useContext, useEffect, useRef } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet } from 'react-native';
 import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 
@@ -20,6 +20,8 @@ export type ScreenProps = {
   padded?: boolean;
   /** When this value changes the scroll view jumps back to the top (a new step of a form). */
   scrollToTopKey?: unknown;
+  /** Scroll mode: pull to refresh (useBrandRefresh) on the screen's own scroll view. */
+  refreshControl?: ReactElement;
 };
 
 /**
@@ -41,6 +43,7 @@ export function Screen({
   edges = ['top', 'bottom'],
   padded = true,
   scrollToTopKey,
+  refreshControl,
 }: ScreenProps) {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => {
@@ -66,6 +69,7 @@ export function Screen({
       }}
       scrollEventThrottle={16}
       keyboardShouldPersistTaps="handled"
+      refreshControl={refreshControl}
       contentContainerStyle={[styles.scrollContent, padded && styles.padded]}
     >
       {children}

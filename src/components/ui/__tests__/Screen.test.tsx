@@ -93,3 +93,14 @@ describe('top inset under a native header', () => {
     expect(screen.getByTestId('s').props.edges).toMatchObject({ top: 'additive' });
   });
 });
+
+it('passes a refreshControl to its scroll view (pull to refresh on scrolling detail screens)', async () => {
+  const { RefreshControl } = jest.requireActual<typeof import('react-native')>('react-native');
+  const control = <RefreshControl refreshing={false} onRefresh={() => {}} />;
+  await renderWithProviders(
+    <Screen testID="s" scroll refreshControl={control}>
+      <Text>content</Text>
+    </Screen>,
+  );
+  expect(screen.getByTestId('s.scroll').props.refreshControl).toBe(control);
+});

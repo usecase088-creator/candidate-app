@@ -3,7 +3,9 @@ import type { ReactElement } from 'react';
 import { type NativeScrollEvent, type NativeSyntheticEvent, StyleSheet, View } from 'react-native';
 
 import type { Job } from '@/api/schemas/jobs';
+import { RefreshHint } from '@/components/ui/RefreshHint';
 import { RefreshStrip, useBrandRefresh } from '@/components/ui/RefreshStrip';
+import { useIsSignedIn } from '@/features/auth/sessionStore';
 import { SkeletonHandoff, useSkeletonHandoff } from '@/components/ui/SkeletonHandoff';
 import { spacing } from '@/theme/tokens';
 
@@ -27,6 +29,11 @@ type Props = {
   onRefresh: () => void;
   /** Home's pinned search bar (D36 item 9) follows the scroll position. */
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  /**
+   * One-time "Pull down to refresh" peek (client review 2026-12-21) once a signed-in user sees jobs here. On by
+   * default; a list that sits under its own moving header can turn it off.
+   */
+  hint?: boolean;
 };
 
 /** FlashList of job cards (Home, Search, Saved; D33 website cards with a 12-pt gap). The server sends at most 50 jobs, so there is no paging. */
@@ -43,11 +50,13 @@ export function JobList({
   refreshing,
   onRefresh,
   onScroll,
+  hint = true,
 }: Props) {
   const { refreshControl, pulled } = useBrandRefresh(refreshing, onRefresh);
   const { revealing, revealKey } = useSkeletonHandoff(loading);
+  const signedIn = useIsSignedIn();
   return (
-    <View style={styles.fill}>
+    <RefreshHint testID={`${testID}.hint`} enabled={hint && signedIn && !loading && jobs.length > 0}>
       <FlashList
         testID={testID}
         data={jobs}
@@ -81,13 +90,12 @@ export function JobList({
         contentContainerStyle={trailer ? undefined : styles.content}
       />
       <RefreshStrip testID={`${testID}.refreshStrip`} visible={refreshing && !pulled} />
-    </View>
+    </RefreshHint>
   );
 }
 
 // D33: each card brings its own 16-pt side margins and 12-pt gap; headers and footers bring their own margins.
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
   content: { paddingBottom: spacing['6'] },
   footer: { paddingHorizontal: spacing['4'] },
   // The JobRow card: 16-pt side margins, 12-pt gap under it.

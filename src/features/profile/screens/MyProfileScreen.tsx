@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
 import { Pill } from '@/components/ui/Pill';
+import { RefreshStrip, useBrandRefresh } from '@/components/ui/RefreshStrip';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AppText } from '@/components/ui/Text';
@@ -88,13 +89,17 @@ export function MyProfileScreen() {
     scrollY.set(e.contentOffset.y);
   });
   const edgeStyle = useAnimatedStyle(() => ({ opacity: edgeProgress(scrollY.get()) }));
+  // Client review 2026-12-21 (reload animation): pull to refresh on every screen with server data.
+  const { refreshControl, pulled } = useBrandRefresh(query.isRefetching, () => void query.refetch());
 
   return (
     <Screen testID="myprofile.screen" edges={[]} padded={false}>
+      <RefreshStrip testID="myprofile.refreshStrip" visible={query.isRefetching && !pulled} />
       <Animated.ScrollView
         testID="profile.scroll"
         onScroll={onScroll}
         scrollEventThrottle={16}
+        refreshControl={refreshControl}
         contentContainerStyle={styles.content}
       >
         {view === 'loading' && (

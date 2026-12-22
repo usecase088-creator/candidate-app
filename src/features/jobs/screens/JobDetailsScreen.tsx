@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { SymbolViewProps } from 'expo-symbols';
 import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
@@ -24,6 +25,7 @@ import { hospitalLine } from '@/lib/hospitalLine';
 import { SITE } from '@/lib/site';
 import { Pill } from '@/components/ui/Pill';
 import { PressableScale } from '@/components/ui/PressableScale';
+import { RefreshStrip, useBrandRefresh } from '@/components/ui/RefreshStrip';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { StickyActionBar } from '@/components/ui/StickyActionBar';
@@ -36,6 +38,7 @@ import { JobRow } from '../components/JobRow';
 import { MatchRing } from '../components/MatchRing';
 import { SaveButton } from '../components/SaveButton';
 import { queryView } from '../hooks/queryView';
+import { JOBS_KEY, MATCH_PROFILE_KEY } from '../hooks/queryKeys';
 import { useJob, useMatchProfile, useSimilarJobs } from '../hooks/useJobsData';
 import { useAppliedId } from '../hooks/useAppliedJobs';
 import { useSavedIdSet, useToggleSave } from '../hooks/useSavedJobs';
@@ -89,6 +92,13 @@ export function JobDetailsScreen() {
   const query = useJob(id);
   const view = queryView(query);
   const job = query.data;
+  const queryClient = useQueryClient();
+  // Client review 2026-12-21 (reload animation): pull to refresh here too. The job, its similar jobs and the match
+  // profile are all under these keys; only the ones on screen refetch.
+  const { refreshControl, pulled } = useBrandRefresh(query.isRefetching, () => {
+    void queryClient.invalidateQueries({ queryKey: JOBS_KEY });
+    void queryClient.invalidateQueries({ queryKey: MATCH_PROFILE_KEY });
+  });
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [headerBottom, setHeaderBottom] = useState(0);
   const [cardsTop, setCardsTop] = useState(0);
@@ -161,6 +171,7 @@ export function JobDetailsScreen() {
         contentContainerStyle={styles.content}
         onScroll={onScroll}
         scrollEventThrottle={32}
+        refreshControl={refreshControl}
       >
         {view === 'loading' && <DetailsSkeleton />}
 
@@ -205,6 +216,7 @@ export function JobDetailsScreen() {
           />
         )}
       </ScrollView>
+      <RefreshStrip testID="job.refreshStrip" visible={query.isRefetching && !pulled} />
       {job && past ? (
         <View testID="job.tabs" accessibilityRole="tablist" style={styles.tabs}>
           <ScrollView
