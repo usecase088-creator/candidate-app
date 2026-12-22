@@ -403,6 +403,10 @@ noted as out of scope but done for the relationship. Decided:
    TopBar and StackHeader hamburgers, and an edge swipe. It does not replace the Profile hub (D36): same destinations.
 6. **Swipe between segments** in My jobs (not between the bottom tabs: no platform does that). Tab-bar button with a
    contained press (the borderless ripple was clipped), all four tabs mounted after sign-in and their data prefetched.
+   Side effect of `lazy: false` (found by Maestro `apply-form`, 2026-12-23): Search computed its "first open" keyboard focus
+   at mount, which is now sign-in, so arriving after an apply (`applied=1`) opened the keyboard over the "Application
+   submitted!" toast. The first open is now the first time the screen gains focus (`useFocusEffect`), never an arrival
+   after an apply.
 7. **Search:** Indian place-name aliases (Bangalore/Bengaluru …) and a typo fallback in the app (the backend search is a
    plain `contains`), with "Showing results for …" and a "Search for … instead" link. An alias hit shows no note (same
    place). Deviation from "website wins": when the website's whole-text match finds nothing and the query has two or more

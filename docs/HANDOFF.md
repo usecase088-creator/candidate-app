@@ -315,6 +315,12 @@ Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
 `npm run backend:local` (restart before each full run: it clears the test candidate's saved jobs and frees signup numbers), `npx expo start`, `adb reverse tcp:3000 tcp:3000`,
 `adb reverse tcp:8081 tcp:8081`, `maestro test e2e/maestro` (about 15 min). If Metro picks 8082 because 8081 is taken, `adb reverse tcp:8081 tcp:8082`.
 If the backend cannot reach the database ("Can't reach database server"): IPv6 problem, switch network (SETUP.md).
+Learned 2026-12-23 (dev build, 19 flows one by one, 2-8 min each): start Metro **without** `CI=1`. In CI mode Metro has no
+file watcher, so it keeps serving the code it first bundled; three "the fix does not work on the phone" runs were stale code.
+The apply flows need a fresh seed before each run (`cd .reference-backend && node ../scripts/demo/reseed-ipv4.cjs`, dev Neon
+only). A USB drop loses the `adb reverse` entries (the app then sits behind the splash with a red "loadJSBundleFromAssets"
+box); Maestro's helper reinstall can bring up Realme's "Security test" screen (press Back). Heads-up notifications and calls
+on the phone break a flow; rerun it.
 
 ## Small things to know
 

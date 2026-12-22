@@ -6,10 +6,11 @@ appId: work.apronhanger.candidate.dev
 - runFlow: _common/loginApplicant.yaml
 
 # Home -> the Radiology Technician job (the one with five job questions) -> Apply Now.
+# 90 s: Home is tall since D37 (interview card, insights, top hospitals, recommendations) and the dev build scrolls slowly.
 - scrollUntilVisible:
     element:
       id: job.open.5eed0000-0000-4000-8000-00000000b003
-    timeout: 30000
+    timeout: 90000
 - tapOn:
     id: job.open.5eed0000-0000-4000-8000-00000000b003
 - extendedWaitUntil:
@@ -126,15 +127,19 @@ appId: work.apronhanger.candidate.dev
     timeout: 15000
 - tapOn:
     id: apply.quick
+# The toast lives 6 s; on the dev build the submit tap alone can take Maestro 10 s to settle (run 2026-12-23), so the
+# toast is a bonus check. The toast's "View" is checked in Jest (afterApply, ApplyScreen tests). What must hold: Search
+# opens with no keyboard over it (search.ready, D37 item 6 side effect) and the new application is in My jobs.
 - extendedWaitUntil:
     visible: Application submitted!
     timeout: 20000
+    optional: true
 - extendedWaitUntil:
     visible:
       id: search.screen
     timeout: 20000
-# The toast's "View" (6 s) is checked in Jest (afterApply, ApplyScreen tests): on the phone each Maestro check takes
-# 2-3 s, so the toast can be gone before the tap (phone run 2026-12-20). Here: the new application is in My jobs.
+- assertVisible:
+    id: search.ready
 - tapOn:
     id: tabs.applications
 - extendedWaitUntil:

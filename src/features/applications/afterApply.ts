@@ -43,8 +43,21 @@ function closeTo(href: Parameters<typeof router.navigate>[0]) {
   else router.navigate(href);
 }
 
+/**
+ * Set just before Search opens after an apply and read by Search on its next focus. The `applied` param alone is not
+ * enough since the tabs mount at sign-in (D37 item 6): `dismissTo` can focus the already-mounted Search before the
+ * param reaches it, and its "first open" keyboard would cover the toast.
+ */
+let arrivingAfterApply = false;
+export function consumeArrivingAfterApply(): boolean {
+  const v = arrivingAfterApply;
+  arrivingAfterApply = false;
+  return v;
+}
+
 export function leaveToSearch() {
   // `applied`: Search keeps the keyboard closed under the "Application submitted! · View" toast.
+  arrivingAfterApply = true;
   closeTo({ pathname: '/search', params: { applied: '1' } });
 }
 

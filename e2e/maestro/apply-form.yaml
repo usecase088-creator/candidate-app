@@ -65,19 +65,24 @@ appId: work.apronhanger.candidate.dev
                 id: builder.next
 - tapOn:
     id: builder.submit
+# D36 item 7: Search after applying. The toast lives 6 s and the dev build is slow (see apply-quick), so it is a bonus
+# check; its "View" is covered in Jest. What must hold: Search opens with no keyboard over it (search.ready) and the
+# new application is in My jobs.
 - extendedWaitUntil:
     visible: Application submitted!
     timeout: 30000
-# D36 item 7: Search after applying; the toast's "View" opens the application.
+    optional: true
 - extendedWaitUntil:
     visible:
       id: search.screen
     timeout: 20000
+- assertVisible:
+    id: search.ready
 - tapOn:
-    id: toast.action
+    id: tabs.applications
 - extendedWaitUntil:
     visible:
-      id: application.screen
+      id: applications.screen
     timeout: 20000
 - extendedWaitUntil:
     visible: 'Consultant Cardiologist.*'

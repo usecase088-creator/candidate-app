@@ -1,6 +1,8 @@
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { consumeArrivingAfterApply } from '@/features/applications/afterApply';
+import { ScrollView, Keyboard, StyleSheet, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
 import type { Job } from '@/api/schemas/jobs';
@@ -215,15 +217,33 @@ function JobSearch({ signedIn }: { signedIn: boolean }) {
   // button and the role field takes the keyboard. Review 2026-12-20: only when the user asks for Search: the first
   // open, a tap on the Search tab, or Home's search pill (`focus=1`). Never when the app brings the user here after
   // an application (`applied=1`), where the keyboard would cover the "Application submitted!" message, and never over
-  // results. The current state is read at the moment of arrival, not from the first render.
+  // results. The current state is read at the moment of arrival, not from the first render: the tabs mount at
+  // sign-in (D37 item 6, `lazy: false`), so the first open is the first time this screen gains focus, not its mount.
   const params = useLocalSearchParams<{ focus?: string; applied?: string }>();
   const navigation = useNavigation();
-  const [focusTurn, setFocusTurn] = useState(() => (params.applied === '1' || !nothingSearched() ? 0 : 1));
+  const [focusTurn, setFocusTurn] = useState(0);
   // "See all jobs" ends when the user asks for Search again, so only the stores decide.
   const requestFocus = useCallback(() => {
     setBrowseAll(false);
     if (nothingSearched()) setFocusTurn((k) => k + 1);
   }, []);
+  const arrivedAfterApply = params.applied === '1';
+  const firstOpenSeen = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      const consumed = consumeArrivingAfterApply();
+      // Arriving after an apply (flag from leaveToSearch, or the param): no keyboard over the toast, ever.
+      if (consumed) {
+        firstOpenSeen.current = true;
+        Keyboard.dismiss();
+        return;
+      }
+      if (firstOpenSeen.current) return;
+      firstOpenSeen.current = true;
+      // A tab press or Home's search pill already asked (focusTurn > 0); an arrival after an apply never does.
+      if (!arrivedAfterApply) setFocusTurn((k) => (k === 0 && nothingSearched() ? 1 : k));
+    }, [arrivedAfterApply]),
+  );
   useEffect(() => navigation.addListener('tabPress' as never, requestFocus), [navigation, requestFocus]);
   // Home's search pill: handled while rendering when the param turns on (React's "adjust state when a prop changes"),
   // then the param is cleared so the next press counts again.

@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-lib
 import { http, HttpResponse } from 'msw';
 import { Dimensions, StyleSheet } from 'react-native';
 
+import { leaveToSearch } from '@/features/applications/afterApply';
 import { useFilterStore } from '@/features/jobs/filterStore';
 import { useHistoryStore } from '@/features/jobs/historyStore';
 import { useFirstRun } from '@/features/onboarding/firstRun';
@@ -753,6 +754,22 @@ describe('Search: review fixes (D36)', () => {
     await startSignedIn('/search?applied=1', 'search.screen');
     expect(await screen.findByTestId('search.ready')).toBeOnTheScreen();
     expect(screen.getByTestId('search.query').props.autoFocus).toBeFalsy();
+  });
+
+  it('eager tabs (D37): Search mounted at sign-in, first seen after an apply: still no keyboard over the toast', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await startSignedIn('/', 'home.screen');
+    await act(async () => leaveToSearch());
+    expect(await screen.findByTestId('search.ready')).toBeOnTheScreen();
+    expect(screen.getByTestId('search.query').props.autoFocus).toBeFalsy();
+  });
+
+  it('eager tabs (D37): Search mounted at sign-in, first opened from the drawer: ready to type with the keyboard', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await startSignedIn('/', 'home.screen');
+    await act(async () => router.navigate('/search'));
+    expect(await screen.findByTestId('search.ready')).toBeOnTheScreen();
+    expect(screen.getByTestId('search.query').props.autoFocus).toBe(true);
   });
 
   it('coming back to results does not replay the unroll or remount the fields (stale state bug)', async () => {
