@@ -103,7 +103,8 @@ describe('pushed screens: stack header', () => {
     installJobsBackend({ jobs: [] });
     await startSignedIn('/', 'home.screen');
     // D33: the footer repeats the wordmark at the end of the page; the header brand must still be there once.
-    expect(screen.getAllByTestId('topbar.brand')).toHaveLength(1);
+    expect(screen.getAllByTestId('home.greeting.brand')).toHaveLength(1);
+    expect(screen.queryByTestId('topbar')).toBeNull();
     expect(screen.queryByTestId('stack.header')).toBeNull();
   });
 });

@@ -9,6 +9,8 @@ import { AppText } from '@/components/ui/Text';
 import { TOP_BAR_HEIGHT } from '@/features/notifications/components/TopBar';
 import { colors, MIN_TOUCH, spacing } from '@/theme/tokens';
 
+import { DrawerMenuButton } from './DrawerMenuButton';
+
 type ScreenOptions = NonNullable<
   Exclude<ComponentProps<typeof Stack>['screenOptions'], (...args: never[]) => unknown>
 >;
@@ -43,13 +45,16 @@ export function StackHeader({ back, options, route, navigation }: StackHeaderPro
         >
           <Icon name={CHEVRON} size={CHEVRON_SIZE} tintColor={colors.foreground} />
         </PressableScale>
-      ) : null}
+      ) : (
+        // No way back: the sidebar's hamburger instead (client 2026-12-21).
+        <DrawerMenuButton />
+      )}
       <AppText
         testID="stack.header.title"
         variant="title"
         accessibilityRole="header"
         numberOfLines={1}
-        style={[styles.title, back ? styles.titleAfterBack : null]}
+        style={[styles.title, styles.titleAfterBack]}
       >
         {title}
       </AppText>
@@ -75,8 +80,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { flex: 1, marginLeft: 0 },
-  // 12 pt of the pressable's overhang + 2 pt = ~14 dp from the glyph to the title.
+  title: { flex: 1 },
+  // 12 pt of the pressable's overhang (chevron or hamburger) + 2 pt = ~14 dp from the glyph to the title.
   titleAfterBack: { marginLeft: spacing['0.5'] },
   right: { marginLeft: spacing['2'] },
 });

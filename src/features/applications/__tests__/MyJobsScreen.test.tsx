@@ -3,7 +3,9 @@
 // applications at the interview stage; Saved is the saved-jobs list.
 import { useFonts } from 'expo-font';
 import { router } from 'expo-router';
-import { act, fireEvent, screen, within } from 'expo-router/testing-library';
+import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
+import { Dimensions } from 'react-native';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
 import { application, applied, interviewVirtual, offerSent, rejected } from '@/test/fixtures/applications';
 import { installApplicationsBackend } from '@/test/msw/applications';
@@ -136,6 +138,53 @@ describe('My jobs tab', () => {
     expect(await screen.findByTestId('saved.screen')).toBeOnTheScreen();
     await act(async () => router.push('/saved-jobs'));
     expect(await screen.findAllByTestId('saved.screen')).not.toHaveLength(0);
+  });
+});
+
+// Client 2026-12-21 (Naukri "hold and drag"): a sideways swipe on the list moves between the parts. In Applied the
+// swipe moves the status tabs; past their ends it hands over to the parts.
+describe('My jobs swipe', () => {
+  const WIDTH = Dimensions.get('window').width;
+  const swipe = (id: string, dx: number) =>
+    act(() => {
+      fireGestureHandler(getByGestureTestId(id), [
+        { translationX: 0 },
+        { translationX: dx },
+        { translationX: dx },
+      ]);
+    });
+
+  it('from Saved, a swipe to the left opens Applied', async () => {
+    await open();
+    await fireEvent.press(screen.getByTestId('myjobs.segment.saved'));
+    await screen.findByTestId('saved.screen');
+    await swipe('myjobs.swipe', -WIDTH * 0.4);
+    await waitFor(() => expect(screen.getByTestId('myjobs.segment.applied')).toBeSelected());
+    expect(await screen.findByTestId('applications.screen')).toBeOnTheScreen();
+  });
+
+  it('in Applied, a swipe moves the status tabs; past the first one it opens Saved', async () => {
+    await open();
+    await screen.findByTestId(`application.row.${applied.id}`);
+    await swipe('applications.swipe', -WIDTH * 0.4);
+    await waitFor(() => expect(screen.getByTestId('applications.tab.applied')).toBeSelected());
+    await swipe('applications.swipe', WIDTH * 0.4);
+    await waitFor(() => expect(screen.getByTestId('applications.tab.all')).toBeSelected());
+    await swipe('applications.swipe', WIDTH * 0.4);
+    await waitFor(() => expect(screen.getByTestId('myjobs.segment.saved')).toBeSelected());
+    expect(await screen.findByTestId('saved.screen')).toBeOnTheScreen();
+  });
+
+  it('a short swipe changes nothing', async () => {
+    await open();
+    await fireEvent.press(screen.getByTestId('myjobs.segment.interviews'));
+    await screen.findByTestId('interviews.screen');
+    await swipe('myjobs.swipe', WIDTH * 0.1);
+    // The runOnJS hop is a microtask in Jest; it has had its turn once the act above resolved. (No timer wait here:
+    // Reanimated's Jest frame loop starves real timers while the snap-back spring settles.)
+    await Promise.resolve();
+    expect(screen.getByTestId('myjobs.segment.interviews')).toBeSelected();
+    expect(screen.getByTestId('interviews.screen')).toBeOnTheScreen();
   });
 });
 

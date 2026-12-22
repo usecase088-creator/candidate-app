@@ -1,7 +1,10 @@
-import { StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import Animated, { type SharedValue, useReducedMotion } from 'react-native-reanimated';
 
 import { PressableScale } from '@/components/ui/PressableScale';
 import { AppText } from '@/components/ui/Text';
+import { type PillBox, useSegmentPill } from '@/components/ui/useSegmentPill';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
 
 export const MY_JOBS_VIEWS = ['saved', 'applied', 'interviews'] as const;
@@ -15,19 +18,40 @@ export const isMyJobsView = (v: unknown): v is MyJobsView =>
 /**
  * D36 item 2: Saved · Applied · Interviews at the top of My jobs, a three-part segmented control (the selected part is
  * a white tile on the grey track, like the sign-in tabs). Segments grow with the text, so large fonts wrap, not cut.
+ * Client 2026-12-21: the tile glides to the chosen part, and follows the finger when the list below is swiped
+ * (useSegmentSwipe's `drag`).
  */
 export function MyJobsSegments({
   value,
   onChange,
   badges = {},
+  drag,
 }: {
   value: MyJobsView;
   onChange: (v: MyJobsView) => void;
   /** A small count on a part (Interviews: invitations waiting for an answer). Zero or missing: none. */
   badges?: Partial<Record<MyJobsView, number>>;
+  /** The list's swipe (useSegmentSwipe); the tile follows the finger. */
+  drag?: SharedValue<number>;
 }) {
+  const reduceMotion = useReducedMotion();
+  const [boxes, setBoxes] = useState<Partial<Record<MyJobsView, PillBox>>>({});
+  const boxList = useMemo(() => MY_JOBS_VIEWS.map((v) => boxes[v]), [boxes]);
+  const tileStyle = useSegmentPill({
+    boxes: boxList,
+    index: MY_JOBS_VIEWS.indexOf(value),
+    reduceMotion,
+    drag,
+  });
+  const measure = (v: MyJobsView) => (e: LayoutChangeEvent) => {
+    const { x, width } = e.nativeEvent.layout;
+    setBoxes((prev) =>
+      prev[v]?.x === x && prev[v]?.width === width ? prev : { ...prev, [v]: { x, width } },
+    );
+  };
   return (
     <View testID="myjobs.segments" accessibilityRole="tablist" style={styles.track}>
+      <Animated.View testID="myjobs.segments.tile" pointerEvents="none" style={[styles.tile, tileStyle]} />
       {MY_JOBS_VIEWS.map((v) => {
         const selected = v === value;
         const badge = badges[v] ?? 0;
@@ -40,7 +64,8 @@ export function MyJobsSegments({
             accessibilityState={{ selected }}
             haptic="selection"
             onPress={() => onChange(v)}
-            style={[styles.segment, selected && styles.selected]}
+            onLayout={measure(v)}
+            style={styles.segment}
           >
             <AppText
               variant="rowTitle"
@@ -93,7 +118,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing['1'],
     borderRadius: radius.full,
   },
-  selected: { backgroundColor: colors.surface, boxShadow: shadows.soft },
+  // The white tile under the selected part: 4 pt inside the track, like the parts themselves.
+  tile: {
+    position: 'absolute',
+    top: spacing['1'],
+    bottom: spacing['1'],
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
+    boxShadow: shadows.soft,
+  },
   badge: {
     minWidth: 18,
     height: 18,

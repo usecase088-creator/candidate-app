@@ -9,6 +9,14 @@ import { server } from './msw/server';
 // Reanimated 4 in Jest: animations run synchronously and toHaveAnimatedStyle is available (PressableScale, Toast).
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 require('react-native-reanimated').setUpTests();
+// react-native-gesture-handler in Jest (drawer and segment swipes): its jestSetup runs from package.json setupFiles.
+// RNGH 3.3 also binds its UI runtime to react-native-worklets in a microtask, and the worklets Jest mock throws
+// ("getUIRuntimeHolder is not supported on web"), which fails every suite that mounts a GestureDetector. Same no-op as
+// the library's own web file. (Jest loads the package's `main`, lib/module, not src.)
+jest.mock('react-native-gesture-handler/lib/module/handlers/gestures/installUIRuntimeBindings', () => ({
+  __esModule: true,
+  installUIRuntimeBindings: () => {},
+}));
 
 // Screen tests start the whole app; on a busy laptop the default 1 s for findBy*/waitFor is too tight.
 configure({ asyncUtilTimeout: 4000 });

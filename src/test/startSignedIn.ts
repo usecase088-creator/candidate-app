@@ -10,6 +10,7 @@ import { useFilterStore } from '@/features/jobs/filterStore';
 import { appQueryClient } from '@/lib/queryClient';
 import { secureStorage } from '@/lib/secureStorage';
 import { appRoutes } from '@/test/appRoutes';
+import { resetFakeFiles } from '@/test/fakeFileSystem';
 import { meResponse } from '@/test/fixtures/auth';
 import { API } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
@@ -19,6 +20,8 @@ const fake = SecureStore as typeof SecureStore & { __reset: () => void };
 /** Call in beforeEach: clean storage, session, filters and cache. */
 export function resetAppState() {
   fake.__reset();
+  // Device files too (the one-time refresh-hint flag lives in one): each test starts on a fresh device.
+  resetFakeFiles();
   resetSessionForTests();
   useFilterStore.getState().resetAll();
   appQueryClient.clear();

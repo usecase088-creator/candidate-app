@@ -119,6 +119,8 @@ describe('Profile builder: first step', () => {
   it('the sign-in email and phone are disabled-looking fields with one helper line', async () => {
     setup();
     await open();
+    // The fields appear once the draft has loaded: wait for the first one (the sync read raced under load).
+    await screen.findByTestId('builder.field.email.box');
     for (const key of ['email', 'phone']) {
       expect(StyleSheet.flatten(screen.getByTestId(`builder.field.${key}.box`).props.style)).toMatchObject({
         minHeight: 48,

@@ -5,7 +5,7 @@ import { Text } from 'react-native';
 import { render, screen } from '@/test/render';
 
 import { FontGate } from '../FontGate';
-import { fontAssets } from '../fonts';
+import { fontAssets, interAssets, MATERIAL_SYMBOLS_FONT } from '../fonts';
 import { fonts } from '../tokens';
 
 // Native boundaries: font loading and the splash screen.
@@ -18,7 +18,13 @@ jest.mock('expo-splash-screen', () => ({
 beforeEach(() => jest.clearAllMocks());
 
 it('loads exactly the Inter faces the tokens name', () => {
-  expect(Object.keys(fontAssets).sort()).toEqual(Object.values(fonts).sort());
+  expect(Object.keys(interAssets).sort()).toEqual(Object.values(fonts).sort());
+});
+
+// Client 2026-12-21: icons popped in a frame late while expo-symbols loaded its font per icon; it loads here instead.
+it('loads the Material Symbols face with Inter, so icons draw in the first frame', () => {
+  expect(Object.keys(fontAssets).sort()).toEqual([...Object.values(fonts), MATERIAL_SYMBOLS_FONT].sort());
+  expect(MATERIAL_SYMBOLS_FONT).toBe('MaterialSymbols_400Regular');
 });
 
 it('renders nothing and keeps the splash while fonts load', async () => {

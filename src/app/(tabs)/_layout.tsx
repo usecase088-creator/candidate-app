@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/ui/Icon';
 import { useSession } from '@/features/auth/sessionStore';
+import { TabBarButton } from '@/features/navigation/TabBarButton';
 import { TopBar } from '@/features/notifications/components/TopBar';
 import { PushPrimer } from '@/features/push/PushPrimer';
 import { tabBarHeight, tabLabelScale, TAB_LABEL_SIZE } from '@/theme/tabBar';
@@ -73,6 +74,12 @@ export default function TabsLayout() {
         screenOptions={{
           // One slim top bar for the four tabs (D32): wordmark on Home, the tab's title elsewhere, bell on the right.
           header: ({ route }) => <TopBar title={TABS.find((t) => t.name === route.name)?.headerTitle} />,
+          // Client 2026-12-21 ("1 sec delay" between tabs): the four screens mount at start, not on the first visit,
+          // so a tab switch only shows what is already there (its data is prefetched on sign-in, prefetchOnSignIn).
+          lazy: false,
+          // Client 2026-12-21 ("Touch is incomplete"): no borderless ripple (it was a circle cut flat by the bar's
+          // top edge); the tab shrinks a little under the finger instead.
+          tabBarButton: (props) => <TabBarButton {...props} />,
           tabBarActiveTintColor: colors.brand,
           tabBarInactiveTintColor: colors.mutedForeground,
           // 4 tabs at 320 pt: no side padding, so "Applications" fits (label size: styles.label below).
@@ -88,6 +95,8 @@ export default function TabsLayout() {
             name={tab.name}
             options={{
               title: tab.title,
+              // Client 2026-12-21: Home starts at the top of the screen; its hero draws the bell and menu itself.
+              headerShown: tab.name !== 'index',
               tabBarButtonTestID: tab.testID,
               tabBarAccessibilityLabel: tab.title,
               // At font scale 2 the labels were cut off by the bar: one line, all four growing by the same capped amount.

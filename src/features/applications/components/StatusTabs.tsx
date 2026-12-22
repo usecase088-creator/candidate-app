@@ -1,66 +1,45 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { type LayoutChangeEvent, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
+import Animated, { type SharedValue, useReducedMotion } from 'react-native-reanimated';
 
 import { PressableScale } from '@/components/ui/PressableScale';
 import { AppText } from '@/components/ui/Text';
+import { type PillBox, useSegmentPill } from '@/components/ui/useSegmentPill';
 import { colors, radius, spacing } from '@/theme/tokens';
 
 import { APPLIED_TABS, type Tab } from '../logic/status';
 
 export const tabSlug = (tab: Tab) => tab.toLowerCase().replace(/\s+/g, '-');
 
-type Props = { value: Tab; counts: Record<Tab, number>; onChange: (tab: Tab) => void };
+type Props = {
+  value: Tab;
+  counts: Record<Tab, number>;
+  onChange: (tab: Tab) => void;
+  /** Client 2026-12-21: the list's swipe (useSegmentSwipe); the pill follows the finger. */
+  drag?: SharedValue<number>;
+};
 
-type Box = { x: number; width: number };
-
-/** Client UI round (tab pill glide): the edge in the direction of travel is quick, the other one catches up. */
-const LEAD = { damping: 14, stiffness: 180, mass: 1 } as const;
-const TRAIL = { damping: 20, stiffness: 120, mass: 1 } as const;
-
-/** Keeps the pill's two edges on the active tab; animates them with a leading and a trailing spring. */
-function usePill(active: Box | undefined, reduceMotion: boolean) {
-  const left = useSharedValue(0);
-  const right = useSharedValue(0);
-  const shown = useSharedValue(0);
-  useEffect(() => {
-    if (!active) return;
-    const l = active.x;
-    const r = active.x + active.width;
-    if (shown.get() === 0 || reduceMotion) {
-      left.set(l);
-      right.set(r);
-      shown.set(1);
-      return;
-    }
-    const forward = l > left.get();
-    left.set(withSpring(l, forward ? TRAIL : LEAD));
-    right.set(withSpring(r, forward ? LEAD : TRAIL));
-  }, [active, reduceMotion, left, right, shown]);
-  return useAnimatedStyle(() => ({
-    left: left.get(),
-    width: Math.max(0, right.get() - left.get()),
-    opacity: shown.get(),
-  }));
-}
+type Box = PillBox;
 
 /**
  * UI round 3: the website's status tabs (routes/applications.tsx): one row that scrolls sideways under a hairline;
  * each tab is 14/500 text with a small count pill. Client UI round (Dec 2026): the active tab sits on a soft brand pill
- * that glides between tabs (front edge first, back edge catching up); its label is brand text at once.
+ * that glides between tabs (front edge first, back edge catching up); its label is brand text at once. Client
+ * 2026-12-21: a swipe on the list below moves the pill with the finger (useSegmentPill with `drag`).
  */
-export function StatusTabs({ value, counts, onChange }: Props) {
+export function StatusTabs({ value, counts, onChange, drag }: Props) {
   const reduceMotion = useReducedMotion();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const [boxes, setBoxes] = useState<Partial<Record<Tab, Box>>>({});
   const active = boxes[value];
-  const pillStyle = usePill(active, reduceMotion);
+  const boxList = useMemo(() => APPLIED_TABS.map((t) => boxes[t]), [boxes]);
+  const pillStyle = useSegmentPill({
+    boxes: boxList,
+    index: Math.max(0, APPLIED_TABS.indexOf(value)),
+    reduceMotion,
+    drag,
+  });
 
   // The chosen tab scrolls into view, with a little of the previous one showing.
   useEffect(() => {

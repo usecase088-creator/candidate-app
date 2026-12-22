@@ -169,7 +169,9 @@ describe('login and logout', () => {
     await fireEvent.press(screen.getByTestId('login.close'));
     expect(await screen.findByTestId('home.screen')).toBeOnTheScreen();
     expect(screen.queryByTestId('login.screen')).toBeNull();
-    expect(screen.getByTestId('topbar.signin')).toBeOnTheScreen();
+    // Client 2026-12-21: Home has no top bar (the hero draws its own); the Search tab still has the Sign in button.
+    await fireEvent.press(screen.getByTestId('tabs.search'));
+    expect(await screen.findByTestId('topbar.signin')).toBeOnTheScreen();
   });
 
   it('a 401 anywhere while signed in sends the user to login', async () => {

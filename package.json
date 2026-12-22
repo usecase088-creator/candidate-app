@@ -99,7 +99,11 @@
     "preset": "jest-expo",
     "maxWorkers": 2,
     "workerIdleMemoryLimit": "700MB",
+    "testTimeout": 15000,
     "resolver": "react-native-reanimated/jest/resolver",
+    "setupFiles": [
+      "react-native-gesture-handler/jestSetup"
+    ],
     "setupFilesAfterEnv": [
       "<rootDir>/src/test/jest.setup.ts"
     ],

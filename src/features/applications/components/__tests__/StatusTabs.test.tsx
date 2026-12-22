@@ -2,7 +2,7 @@
 // next one; its front edge moves first and the back catches up, so it stretches and settles (transitions.dev "Tabs
 // sliding"). Reduce Motion: it jumps.
 import { act } from 'react';
-import { getAnimatedStyle } from 'react-native-reanimated';
+import { getAnimatedStyle, makeMutable } from 'react-native-reanimated';
 
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
@@ -87,5 +87,34 @@ describe('StatusTabs pill glide', () => {
     expect(screen.getByTestId('applications.tab.applied').props.accessibilityState.selected).toBe(true);
     await fireEvent.press(screen.getByTestId('applications.tab.reviewed'));
     expect(onChange).toHaveBeenCalledWith('Reviewed');
+  });
+
+  // Client 2026-12-21 (swipe): the list's drag moves the pill with the finger, then it glides the rest of the way.
+  it('follows a swipe halfway to the next tab, then settles on it when the tab changes', async () => {
+    const drag = makeMutable(0);
+    const { rerender } = await renderWithProviders(
+      <StatusTabs value="All" counts={counts} onChange={() => {}} drag={drag} />,
+    );
+    await layOut();
+    await advance(50);
+    await act(async () => {
+      drag.set(0.5);
+    });
+    expect(pill()).toHaveAnimatedStyle({ left: 16 + (WIDTH + 4) / 2, width: WIDTH });
+    await rerender(<StatusTabs value="Applied" counts={counts} onChange={() => {}} drag={drag} />);
+    await advance(2000);
+    expect(drag.get()).toBe(0);
+    expect(pill()).toHaveAnimatedStyle({ left: 16 + (WIDTH + 4), width: WIDTH });
+  });
+
+  it('past "All" (nothing before it) the pill only shifts by the resisted pull', async () => {
+    const drag = makeMutable(0);
+    await renderWithProviders(<StatusTabs value="All" counts={counts} onChange={() => {}} drag={drag} />);
+    await layOut();
+    await advance(50);
+    await act(async () => {
+      drag.set(-0.1);
+    });
+    expect(pill()).toHaveAnimatedStyle({ left: 16 - 0.1 * WIDTH, width: WIDTH });
   });
 });

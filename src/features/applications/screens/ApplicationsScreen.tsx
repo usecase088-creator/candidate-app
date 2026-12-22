@@ -7,8 +7,11 @@ import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
 
+import { useSegmentSwipe } from '@/components/ui/useSegmentSwipe';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { RefreshHint } from '@/components/ui/RefreshHint';
 import { RefreshStrip, useBrandRefresh } from '@/components/ui/RefreshStrip';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -21,7 +24,7 @@ import { colors, radius, shadows, spacing } from '@/theme/tokens';
 import { ApplicationCard } from '../components/ApplicationCard';
 import { StatusTabs } from '../components/StatusTabs';
 import { useApplications } from '../hooks/useApplications';
-import { countByTab, inTab, isInterviewStage, type Tab } from '../logic/status';
+import { APPLIED_TABS, countByTab, inTab, isInterviewStage, type Tab } from '../logic/status';
 
 /**
  * A new application is added at the top. FlashList would keep the old rows where they were and push the new one out of
@@ -32,13 +35,26 @@ export const APPLICATIONS_LIST_PROPS = { maintainVisibleContentPosition: { disab
 /**
  * `only="interviews"`: My jobs → Interviews (D36 item 2): the applications at the interview stage, without the status
  * tabs; testIDs start with `interviews.` instead of `applications.`.
+ * Client 2026-12-21 (Naukri "hold and drag"): a sideways swipe on the list moves to the next or previous status tab;
+ * past "All" or the last tab, `onSwipePast` tells the parent (My jobs moves to Saved or Interviews).
  */
-export function ApplicationsScreen({ only }: { only?: 'interviews' } = {}) {
+export function ApplicationsScreen({
+  only,
+  onSwipePast,
+}: { only?: 'interviews'; onSwipePast?: (direction: -1 | 1) => void } = {}) {
   const router = useRouter();
   const query = useApplications();
   const id = only ?? 'applications';
   const view = queryView(query);
   const [tab, setTab] = useState<Tab>('All');
+  const swipe = useSegmentSwipe({
+    count: APPLIED_TABS.length,
+    index: Math.max(0, APPLIED_TABS.indexOf(tab)),
+    onChange: (i) => setTab(APPLIED_TABS[i] ?? 'All'),
+    onOverflow: onSwipePast,
+    enabled: !only && view === 'ready',
+    testID: `${id}.swipe`,
+  });
   const { refreshControl, pulled } = useBrandRefresh(query.isRefetching, () => void query.refetch());
   const { revealing, revealKey } = useSkeletonHandoff(view === 'loading');
 
@@ -69,7 +85,7 @@ export function ApplicationsScreen({ only }: { only?: 'interviews' } = {}) {
             {/* D36 item 28: no website "fetched at" time; pull down to refresh. */}
           </AppText>
           {/* UI round 3: the website underline tabs; the rail bleeds edge to edge. */}
-          {only ? null : <StatusTabs value={tab} counts={counts} onChange={setTab} />}
+          {only ? null : <StatusTabs value={tab} counts={counts} onChange={setTab} drag={swipe.drag} />}
         </>
       )}
     </View>
@@ -117,32 +133,39 @@ export function ApplicationsScreen({ only }: { only?: 'interviews' } = {}) {
   return (
     <Screen testID={`${id}.screen`} edges={[]} padded={false}>
       {header}
-      <FlashList
-        testID={`${id}.list`}
-        data={view === 'ready' ? list : []}
-        keyExtractor={(a) => a.id}
-        renderItem={({ item, index }) => (
-          <SkeletonHandoff
-            testID={`${id}.row.${index}`}
-            index={index}
-            revealing={revealing}
-            revealKey={revealKey}
-            skeleton={<ApplicationCardSkeleton fill />}
-            overlayStyle={styles.overlay}
-          >
-            <ApplicationCard
-              application={item}
-              onPress={() => router.push({ pathname: '/application/[id]', params: { id: item.id } })}
+      <GestureDetector gesture={swipe.gesture}>
+        <View style={styles.listArea}>
+          {/* Client 2026-12-21: one-time "pull down to refresh" peek (RefreshHint plays once per device). */}
+          <RefreshHint testID={`${id}.hint`} enabled={view === 'ready' && list.length > 0}>
+            <FlashList
+              testID={`${id}.list`}
+              data={view === 'ready' ? list : []}
+              keyExtractor={(a) => a.id}
+              renderItem={({ item, index }) => (
+                <SkeletonHandoff
+                  testID={`${id}.row.${index}`}
+                  index={index}
+                  revealing={revealing}
+                  revealKey={revealKey}
+                  skeleton={<ApplicationCardSkeleton fill />}
+                  overlayStyle={styles.overlay}
+                >
+                  <ApplicationCard
+                    application={item}
+                    onPress={() => router.push({ pathname: '/application/[id]', params: { id: item.id } })}
+                  />
+                </SkeletonHandoff>
+              )}
+              extraData={revealing}
+              ListFooterComponent={footer}
+              refreshControl={refreshControl}
+              keyboardShouldPersistTaps="handled"
+              {...APPLICATIONS_LIST_PROPS}
+              contentContainerStyle={styles.content}
             />
-          </SkeletonHandoff>
-        )}
-        extraData={revealing}
-        ListFooterComponent={footer}
-        refreshControl={refreshControl}
-        keyboardShouldPersistTaps="handled"
-        {...APPLICATIONS_LIST_PROPS}
-        contentContainerStyle={styles.content}
-      />
+          </RefreshHint>
+        </View>
+      </GestureDetector>
       <RefreshStrip testID={`${id}.refreshStrip`} visible={query.isRefetching && !pulled} />
     </Screen>
   );
@@ -209,6 +232,7 @@ function ApplicationCardSkeleton({ fill = false }: { fill?: boolean }) {
 
 const styles = StyleSheet.create({
   content: { paddingTop: spacing['4'], paddingBottom: spacing['4'] },
+  listArea: { flex: 1 },
   header: { gap: spacing['3'], paddingTop: spacing['3'], backgroundColor: colors.background },
   tabsSkeleton: {
     flexDirection: 'row',

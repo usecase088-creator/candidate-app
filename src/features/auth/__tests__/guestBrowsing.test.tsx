@@ -44,7 +44,7 @@ beforeEach(() => {
 
 async function openApp(url = '/') {
   const app = await renderRouter(appRoutes, { initialUrl: url });
-  await screen.findByTestId('topbar');
+  await screen.findByTestId('home.hero');
   return app;
 }
 
@@ -63,10 +63,10 @@ describe('opening the app signed out', () => {
     expect(screen.queryByTestId('login.screen')).toBeNull();
   });
 
-  it('offers Sign in in the top bar instead of the bell', async () => {
+  it('offers Sign in on the hero instead of the bell', async () => {
     await openApp();
-    expect(screen.getByTestId('topbar.signin')).toBeOnTheScreen();
-    expect(screen.queryByTestId('topbar.notifications')).toBeNull();
+    expect(screen.getByTestId('home.hero.signin')).toBeOnTheScreen();
+    expect(screen.queryByTestId('home.hero.bell')).toBeNull();
   });
 
   it('does not show the recommended rail or ask for anything that needs an account', async () => {
@@ -104,15 +104,15 @@ describe('what needs an account', () => {
     expect(await screen.findByTestId('login.screen')).toBeOnTheScreen();
   });
 
-  it('Sign in in the top bar opens login, and signing in returns to Home', async () => {
+  it('Sign in on the hero opens login, and signing in returns to Home', async () => {
     const app = await openApp();
-    await fireEvent.press(screen.getByTestId('topbar.signin'));
+    await fireEvent.press(screen.getByTestId('home.hero.signin'));
     expect(await screen.findByTestId('login.screen')).toBeOnTheScreen();
     await signInNow();
     expect(await screen.findByTestId('home.screen')).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/');
-    expect(screen.queryByTestId('topbar.signin')).toBeNull();
-    expect(await screen.findByTestId('topbar.notifications')).toBeOnTheScreen();
+    expect(screen.queryByTestId('home.hero.signin')).toBeNull();
+    expect(await screen.findByTestId('home.greeting.bell')).toBeOnTheScreen();
   });
 
   it('Saved jobs, Govt Jobs and International Jobs ask to sign in, then open what was asked for', async () => {
@@ -201,7 +201,7 @@ describe('review findings (independent review, 2026-11-01)', () => {
     await openApp();
     await screen.findByTestId('job.card.j1');
     const before = seen.filter((p) => p === '/api/jobs').length;
-    await fireEvent.press(screen.getByTestId('topbar.signin'));
+    await fireEvent.press(screen.getByTestId('home.hero.signin'));
     await signInNow();
     await screen.findByTestId('home.screen');
     await waitFor(() => expect(seen.filter((p) => p === '/api/jobs').length).toBeGreaterThan(before));
@@ -225,7 +225,7 @@ describe('review findings (independent review, 2026-11-01)', () => {
 
   it('a session that ends while a job is open sends the visitor to login with the reason', async () => {
     await renderRouter(appRoutes, { initialUrl: '/' });
-    await screen.findByTestId('topbar');
+    await screen.findByTestId('home.hero');
     await act(async () => useSession.setState({ status: 'signedIn', user: null as never }));
     await fireEvent.press(await screen.findByTestId('job.open.j1'));
     await screen.findByTestId('job.header');
@@ -261,7 +261,7 @@ describe('sign-in as a pop-up with a close button', () => {
 
   it('Sign in, Create account and Forgot password each have a ✕ labelled "Close"', async () => {
     await openApp();
-    await fireEvent.press(screen.getByTestId('topbar.signin'));
+    await fireEvent.press(screen.getByTestId('home.hero.signin'));
     expect(await screen.findByTestId('login.close')).toHaveProp('accessibilityLabel', 'Close');
     await fireEvent.press(screen.getByTestId('login.forgot'));
     expect(await screen.findByTestId('forgot.close')).toHaveProp('accessibilityLabel', 'Close');
@@ -297,13 +297,13 @@ describe('sign-in as a pop-up with a close button', () => {
     expect(screen.queryByTestId('login.screen')).toBeNull();
   });
 
-  it('closing forgets where sign-in would have gone: a later sign-in from the top bar lands on Home', async () => {
+  it('closing forgets where sign-in would have gone: a later sign-in from the hero lands on Home', async () => {
     const app = await openApp();
     await fireEvent.press(await screen.findByTestId('job.open.j1'));
     await fireEvent.press(await screen.findByTestId('job.savebutton'));
     await fireEvent.press(await screen.findByTestId('login.close'));
     await act(async () => router.back());
-    await fireEvent.press(await screen.findByTestId('topbar.signin'));
+    await fireEvent.press(await screen.findByTestId('home.hero.signin'));
     await signInNow();
     expect(await screen.findByTestId('home.screen')).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/');

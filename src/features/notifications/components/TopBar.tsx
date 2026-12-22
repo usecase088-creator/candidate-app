@@ -8,6 +8,7 @@ import { colors, MIN_TOUCH, spacing } from '@/theme/tokens';
 import { Button } from '@/components/ui/Button';
 import { goToSignIn } from '@/features/auth/signInGate';
 import { useIsSignedIn } from '@/features/auth/sessionStore';
+import { DrawerMenuButton } from '@/features/navigation/DrawerMenuButton';
 
 import { NotificationBell } from './NotificationBell';
 
@@ -29,12 +30,14 @@ export function TopBar({ title }: { title?: string }) {
   const signedIn = useIsSignedIn();
   return (
     <View testID="topbar" style={[styles.bar, { paddingTop: insets.top }]}>
+      {/* Client 2026-12-21: the sidebar's hamburger, at the left on every page (AppDrawer in the root layout). */}
+      <DrawerMenuButton />
       {title ? (
         <AppText testID="topbar.title" variant="title" numberOfLines={1} style={styles.brand}>
           {title}
         </AppText>
       ) : (
-        // R3 #10: the website header's crest before the wordmark.
+        // R3 #10: the website header's crest before the wordmark (after the hamburger).
         <View style={styles.brand}>
           <BrandMark testID="topbar.brand" />
         </View>
@@ -71,6 +74,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.separator,
   },
-  brand: { flex: 1 },
+  // 12 pt of the hamburger's overhang + 2 pt = ~14 dp from the glyph to the brand, as the StackHeader's chevron.
+  brand: { flex: 1, marginLeft: spacing['0.5'] },
   bell: { marginRight: -BELL_OVERHANG },
 });

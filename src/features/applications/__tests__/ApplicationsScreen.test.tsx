@@ -19,6 +19,8 @@ import { APPLICATIONS_KEY } from '../hooks/queryKeys';
 import { APPLICATIONS_LIST_PROPS } from '../screens/ApplicationsScreen';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
+// The one-time refresh-hint flag is a device file: the in-memory fake, reset by resetAppState.
+jest.mock('expo-file-system', () => jest.requireActual('@/test/fakeFileSystem').fakeFileSystemModule);
 jest.mock('expo-splash-screen', () => ({
   hideAsync: jest.fn(() => Promise.resolve()),
   preventAutoHideAsync: jest.fn(() => Promise.resolve()),
@@ -48,6 +50,18 @@ describe('My Applications: content (website wording)', () => {
     expect(await screen.findByText('8 applications')).toBeOnTheScreen();
     for (const row of seededApplications)
       expect(screen.getByTestId(`application.row.${row.id}`)).toBeOnTheScreen();
+  });
+
+  it('client 2026-12-21: the list gets the one-time "Pull down to refresh" peek once the rows are on screen', async () => {
+    const { resetRefreshHintForTests } = jest.requireActual<typeof import('@/components/ui/RefreshHint')>(
+      '@/components/ui/RefreshHint',
+    );
+    resetRefreshHintForTests();
+    installApplicationsBackend({ apps: [...seededApplications] as never });
+    await open();
+    await screen.findByText('8 applications');
+    const caption = await screen.findByTestId('applications.hint.caption', { includeHiddenElements: true });
+    expect(caption).toHaveTextContent('Pull down to refresh');
   });
 
   // D36 item 28 (client approved): no website "fetched at" time; pull down to refresh, as in other apps.

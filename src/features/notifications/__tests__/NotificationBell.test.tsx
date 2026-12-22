@@ -40,19 +40,20 @@ beforeEach(() => {
 
 describe('Notification bell in the top bar', () => {
   it.each([
-    ['/', 'home.screen'],
-    ['/search', 'search.screen'],
-    ['/applications', 'applications.screen'],
-    ['/profile', 'profile.screen'],
-  ])('is on the %s tab', async (path, screenId) => {
+    ['/', 'home.screen', 'home.greeting.bell'],
+    ['/search', 'search.screen', 'topbar.notifications'],
+    ['/applications', 'applications.screen', 'topbar.notifications'],
+    ['/profile', 'profile.screen', 'topbar.notifications'],
+  ])('is on the %s tab', async (path, screenId, bell) => {
     setup(0);
     await startSignedIn(path, screenId);
-    expect(await screen.findByTestId('topbar.notifications')).toBeOnTheScreen();
+    // Client 2026-12-21: Home has no top bar; its hero carries the bell.
+    expect(await screen.findByTestId(bell)).toBeOnTheScreen();
   });
 
   it('shows the unread count and says it to screen readers', async () => {
     setup(3);
-    await startSignedIn('/', 'home.screen');
+    await startSignedIn('/search', 'search.screen');
     expect(await screen.findByTestId('topbar.notifications.count')).toHaveTextContent('3');
     expect(screen.getByTestId('topbar.notifications')).toHaveProp(
       'accessibilityLabel',
@@ -62,7 +63,7 @@ describe('Notification bell in the top bar', () => {
 
   it('D32: the badge is brand, not red', async () => {
     setup(3);
-    await startSignedIn('/', 'home.screen');
+    await startSignedIn('/search', 'search.screen');
     expect(await screen.findByTestId('topbar.notifications.badge')).toHaveStyle({
       backgroundColor: colors.brand,
     });
@@ -73,7 +74,7 @@ describe('Notification bell in the top bar', () => {
   // digit never scales and whose line fits inside the ring; only the width grows (two digits, "99+").
   it('the badge is a fixed 18-pt dot that only grows sideways, with a digit that fits inside it', async () => {
     setup(3);
-    await startSignedIn('/', 'home.screen');
+    await startSignedIn('/search', 'search.screen');
     const badge = StyleSheet.flatten((await screen.findByTestId('topbar.notifications.badge')).props.style);
     expect(badge.height).toBe(18);
     expect(badge.minWidth).toBe(18);
@@ -89,7 +90,7 @@ describe('Notification bell in the top bar', () => {
   // button on the surface colour, not a bare black 24-pt bell. The touch area stays 44 pt.
   it('draws the bell muted inside a 36-pt round bordered button, badge on its corner', async () => {
     setup(3);
-    await startSignedIn('/', 'home.screen');
+    await startSignedIn('/search', 'search.screen');
     const ring = await screen.findByTestId('topbar.notifications.ring');
     expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
       width: 36,
@@ -110,13 +111,13 @@ describe('Notification bell in the top bar', () => {
 
   it('caps a big count at 99+', async () => {
     setup(120);
-    await startSignedIn('/', 'home.screen');
+    await startSignedIn('/search', 'search.screen');
     expect(await screen.findByTestId('topbar.notifications.count')).toHaveTextContent('99+');
   });
 
   it('has no count when everything is read', async () => {
     setup(0);
-    await startSignedIn('/', 'home.screen');
+    await startSignedIn('/search', 'search.screen');
     expect(await screen.findByTestId('topbar.notifications')).toHaveProp(
       'accessibilityLabel',
       'Notifications',
@@ -129,7 +130,7 @@ describe('Notification bell in the top bar', () => {
     server.use(
       http.get(`${API}/api/notifications`, () => HttpResponse.json({ error: 'x' }, { status: 500 })),
     );
-    await startSignedIn('/', 'home.screen');
+    await startSignedIn('/search', 'search.screen');
     await fireEvent.press(await screen.findByTestId('topbar.notifications'));
     expect(await screen.findByTestId('notifications.screen')).toBeOnTheScreen();
   });
