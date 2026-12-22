@@ -11,6 +11,7 @@ import multer from 'multer';
 import { wrapMulter } from '../lib/multerErrors';
 import { uploadRawBuffer } from '../lib/cloudinary';
 import { validateCandidateOwnsCv } from '../lib/validateCandidateCvOwnership';
+import { recordProfileViews } from '../lib/profileViews';
 
 const router = Router();
 
@@ -329,6 +330,7 @@ router.get('/:id/recruiter-cv', requireAuth, requireRole('RECRUITER'), async (re
       candidate: formatted.candidate,
       job: formatted.job,
     });
+    void recordProfileViews(req.user, [app.candidateId], 'cv', { jobId: app.jobId, hospitalId: app.job.hospitalId });
   } catch (error) {
     logger.error(error);
     res.status(500).json({ error: 'Internal server error' });
@@ -361,6 +363,8 @@ router.get('/:id', requireAuth, async (req: AuthRequest, res: Response) => {
       res.status(403).json({ error: 'Forbidden' }); return;
     }
     res.json(formatApp(app, { redactCandidateContact: req.user!.role === 'RECRUITER' }));
+    // Only a recruiter is recorded (see profileViews.ts); a candidate opening their own application is not a view.
+    void recordProfileViews(req.user, [app.candidateId], 'profile', { jobId: app.jobId, hospitalId: app.job.hospitalId });
   } catch (error) {
     logger.error(error);
     res.status(500).json({ error: 'Internal server error' });
@@ -1083,6 +1087,8 @@ router.get('/:applicationId/uploaded-cv', requireAuth, requireRole('RECRUITER'),
 
     // Audit log: security-sensitive file access
     logger.info(`[cv-access] recruiter=${recruiterId} hospital=${hospitalId} application=${applicationId} file=${cvName}`);
+    const recordCvView = () =>
+      void recordProfileViews(req.user, [application.candidateId], 'cv', { jobId: application.jobId, hospitalId });
 
     if (cvData) {
       // Strip optional data-URI prefix (e.g. "data:application/pdf;base64,")
@@ -1096,6 +1102,7 @@ router.get('/:applicationId/uploaded-cv', requireAuth, requireRole('RECRUITER'),
         'Cache-Control': 'private, no-store',
       });
       res.status(200).send(buffer);
+      recordCvView();
       return;
     }
 
@@ -1129,6 +1136,7 @@ router.get('/:applicationId/uploaded-cv', requireAuth, requireRole('RECRUITER'),
         'Cache-Control': 'private, no-store',
       });
       res.status(200).send(buffer);
+      recordCvView();
       return;
     }
 

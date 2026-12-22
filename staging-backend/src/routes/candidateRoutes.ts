@@ -5,6 +5,7 @@ import { requireAuth, requireRole, AuthRequest } from '../middleware/auth';
 import { formatCandidate, formatLockedCandidate, ensureUsageReset, getSearchLimit, syncFormProfile, buildSearchBlob } from '../lib/helpers';
 import { DEFAULT_PLAN_TIER } from '../config/plans';
 import { validateCandidateOwnsCv } from '../lib/validateCandidateCvOwnership';
+import { recordProfileViews } from '../lib/profileViews';
 
 const router = Router();
 
@@ -276,6 +277,7 @@ router.get('/search', requireAuth, requireRole('RECRUITER'), async (req: AuthReq
         skip,
         searchToken,
       });
+      void recordProfileViews(req.user, [...paginatedExact, ...paginatedRecs].map((c) => c.id), 'search');
     } else {
       // Execute paginated search securely within the database
       const [candidates, total] = await prisma.$transaction([
@@ -321,6 +323,8 @@ router.get('/search', requireAuth, requireRole('RECRUITER'), async (req: AuthReq
           searchToken,
         });
       }
+      // Locked teasers show no name or profile, so they are not a view.
+      void recordProfileViews(req.user, candidates.map((c) => c.id), 'search');
     }
   } catch (error) {
     logger.error('[candidate search]', error);
@@ -368,6 +372,7 @@ router.get('/', requireAuth, requireRole('RECRUITER'), async (req: AuthRequest, 
       totalPages: Math.ceil(total / limit),
       limit
     });
+    void recordProfileViews(req.user, candidates.map((c) => c.id), 'search');
   } catch (error) {
     logger.error(error);
     res.status(500).json({ error: 'Internal server error' });

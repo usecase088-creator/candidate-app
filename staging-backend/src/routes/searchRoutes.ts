@@ -3,6 +3,7 @@ import { Router, Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import { requireAuth, requireRole, AuthRequest } from '../middleware/auth';
 import { formatCandidate, getHospitalValidity } from '../lib/helpers';
+import { recordProfileViews } from '../lib/profileViews';
 
 const router = Router();
 
@@ -48,6 +49,7 @@ router.get('/recruiter', requireAuth, requireRole('RECRUITER'), async (req: Requ
       ].map((value) => String(value ?? '').toLowerCase()).join(' ').includes(q),
     ).slice(0, 20);
     res.json(filtered.map((candidate) => formatCandidate(candidate, { redactContact: true })));
+    void recordProfileViews(authReq.user, filtered.map((c) => c.id), 'search');
   } catch (error) {
     logger.error(error);
     res.status(500).json({ error: 'Internal server error' });

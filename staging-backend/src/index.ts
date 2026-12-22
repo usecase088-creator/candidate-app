@@ -24,6 +24,7 @@ import appConfigRoutes from './routes/appConfigRoutes';
 import hospitalRoutes from './routes/hospitalRoutes';
 import applicationRoutes from './routes/applicationRoutes';
 import candidateRoutes from './routes/candidateRoutes';
+import candidateInsightsRoutes from './routes/candidateInsightsRoutes';
 import savedJobRoutes from './routes/savedJobRoutes';
 import accountRoutes from './routes/accountRoutes';
 import searchRoutes from './routes/searchRoutes';
@@ -238,6 +239,7 @@ app.use('/api/hospitals', hospitalRoutes);
 app.use('/api/app-config', publicJobsLimiter, appConfigRoutes);
 app.use('/api/gov-jobs', govJobRoutes);
 app.use('/api/intl-jobs', intlJobRoutes);
+app.use('/api/candidates', candidateInsightsRoutes); // GET /me/insights (candidate app home); before the search-limited router
 app.use('/api/candidates', searchLimiter, candidateRoutes);
 app.use('/api/jobs', publicJobsLimiter, jobRoutes);
 app.use('/api/applications', applicationRoutes);

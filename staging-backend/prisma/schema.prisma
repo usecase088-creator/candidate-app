@@ -271,8 +271,27 @@ model Candidate {
 
   applications Application[]
   savedJobs    SavedJob[]
+  profileViews CandidateProfileView[]
 
   @@index([specialty, location, experienceYears])
+}
+
+/// A recruiter saw this candidate: in search results ('search'), opened an application ('profile') or the CV ('cv').
+/// Shown to the candidate only as counts and hospital/job context, never who looked (see routes/candidateInsightsRoutes.ts).
+/// viewerUserId is a plain id on purpose: deleting a recruiter must never be blocked by their viewing history.
+model CandidateProfileView {
+  id           String    @id @default(uuid())
+  candidateId  String
+  candidate    Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  viewerUserId String
+  viewerRole   String // "RECRUITER"
+  hospitalId   String?
+  jobId        String?
+  kind         String // "search" | "profile" | "cv"
+  createdAt    DateTime  @default(now())
+
+  @@index([candidateId, createdAt])
+  @@index([candidateId, viewerUserId, kind, createdAt])
 }
 
 model SavedJob {

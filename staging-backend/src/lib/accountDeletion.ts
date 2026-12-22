@@ -6,6 +6,8 @@
  *                         own ON DELETE CASCADE) notifications, search log, push tokens and refresh tokens.
  *  - Candidate row:       kept but emptied ("Deleted candidate"), because applications must keep pointing at a candidate.
  *                         Hidden from search and admin lists by deletedAt, like an admin deletion.
+ *  - Profile views:       deleted (CandidateProfileView: which recruiters saw the profile; the row is kept, so the
+ *                         database cascade does not fire by itself).
  *  - Applications:        kept for the hospitals' records (status, dates, job, the hospital's own notes and offer letter),
  *                         but the candidate's CV, answers and typed notes are removed.
  *  - Recruiters' notifications about the candidate ("<name> applied for ..."): the name becomes "Deleted candidate"
@@ -192,6 +194,7 @@ export async function deleteCandidateAccount(userId: string): Promise<void> {
       if (files.length > 0) await tx.cloudinaryCleanup.createMany({ data: files });
 
       await tx.savedJob.deleteMany({ where: { candidateId: candidate.id } });
+      await tx.candidateProfileView.deleteMany({ where: { candidateId: candidate.id } });
       await tx.applicationDocument.deleteMany({
         where: { uploadedBy: 'CANDIDATE', application: { candidateId: candidate.id } },
       });
