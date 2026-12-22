@@ -105,3 +105,38 @@ export const formProfile = {
   technicalSkills: [],
   completeness: 80,
 };
+
+/** Every computeCompleteness check filled: profile strength 100% (the Home nudge card must not show). */
+export const completeProfile = {
+  ...formProfile,
+  name: 'Test Candidate',
+  email: 'test@example.test',
+  phone: '9830000000',
+  registrationNumber: 'WBNC/1',
+  specialty: 'ICU',
+  grade: 'Senior Resident',
+  licenseStatus: 'Active',
+  summary: 'ICU nurse.',
+  qualifications: [{ degree: 'GNM', institution: 'Seed', year: '2019' }],
+  experience: [{ role: 'Staff Nurse', hospital: 'Seed City Hospital', start: '2020-01', current: true }],
+  procedures: [{ name: 'IV cannulation', count: 100 }],
+  certifications: [{ name: 'BLS', issuer: 'AHA', year: '2023' }],
+  publications: ['Ward audit'],
+  documentChecklist: ['Medical registration certificate'],
+  languages: ['English'],
+  completeness: 100,
+};
+
+/** GET /api/candidates/me/insights?days=7 (feat/profile-views, client 2026-12-21). */
+export const insights = {
+  days: 7,
+  views: {
+    total: 12,
+    previousTotal: 8,
+    uniqueViewers: 5,
+    byKind: { search: 7, profile: 3, cv: 2 },
+    recent: [{ kind: 'cv', createdAt: '2026-12-21T10:00:00.000Z', jobId: 'n1', jobRole: 'Staff Nurse', hospitalName: 'Seed City Hospital' }],
+  },
+  applications: { days: 7, applied: 3, matchAverage: 71, matchBuckets: { high: 1, medium: 2, low: 0 }, byStatus: { Applied: 2, Reviewed: 1 } },
+  topHospitals: [],
+};

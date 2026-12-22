@@ -12,9 +12,9 @@ appId: work.apronhanger.candidate.dev
       id: home.screen
     timeout: 120000
 - assertVisible:
-    id: topbar.signin
+    id: home.hero.signin
 - assertNotVisible:
-    id: topbar.notifications
+    id: home.hero.bell
 - scrollUntilVisible:
     element:
       id: job.open.5eed0000-0000-4000-8000-00000000b001

@@ -12,12 +12,12 @@ appId: work.apronhanger.candidate.dev
     timeout: 120000
 - assertVisible: Your next clinical role, curated for you.
 - assertVisible:
-    id: topbar.signin
+    id: home.hero.signin
 - assertNotVisible:
     id: login.screen
 # "Sign in" opens the login screen.
 - tapOn:
-    id: topbar.signin
+    id: home.hero.signin
 - extendedWaitUntil:
     visible:
       id: login.screen

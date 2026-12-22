@@ -3,7 +3,7 @@
 import { http, HttpResponse } from 'msw';
 
 import type { Job, SavedJob } from '@/api/schemas/jobs';
-import { candidateMe, govJob, intlJob, publicJob } from '@/test/fixtures/jobs';
+import { candidateMe, govJob, insights, intlJob, publicJob } from '@/test/fixtures/jobs';
 
 import { API } from './handlers';
 import { server } from './server';
@@ -12,6 +12,8 @@ export type JobsBackend = {
   jobs: Job[];
   saved: SavedJob[];
   me: unknown;
+  /** GET /api/candidates/me/insights; null answers 404 (a backend without the feature). */
+  insights: unknown;
   gov: unknown[];
   intl: unknown[];
   /** Requests seen, e.g. `GET /api/jobs`. */
@@ -36,6 +38,7 @@ export function installJobsBackend(initial: Partial<JobsBackend> = {}): JobsBack
     jobs: [],
     saved: [],
     me: candidateMe,
+    insights,
     gov: [govJob],
     intl: [intlJob],
     calls: [],
@@ -78,6 +81,12 @@ export function installJobsBackend(initial: Partial<JobsBackend> = {}): JobsBack
       if (at < 0) return HttpResponse.json({ error: 'Saved job not found' }, { status: 404 });
       b.saved.splice(at, 1);
       return HttpResponse.json({ success: true });
+    }),
+    http.get(`${API}/api/candidates/me/insights`, ({ request }) => {
+      note('GET', request.url);
+      return b.insights
+        ? HttpResponse.json(b.insights)
+        : HttpResponse.json({ error: 'Not found' }, { status: 404 });
     }),
     http.get(`${API}/api/candidates/me`, ({ request }) => {
       note('GET', request.url);

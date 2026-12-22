@@ -373,3 +373,42 @@ The client approved all 28 ideas in `ApronHanger-app-ideas` and the five "alread
   needs Raj's OK.
 
 Item 1 (footer into Profile → More) reverses D33 item 5 with the client's approval.
+
+## D37 — Client round 3 on preview `bbbebf6a` (2026-12-21/22)
+
+The client's reply to the D35/D36 build (WhatsApp, 2026-12-21, 02:00–04:00): the hero animation "looks very bad" (his
+reference: a calm, bold gradient banner with one big headline and a prompt box), the fonts "mismatch", the CV is "hazy
+and incomplete", the tab-bar press circle is cut off, tab switches feel slow with no swipe, the notification permission
+was never asked, "Bangalore" must find "Bengaluru", there is no reload animation, the tone is too loud, plus new asks:
+profile views, applies-match in 7 days, top companies, no header on Home (hero from the top, bell on it), a sidebar on
+every page (Naukri), rotating search hints (Naukri), an incomplete-profile card on Home, livelier buttons.
+Raj (2026-12-22): build all of it, including the parts that need backend and database work; the extra features are
+noted as out of scope but done for the relationship. Decided:
+
+1. **Home hero is calm and starts at the top.** `HeroBanner` replaces the D35 aurora (Skia canvas, ticker, tilt, tap
+   ripple: all removed with their files). A still navy-to-brand gradient with two slowly breathing glows, one 32-pt
+   headline, the search pill and up to three popular searches from the loaded jobs. Home has **no tab header**: the hero
+   carries the menu, the brand and the bell (or Sign in). This reverses D32's "one slim top bar" on Home only and D36
+   item 10 (the compact signed-in greeting): signed in and guest get the same big hero, the greeting is the eyebrow.
+   That also closes the "font mismatch": the only header set in a different size was Home's.
+2. **CV:** city + state, LinkedIn, job-search status and preferred locations are printed (the form asked for them, the
+   CV dropped them); no grey lighter than `#3B4558`, nothing under 9.5 pt (the A4 page shrunk to a phone looked hazy).
+3. **Complete-your-profile card** under the hero while `profileStrength()` < 100 (own look, not the client's Indeed
+   screenshot); it replaces the signed-in build strip. Guests keep the website strip, now under the hero.
+4. **Insights row** (profile views and applies match, last 7 days) and **top hospitals** rail on Home. Profile views
+   need a new backend table and recording in the recruiter endpoints (`feat/profile-views` in `../job-hotfix`, one
+   endpoint `GET /api/candidates/me/insights?days=7`); the app hides the row on 404, so older servers are fine. Top
+   hospitals are computed in the app from the loaded jobs.
+5. **App drawer** on every screen (`AppDrawer`, root layout, zustand `drawerStore`), opened from the hero menu, the
+   TopBar and StackHeader hamburgers, and an edge swipe. It does not replace the Profile hub (D36): same destinations.
+6. **Swipe between segments** in My jobs (not between the bottom tabs: no platform does that). Tab-bar button with a
+   contained press (the borderless ripple was clipped), all four tabs mounted after sign-in and their data prefetched.
+7. **Search:** Indian place-name aliases (Bangalore/Bengaluru …) and a typo fallback in the app (the backend search is a
+   plain `contains`), with "Showing results for …" and a "Search for … instead" link. An alias hit shows no note (same
+   place). Deviation from "website wins": when the website's whole-text match finds nothing and the query has two or more
+   meaningful words ("Staff Nurse in Kolkata"), every word must appear somewhere instead; the website's result is kept
+   whenever it finds anything. Rotating placeholder hints every 2 s in the Search field and the hero pill.
+8. **Pull-to-refresh on every data screen** with a one-time "pull down to refresh" hint; the tone re-exported about
+   10 dB quieter (same file name, same `alerts` channel); primary buttons get a sheen and a firmer press.
+9. **Notification permission:** not a bug. The client installed over the previous build, so the granted permission and
+   the "already asked" flag carried over; a fresh install shows the sheet after sign-in.

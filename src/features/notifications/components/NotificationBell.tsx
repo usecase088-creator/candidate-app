@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { AppText } from '@/components/ui/Text';
-import { colors, MIN_TOUCH, radius, spacing } from '@/theme/tokens';
+import { colors, glass, hero, MIN_TOUCH, radius, spacing } from '@/theme/tokens';
 
 import { useUnreadCount } from '../hooks/useNotifications';
 
@@ -12,13 +12,20 @@ const BADGE = 18;
 const RING = 36;
 
 /** The bell in the top bar (website Navbar + NotificationsMenu): unread count on a brand badge (D32), opens the notifications list. */
-export function NotificationBell() {
+type Props = {
+  /** Default `topbar.notifications` (the tab header). The Home hero passes its own. */
+  testID?: string;
+  /** On the navy Home hero: light glass ring and a white bell. */
+  onDark?: boolean;
+};
+
+export function NotificationBell({ testID = 'topbar.notifications', onDark = false }: Props = {}) {
   const router = useRouter();
   const unread = useUnreadCount() ?? 0;
   const count = unread > 99 ? '99+' : String(unread);
   return (
     <PressableScale
-      testID="topbar.notifications"
+      testID={testID}
       accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
       hitSlop={4}
       onPress={() => router.push('/notifications')}
@@ -26,17 +33,17 @@ export function NotificationBell() {
     >
       {/* Website NotificationsMenu.tsx:82-87: a muted bell in a 36-pt round bordered button; the 44-pt touch area is
           the pressable around it. */}
-      <View testID="topbar.notifications.ring" style={styles.ring}>
+      <View testID={`${testID}.ring`} style={[styles.ring, onDark && styles.ringDark]}>
         <Icon
-          testID="topbar.notifications.icon"
+          testID={`${testID}.icon`}
           name={{ ios: 'bell', android: 'notifications', web: 'notifications' }}
-          tintColor={colors.mutedForeground}
+          tintColor={onDark ? hero.ink : colors.mutedForeground}
           size={18}
         />
         {unread > 0 ? (
-          <View testID="topbar.notifications.badge" style={styles.badge} accessible={false}>
+          <View testID={`${testID}.badge`} style={styles.badge} accessible={false}>
             <AppText
-              testID="topbar.notifications.count"
+              testID={`${testID}.count`}
               variant="caption"
               weight="semibold"
               color="brandForeground"
@@ -62,6 +69,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: radius.full,
   },
+  // On the navy hero: the website's glass ring (dark glass fill and edge), white bell.
+  ringDark: { borderColor: glass.darkBorder, backgroundColor: glass.darkFill },
   ring: {
     width: RING,
     height: RING,

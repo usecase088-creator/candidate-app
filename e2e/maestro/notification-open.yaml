@@ -10,7 +10,7 @@ appId: work.apronhanger.candidate.dev
       id: home.screen
     timeout: 20000
 - tapOn:
-    id: topbar.notifications
+    id: home.greeting.bell
 - extendedWaitUntil:
     visible:
       id: notifications.screen

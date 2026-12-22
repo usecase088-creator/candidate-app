@@ -6,7 +6,7 @@ appId: work.apronhanger.candidate.dev
 - runFlow: skipWelcome.yaml
 - extendedWaitUntil:
     visible:
-      id: topbar.signin
+      id: home.hero.signin
     timeout: 120000
     optional: true
 # Android: a Google "Save password" sheet left by the previous flow can still cover the app. Close it with Back (never
@@ -19,10 +19,10 @@ appId: work.apronhanger.candidate.dev
       - back
 - extendedWaitUntil:
     visible:
-      id: topbar.signin
+      id: home.hero.signin
     timeout: 30000
 - tapOn:
-    id: topbar.signin
+    id: home.hero.signin
 - extendedWaitUntil:
     visible:
       id: login.screen
