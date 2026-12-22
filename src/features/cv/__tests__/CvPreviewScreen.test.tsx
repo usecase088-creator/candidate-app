@@ -206,6 +206,7 @@ describe('CV preview', () => {
         email: 'ananya@example.test',
         phone: '9830012345',
         state: 'West Bengal',
+        linkedinUrl: 'https://www.linkedin.com/in/ananya/',
         registrationNumber: 'WBMC/2017/45821',
         registrationCouncil: 'West Bengal Medical Council',
         licenseStatus: 'Active',
@@ -253,8 +254,10 @@ describe('CV preview', () => {
       expect(screen.getByTestId('cv.titleLine')).toHaveTextContent('General Medicine');
       expect(screen.getByTestId('cv.contact.email')).toHaveTextContent('ananya@example.test');
       expect(screen.getByTestId('cv.contact.phone')).toHaveTextContent('9830012345');
-      expect(screen.getByTestId('cv.contact.location')).toHaveTextContent('West Bengal');
+      expect(screen.getByTestId('cv.contact.location')).toHaveTextContent('Kolkata, West Bengal');
       expect(screen.getByTestId('cv.contact.location.icon')).toBeOnTheScreen();
+      expect(screen.getByTestId('cv.contact.linkedin')).toHaveTextContent('linkedin.com/in/ananya');
+      expect(screen.getByTestId('cv.contact.linkedin.icon')).toBeOnTheScreen();
       expect(screen.getByTestId('cv.contact.location.text').props.numberOfLines).toBe(1);
       expect(StyleSheet.flatten(screen.getByTestId('cv.masthead.rule').props.style)).toMatchObject({
         height: 1.5,

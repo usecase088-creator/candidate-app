@@ -34,7 +34,7 @@ export type CvSection = {
   /** Small lines under the items (Scholar, ORCID). */
   notes?: string[];
 };
-export type CvContactKind = 'email' | 'phone' | 'location';
+export type CvContactKind = 'email' | 'phone' | 'location' | 'linkedin';
 export type Cv = {
   name: string;
   titleLine: string;
@@ -122,6 +122,21 @@ function publicationsOf(p: Row): Publication[] {
   return strings(p.publications).map((title) => ({ title, meta: 'Publication', doi: '', citations: 0 }));
 }
 
+/** "https://www.linkedin.com/in/x/" → "linkedin.com/in/x": short enough for one masthead line. */
+function shortLink(v: unknown): string {
+  return (typeof v === 'string' ? v.trim() : '')
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .replace(/\/+$/, '');
+}
+
+/** Client 2026-12-21: "Kolkata, West Bengal" (the website prints the state only); one of them when the other is missing. */
+function locationOf(p: Row): string {
+  const city = text(p.city);
+  const state = text(p.state);
+  return city && state && city.toLowerCase() !== state.toLowerCase() ? `${city}, ${state}` : state || city;
+}
+
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 /** A research figure worth printing: present and not zero. */
 const shown = (v: string) => v !== '' && v !== '0' && v !== '—';
@@ -146,6 +161,7 @@ export function buildCv(profile: Row): Cv {
   const technicalSkills = strings(p.technicalSkills);
   const languages = strings(p.languages);
   const preferred = strings(p.preferredRoleTypes);
+  const preferredLocations = strings(p.preferredLocations);
   const expMin = num(p.expectedSalaryMin);
   const expMax = num(p.expectedSalaryMax);
   const sections: CvSection[] = [];
@@ -263,9 +279,12 @@ export function buildCv(profile: Row): Cv {
     kind: 'availability',
     // Website order: the availability, the expected salary, then the preferred role types.
     items: [
-      { heading: text(p.availability) } as CvItem,
+      { heading: join([p.availability, p.availabilityStatus], ' · ') } as CvItem,
       ...(expMin > 0 || expMax > 0 ? [{ heading: `Expected: ${formatLPA(expMin, expMax)}` }] : []),
       ...(preferred.length > 0 ? [{ heading: '', chips: preferred }] : []),
+      ...(preferredLocations.length > 0
+        ? [{ heading: `Preferred locations: ${preferredLocations.join(', ')}` }]
+        : []),
     ].filter((i) => i.heading || i.chips),
   });
 
@@ -273,7 +292,8 @@ export function buildCv(profile: Row): Cv {
     [
       ['email', text(p.email)],
       ['phone', text(p.phone)],
-      ['location', text(p.state) || text(p.city)],
+      ['location', locationOf(p)],
+      ['linkedin', shortLink(p.linkedinUrl)],
     ] as [CvContactKind, string][]
   ).filter(([, v]) => v);
   const procedureFigure = procedureVolume > 0 ? `${procedureVolume}+ procedures` : '';

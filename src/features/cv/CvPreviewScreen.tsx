@@ -13,6 +13,7 @@ import type { SFSymbol } from 'sf-symbols-typescript';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
+import { RefreshStrip, useBrandRefresh } from '@/components/ui/RefreshStrip';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AppText } from '@/components/ui/Text';
@@ -35,6 +36,7 @@ const ICONS = {
   email: icon('envelope', 'mail'),
   phone: icon('phone', 'call'),
   location: icon('mappin', 'location_on'),
+  linkedin: icon('link', 'link'),
 };
 
 /** Below this width the dates of an entry go under its title (320-pt phones). */
@@ -57,6 +59,8 @@ export function CvPreviewScreen() {
   const stackActions = fontScale > 1.3 || (windowWidth - spacing['4'] * 2) / fontScale < SECONDARY_ROW_MIN;
   const query = useCandidateMe();
   const view = queryView(query);
+  // Client review 2026-12-21 (reload animation): pull to refresh on every screen with server data.
+  const { refreshControl, pulled } = useBrandRefresh(query.isRefetching, () => void query.refetch());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   useAnnounce(error);
@@ -190,7 +194,8 @@ export function CvPreviewScreen() {
   }
 
   return (
-    <Screen testID="cv.screen" scroll padded={false}>
+    <Screen testID="cv.screen" scroll padded={false} refreshControl={refreshControl}>
+      <RefreshStrip testID="cv.refreshStrip" visible={query.isRefetching && !pulled} />
       {body}
       <View style={styles.bottom} />
     </Screen>

@@ -50,6 +50,7 @@ const profile = {
   expectedSalaryMin: 32,
   expectedSalaryMax: 48,
   preferredRoleTypes: ['Full-time'],
+  linkedinUrl: 'https://www.linkedin.com/in/ananya-sengupta/',
 };
 
 describe('buildCv', () => {
@@ -58,7 +59,29 @@ describe('buildCv', () => {
   it('has the masthead: name, title line and contact', () => {
     expect(cv.name).toBe('Dr. Ananya Sengupta');
     expect(cv.titleLine).toBe('Consultant · Cardiology');
-    expect(cv.contact).toEqual(['ananya@example.test', '9830012345', 'West Bengal']);
+    expect(cv.contact).toEqual([
+      'ananya@example.test',
+      '9830012345',
+      'Kolkata, West Bengal',
+      'linkedin.com/in/ananya-sengupta',
+    ]);
+  });
+
+  // Client 2026-12-21 ("incomplete details"): the city a recruiter looks for, and the LinkedIn the profile saves.
+  it('writes the location as "city, state" and each alone when the other is missing', () => {
+    const loc = (p: Record<string, unknown>) => buildCv(p).contactLines.find(([k]) => k === 'location')?.[1];
+    expect(loc({ city: 'Kolkata', state: 'West Bengal' })).toBe('Kolkata, West Bengal');
+    expect(loc({ state: 'West Bengal' })).toBe('West Bengal');
+    expect(loc({ city: 'Kolkata' })).toBe('Kolkata');
+    expect(loc({ city: 'Delhi', state: 'Delhi' })).toBe('Delhi');
+  });
+
+  it('adds the LinkedIn profile as a short link, and nothing for an empty or non-link value', () => {
+    const li = (v: unknown) => buildCv({ linkedinUrl: v }).contactLines.find(([k]) => k === 'linkedin')?.[1];
+    expect(li('https://www.linkedin.com/in/ananya/')).toBe('linkedin.com/in/ananya');
+    expect(li('linkedin.com/in/ananya')).toBe('linkedin.com/in/ananya');
+    expect(li('')).toBeUndefined();
+    expect(li(42)).toBeUndefined();
   });
 
   it('sums up the career in plain words, leaving out anything that is zero', () => {
@@ -193,6 +216,21 @@ describe('experience details', () => {
     expect(a.items.map((i) => i.heading)).toEqual(['30 days notice', 'Expected: ₹32–48 LPA', '']);
     expect(a.items[2]!.chips).toEqual(['Full-time']);
   });
+
+  // Client 2026-12-21: the profile saves the job-search status and the preferred cities; a recruiter needs both.
+  it('adds the job-search status to the notice line and the preferred locations last', () => {
+    const a = buildCv({
+      ...profile,
+      availabilityStatus: 'Open to Opportunities',
+      preferredLocations: ['Kolkata', 'Bengaluru'],
+    }).sections.find((s) => s.kind === 'availability')!;
+    expect(a.items.map((i) => i.heading)).toEqual([
+      '30 days notice · Open to Opportunities',
+      'Expected: ₹32–48 LPA',
+      '',
+      'Preferred locations: Kolkata, Bengaluru',
+    ]);
+  });
 });
 
 describe('buildCvHtml: a printed resume, not a web page', () => {
@@ -246,11 +284,23 @@ describe('buildCvHtml: a printed resume, not a web page', () => {
   });
 
   it('writes each contact item whole (no break inside an item)', () => {
-    expect(html).toContain('<span class="c">West Bengal</span>');
+    expect(html).toContain('<span class="c">Kolkata, West Bengal</span>');
+    expect(html).toContain('<span class="c">linkedin.com/in/ananya-sengupta</span>');
   });
 
   it('lays procedures out as a two-column plain list', () => {
     expect(html).toMatch(/class="procs"[\s\S]*Angiography — 850/);
+  });
+
+  // Client 2026-12-21: "hazy". An A4 page shrunk to a phone screen washed out the light grey 9 pt lines. Text is
+  // now dark (no grey lighter than #3B4558) and nothing reads below 9.5 pt.
+  it('prints readable text: dark greys only and no text under 9.5 pt', () => {
+    const colours = [...html.matchAll(/color: (#[0-9A-Fa-f]{6})/g)].map((m) => m[1]!.toUpperCase());
+    expect(colours).not.toContain('#596475');
+    const sizes = [...html.matchAll(/font-size: ([\d.]+)pt/g)].map((m) => Number(m[1]));
+    expect(Math.min(...sizes.filter((n) => n !== 9))).toBeGreaterThanOrEqual(9.5);
+    expect(sizes).not.toContain(9);
+    expect(html).toMatch(/body \{[^}]*font-size: 10\.5pt/);
   });
 
   it('never prints a zero figure', () => {
