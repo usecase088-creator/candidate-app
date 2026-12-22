@@ -1,6 +1,7 @@
 // Search, filters and sort for the job lists. The website fetches all jobs and filters on the device
 // (../job/candidates/src/lib/jobSearch.ts, routes/index.tsx), so the app does the same: no paging, the server sends up to 50.
 import type { Job } from '@/api/schemas/jobs';
+import { expandPlaceAliases, samePlace, significantWords } from '../searchNormalize';
 import { latestFirst } from './format';
 
 export type SortKey = 'latest' | 'salary' | 'relevance';
@@ -34,14 +35,9 @@ export const SORT_LABELS: Record<SortKey, string> = {
 export const EXP_RANGE = { min: 0, max: 15, step: 1 } as const;
 export const SALARY_RANGE = { min: 0, max: 50, step: 2 } as const;
 
-export function jobMatchesSearch(job: Job, query: string, city: string): boolean {
-  const q = query.trim().toLowerCase();
-  const c = city.trim().toLowerCase();
-
-  if (c && !`${job.city ?? ''} ${job.location ?? ''}`.toLowerCase().includes(c)) return false;
-  if (!q) return true;
-
-  const hay = [
+/** The one text the website searches in (lower-case). */
+function searchHaystack(job: Job): string {
+  return [
     job.role,
     job.specialty,
     job.hospital,
@@ -55,13 +51,42 @@ export function jobMatchesSearch(job: Job, query: string, city: string): boolean
     .filter(Boolean)
     .join(' ')
     .toLowerCase();
-  return hay.includes(q);
+}
+
+/**
+ * The website's match (lower-case `includes` of the whole text), widened (client 2026-12-21) so that any spelling of
+ * a place counts: "Bangalore" finds "Bengaluru" in both fields (searchNormalize.ts).
+ * `phrase`: the fallback for a query that is not one substring ("Staff Nurse in Kolkata"): every meaningful word must
+ * appear somewhere, filler such as "in" and "jobs" is ignored. applyFilters uses it only when the exact match finds nothing.
+ */
+export function jobMatchesSearch(job: Job, query: string, city: string, phrase = false): boolean {
+  const q = query.trim();
+  const c = city.trim();
+
+  if (c) {
+    const loc = `${job.city ?? ''} ${job.location ?? ''}`.toLowerCase();
+    if (!expandPlaceAliases(c).some((v) => loc.includes(v))) return false;
+  }
+  if (!q) return true;
+
+  const hay = searchHaystack(job);
+  const variants = expandPlaceAliases(q);
+  if (variants.some((v) => hay.includes(v))) return true;
+  if (!phrase) return false;
+  return variants.some((v) => {
+    const words = significantWords(v);
+    return words.length > 0 && words.every((w) => hay.includes(w));
+  });
 }
 
 export function applyFilters(jobs: readonly Job[], f: FilterState): Job[] {
   let list = jobs.filter((j) => jobMatchesSearch(j, f.query, f.city));
+  // Website behaviour first; the word-by-word fallback only when the exact text finds nothing (client 2026-12-21).
+  if (list.length === 0 && significantWords(f.query).length > 1) {
+    list = jobs.filter((j) => jobMatchesSearch(j, f.query, f.city, true));
+  }
   if (f.category) list = list.filter((j) => j.category === f.category);
-  if (f.cities.length) list = list.filter((j) => j.city != null && f.cities.includes(j.city));
+  if (f.cities.length) list = list.filter((j) => f.cities.some((c) => samePlace(c, j.city)));
   list = list.filter((j) => (j.experienceMin ?? 0) >= f.minExp || (j.experienceMax ?? 0) >= f.minExp);
   list = list.filter((j) => j.salaryMax >= f.minSalary);
   if (f.types.length) list = list.filter((j) => f.types.includes(j.type));

@@ -176,3 +176,42 @@ describe('SearchField (inCard)', () => {
     expect(field.boxShadow).toBeUndefined();
   });
 });
+
+// Client 2026-12-21 ("naukri app reference"): on an empty, unfocused field a hint rotates through suggestions. The
+// input keeps its static placeholder and label for assistive tech; the hint is decorative and sits on top.
+describe('SearchField (hints)', () => {
+  const hints = ["Try 'Staff Nurse'", "Try 'Cardiologist'"];
+  // The hint is hidden from assistive tech on purpose, so RNTL leaves it out of the default queries.
+  const hidden = { includeHiddenElements: true } as const;
+
+  it('empty and not focused: the hint shows over the field, the real placeholder turns invisible but stays', async () => {
+    await renderWithProviders(<SearchField testID="s" value="" onChangeText={() => {}} hints={hints} />);
+    expect(screen.getByTestId('s.hint.text', hidden)).toHaveTextContent("Try 'Staff Nurse'");
+    const input = screen.getByTestId('s');
+    expect(input.props.placeholder).toBe('Role or specialty');
+    expect(input.props.accessibilityLabel).toBe('Search jobs');
+    expect(input.props.placeholderTextColor).toBe('transparent');
+    expect(screen.getByTestId('s.hint', hidden).props.importantForAccessibility).toBe('no-hide-descendants');
+  });
+
+  it('focused: the hint goes and the placeholder shows again; blurred: the hint is back', async () => {
+    await renderWithProviders(<SearchField testID="s" value="" onChangeText={() => {}} hints={hints} />);
+    await fireEvent(screen.getByTestId('s'), 'focus');
+    expect(screen.queryByTestId('s.hint', hidden)).toBeNull();
+    expect(screen.getByTestId('s').props.placeholderTextColor).toBe(colors.placeholder);
+    await fireEvent(screen.getByTestId('s'), 'blur');
+    expect(screen.getByTestId('s.hint', hidden)).toBeOnTheScreen();
+  });
+
+  it('with text: no hint', async () => {
+    await renderWithProviders(<SearchField testID="s" value="icu" onChangeText={() => {}} hints={hints} />);
+    expect(screen.queryByTestId('s.hint', hidden)).toBeNull();
+    expect(screen.getByTestId('s').props.placeholderTextColor).toBe(colors.placeholder);
+  });
+
+  it('without hints: the plain field, as before', async () => {
+    await renderWithProviders(<SearchField testID="s" value="" onChangeText={() => {}} />);
+    expect(screen.queryByTestId('s.hint', hidden)).toBeNull();
+    expect(screen.getByTestId('s').props.placeholderTextColor).toBe(colors.placeholder);
+  });
+});

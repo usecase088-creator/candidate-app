@@ -831,3 +831,93 @@ describe('Search: review fixes (D36)', () => {
     expect(screen.getByTestId('search.heading')).toHaveTextContent('Results');
   });
 });
+
+// Client 2026-12-21: "if person is typing Bangalore but actually it's Bengaluru then also it should come - means most
+// perfect or close match to it", and "auto suggestions should come as placeholder and go, then a new suggestion".
+describe('Search: close matches and rotating hints (client 2026-12-21)', () => {
+  const hidden = { includeHiddenElements: true } as const;
+
+  it('an old place name finds the current one, in either field, with no note (it is the same place)', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await searchAll();
+    await screen.findByTestId('job.card.n1');
+    await fireEvent.changeText(screen.getByTestId('search.city'), 'Bangalore');
+    expect(ids()).toEqual(['d1']);
+    expect(screen.queryByTestId('search.correctedTerm')).not.toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByTestId('search.city'), '');
+    await fireEvent.changeText(screen.getByTestId('search.query'), 'nurse calcutta');
+    expect(ids()).toEqual(['n1']);
+  });
+
+  it('a misspelt role: the nearest known one is shown, with "Showing results for" and a way to search the typed text', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await searchAll();
+    await screen.findByTestId('job.card.n1');
+    await fireEvent.changeText(screen.getByTestId('search.query'), 'Cardiolgist');
+    expect(ids()).toEqual(['d1']);
+    const note = await screen.findByTestId('search.correctedTerm');
+    expect(note).toHaveTextContent(/^Showing results for "Cardiologist"/);
+    expect(within(note).getByTestId('search.correctedTerm.literal')).toHaveTextContent(
+      'Search for "Cardiolgist" instead',
+    );
+    expect(screen.queryByTestId('search.empty')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('search.correctedTerm.literal'));
+    expect(ids()).toEqual([]);
+    expect(await screen.findByText('No matches')).toBeOnTheScreen();
+    expect(screen.queryByTestId('search.correctedTerm')).not.toBeOnTheScreen();
+
+    // Typing again starts afresh.
+    await fireEvent.changeText(screen.getByTestId('search.query'), 'Cardiolgy');
+    expect(await screen.findByTestId('search.correctedTerm')).toHaveTextContent(/^Showing results for "Cardiology"/);
+    expect(ids()).toEqual(['d1']);
+  });
+
+  it('a misspelt city: corrected against the cities of the loaded jobs; both fields when both are wrong', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await searchAll();
+    await screen.findByTestId('job.card.n1');
+    await fireEvent.changeText(screen.getByTestId('search.city'), 'Kolkota');
+    expect(ids()).toEqual(['n1']);
+    expect(await screen.findByTestId('search.correctedTerm')).toHaveTextContent(/^Showing results for "Kolkata"/);
+    await fireEvent.changeText(screen.getByTestId('search.query'), 'nuse');
+    expect(ids()).toEqual(['n1']);
+    expect(await screen.findByTestId('search.correctedTerm')).toHaveTextContent(
+      /^Showing results for "Nurse" in "Kolkata"/,
+    );
+  });
+
+  it('nothing close: the plain "No matches"', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await searchAll();
+    await screen.findByTestId('job.card.n1');
+    await fireEvent.changeText(screen.getByTestId('search.query'), 'qqqqqq');
+    expect(await screen.findByText('No matches')).toBeOnTheScreen();
+    expect(screen.queryByTestId('search.correctedTerm')).not.toBeOnTheScreen();
+  });
+
+  it('the empty role field rotates hints built from the jobs; the placeholder and label stay the website text', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await searchAll();
+    await screen.findByTestId('job.card.n1');
+    const hint = screen.getByTestId('search.query.hint.text', hidden);
+    // Roles posted once each: alphabetical.
+    expect(hint).toHaveTextContent("Try 'Cardiologist'");
+    expect(screen.getByTestId('search.query').props.placeholder).toBe('Role or specialty');
+    expect(screen.getByTestId('search.query').props.accessibilityLabel).toBe('Role or specialty');
+    // Typing hides it.
+    await fireEvent.changeText(screen.getByTestId('search.query'), 'x');
+    expect(screen.queryByTestId('search.query.hint', hidden)).not.toBeOnTheScreen();
+  });
+
+  it('a recent search comes first in the hints', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await search();
+    await screen.findByTestId('search.ready');
+    await fireEvent.changeText(screen.getByTestId('search.query'), 'lab');
+    await fireEvent(screen.getByTestId('search.query'), 'submitEditing');
+    await fireEvent.changeText(screen.getByTestId('search.query'), '');
+    await screen.findByTestId('search.recent');
+    expect(screen.getByTestId('search.query.hint.text', hidden)).toHaveTextContent("Try 'lab'");
+  });
+});

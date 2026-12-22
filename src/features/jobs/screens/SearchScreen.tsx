@@ -40,6 +40,8 @@ import {
   type FilterState,
   hasActiveSearch,
 } from '../logic/filter';
+import { searchHints } from '../logic/searchHints';
+import { suggestCorrection } from '../searchNormalize';
 import { useOpenJob } from '../useOpenJob';
 import { GovJobsList } from './GovJobsScreen';
 import { IntlJobsList } from './IntlJobsScreen';
@@ -74,6 +76,29 @@ function mostCommon(values: (string | null | undefined)[], count: number): strin
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, count)
     .map(([v]) => v);
+}
+
+type Typed = Pick<FilterState, 'query' | 'city'>;
+
+/**
+ * Client 2026-12-21 ("most perfect or close match"): when the typed search finds nothing, the same search with its
+ * typos fixed (searchNormalize.ts), if that one finds something. Place spellings (Bangalore / Bengaluru) need no
+ * correction: the filter already treats them as one place.
+ */
+function closeMatch(jobs: readonly Job[] | undefined, f: FilterState): (Typed & { results: Job[] }) | null {
+  if (!jobs?.length || (!f.query.trim() && !f.city.trim())) return null;
+  const fixed = suggestCorrection(f.query, f.city, jobs);
+  if (!fixed) return null;
+  const results = applyFilters(jobs, { ...f, ...fixed });
+  return results.length > 0 ? { ...fixed, results } : null;
+}
+
+/** '"Cardiologist"', '"Kolkata"' or '"Nurse" in "Kolkata"': only the fields that were corrected. */
+function searchLabel(values: Typed, changed: Record<keyof Typed, boolean>): string {
+  const parts: string[] = [];
+  if (changed.query) parts.push(`"${values.query.trim()}"`);
+  if (changed.city) parts.push(`"${values.city.trim()}"`);
+  return parts.join(' in ');
 }
 
 /** Read at the moment the user arrives (store state, not a render's copy): no search yet beyond the setup defaults. */
@@ -143,6 +168,19 @@ function JobSearch({ signedIn }: { signedIn: boolean }) {
   const jobs = jobsQuery.data;
   const view = queryView(jobsQuery);
   const visible = useMemo(() => applyFilters(jobs ?? [], filterState), [jobs, filterState]);
+  // Client 2026-12-21: nothing found -> the closest known role / city instead, unless the user asked for the typed text.
+  const [literal, setLiteral] = useState<Typed | null>(null);
+  const wantsLiteral = literal?.query === filterState.query && literal?.city === filterState.city;
+  const correction = useMemo(
+    () => (visible.length > 0 || wantsLiteral ? null : closeMatch(jobs, filterState)),
+    [visible, wantsLiteral, jobs, filterState],
+  );
+  const results = correction?.results ?? visible;
+  const corrected = {
+    query: correction != null && correction.query !== filterState.query,
+    city: correction != null && correction.city !== filterState.city,
+  };
+  const hints = useMemo(() => searchHints(searches, jobs ?? []), [searches, jobs]);
   const active = activeFilterCount(filterState);
   const allChips = useMemo(() => activeFilterChips(filterState), [filterState]);
   const total = jobs?.length ?? 0;
@@ -221,6 +259,7 @@ function JobSearch({ signedIn }: { signedIn: boolean }) {
             onSubmit={() => addSearch(filterState.query)}
             autoFocus={arrivedReady}
             returnKeyType="search"
+            hints={hints}
             inCard
           />
           <View style={styles.line} />
@@ -316,6 +355,18 @@ function JobSearch({ signedIn }: { signedIn: boolean }) {
               <AppText variant="heading">{searching ? 'Results' : 'All jobs'}</AppText>
             </View>
           )}
+          {view === 'ready' && correction && (
+            <View testID="search.correctedTerm" style={styles.corrected}>
+              <AppText variant="secondary" color="mutedForeground">
+                Showing results for {searchLabel(correction, corrected)}
+              </AppText>
+              <TextButton
+                testID="search.correctedTerm.literal"
+                label={`Search for ${searchLabel(filterState, corrected)} instead`}
+                onPress={() => setLiteral({ query: filterState.query, city: filterState.city })}
+              />
+            </View>
+          )}
         </>
       ) : (
         <View testID="search.ready" style={styles.ready}>
@@ -407,7 +458,7 @@ function JobSearch({ signedIn }: { signedIn: boolean }) {
       retrying={jobsQuery.isFetching}
       skeleton={<JobListSkeleton testID="search.loading" />}
     />
-  ) : visible.length === 0 ? (
+  ) : results.length === 0 ? (
     <EmptyState
       testID="search.empty"
       title={total === 0 ? 'No open positions yet' : 'No matches'}
@@ -422,7 +473,7 @@ function JobSearch({ signedIn }: { signedIn: boolean }) {
   return (
     <JobList
       testID="search.list"
-      jobs={showResults && view === 'ready' ? visible : []}
+      jobs={showResults && view === 'ready' ? results : []}
       savedIds={savedIds}
       onToggleSave={toggle}
       onOpen={openJob}
@@ -455,6 +506,8 @@ const styles = StyleSheet.create({
     // Same gap above the first card as Home's listHeading.
     paddingBottom: spacing['3'],
   },
+  // The "Showing results for" note sits between the heading and the first card.
+  corrected: { gap: spacing['1'], paddingBottom: spacing['3'] },
   ready: { gap: spacing['5'], paddingTop: spacing['2'], paddingBottom: spacing['6'] },
   section: { gap: spacing['2'] },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },

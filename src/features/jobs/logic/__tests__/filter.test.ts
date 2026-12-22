@@ -223,3 +223,48 @@ describe('activeFilterChips (website "Active filters" chips, same order) and wit
     expect(withoutFilter(all, sort!)).toEqual({ ...all, sort: 'latest' });
   });
 });
+
+// Client 2026-12-21: "Bangalore" must find "Bengaluru" (searchNormalize.ts), and a phrase such as "Staff Nurse in
+// Kolkata" must still find the job when it is not one exact substring.
+describe('search: place spellings and phrases', () => {
+  // The shared fixture's location ("Kolkata, West Bengal") and description ("Staff nurse for...") would make the
+  // technician a legitimate match for "Staff Nurse in Kolkata"; this one is unambiguously in Pune.
+  const techPune = job({ ...tech, specialty: 'Pathology', location: 'Pune, Maharashtra', description: null });
+  const run = (over: Partial<FilterState>) =>
+    applyFilters([nurse, doctor, techPune], { query: '', city: '', category: null, ...DEFAULT_FILTERS, ...over }).map(
+      (j) => j.id,
+    );
+
+  it('the role field: an old place name finds the new one and the other way round', () => {
+    expect(jobMatchesSearch(doctor, 'Bangalore', '')).toBe(true);
+    expect(jobMatchesSearch(doctor, 'bangalore', '')).toBe(true);
+    expect(jobMatchesSearch(nurse, 'Calcutta', '')).toBe(true);
+    expect(jobMatchesSearch(tech, 'poona', '')).toBe(true);
+    expect(jobMatchesSearch(nurse, 'Bangalore', '')).toBe(false);
+  });
+
+  it('the city field too, also inside a longer location', () => {
+    expect(jobMatchesSearch(doctor, '', 'Bangalore')).toBe(true);
+    expect(jobMatchesSearch(nurse, '', 'calcutta')).toBe(true);
+    expect(jobMatchesSearch(nurse, 'nurse', 'Bangalore')).toBe(false);
+    expect(run({ city: 'bangalore' })).toEqual(['d']);
+  });
+
+  it('the city filter chips: "Bangalore" selects the Bengaluru jobs', () => {
+    expect(run({ cities: ['Bangalore'] })).toEqual(['d']);
+    expect(run({ cities: ['Calcutta', 'Pune'] })).toEqual(['n', 't']);
+  });
+
+  it('a phrase that is not one substring: every word must appear, filler ("in", "jobs") is ignored', () => {
+    expect(run({ query: 'Staff Nurse in Kolkata' })).toEqual(['n']);
+    expect(run({ query: 'cardiologist jobs in bangalore' })).toEqual(['d']);
+    expect(run({ query: 'lab technician pune' })).toEqual(['t']);
+    expect(run({ query: 'nurse pune' })).toEqual([]);
+  });
+
+  it('the website substring match wins whenever it finds something (the phrase fallback only runs on nothing)', () => {
+    // "cath lab" is in the doctor's description; the fallback would also pick up the Lab Technician.
+    expect(run({ query: 'cath lab' })).toEqual(['d']);
+    expect(run({ query: 'zzz' })).toEqual([]);
+  });
+});

@@ -6,6 +6,7 @@ import { colors, fonts, fontSizes, ICON_BUTTON, radius, shadows, spacing, touchS
 
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
+import { RotatingPlaceholder } from './RotatingPlaceholder';
 import { AppText } from './Text';
 
 const HEIGHT = 44;
@@ -52,6 +53,12 @@ export type EditableSearchFieldProps = Common & {
   autoFocus?: boolean;
   onFocus?: TextInputProps['onFocus'];
   onBlur?: TextInputProps['onBlur'];
+  /**
+   * Client 2026-12-21 ("naukri app reference"): suggestions a decorative hint rotates through while the field is
+   * empty and not focused ("Try 'Cardiologist'"). The real placeholder and label stay for assistive tech.
+   */
+  hints?: readonly string[];
+  hintIntervalMs?: number;
   onPress?: never;
 };
 
@@ -88,8 +95,12 @@ function EditableSearchField({
   onBlur,
   elevated,
   inCard,
+  hints,
+  hintIntervalMs,
 }: EditableSearchFieldProps) {
   const [focused, setFocused] = useState(false);
+  // The hint sits where the placeholder would be, so the placeholder is drawn invisible (not removed) meanwhile.
+  const hintShown = !!hints?.length && !focused && value.length === 0;
 
   const handleFocus = useCallback<NonNullable<TextInputProps['onFocus']>>(
     (e) => {
@@ -118,24 +129,35 @@ function EditableSearchField({
         size={ICON}
         tintColor={colors.mutedForeground}
       />
-      <TextInput
-        testID={testID}
-        accessibilityLabel={accessibilityLabel}
-        value={value}
-        onChangeText={onChangeText}
-        onSubmitEditing={onSubmit}
-        onFocus={handleFocus}
-        onBlur={handleBlur}
-        placeholder={placeholder}
-        placeholderTextColor={colors.placeholder}
-        autoFocus={autoFocus}
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType={returnKeyType}
-        clearButtonMode="never"
-        maxFontSizeMultiplier={1.5}
-        style={styles.input}
-      />
+      <View style={styles.inputWrap}>
+        <TextInput
+          testID={testID}
+          accessibilityLabel={accessibilityLabel}
+          value={value}
+          onChangeText={onChangeText}
+          onSubmitEditing={onSubmit}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
+          placeholder={placeholder}
+          placeholderTextColor={hintShown ? 'transparent' : colors.placeholder}
+          autoFocus={autoFocus}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType={returnKeyType}
+          clearButtonMode="never"
+          maxFontSizeMultiplier={1.5}
+          style={styles.input}
+        />
+        {hints?.length ? (
+          <RotatingPlaceholder
+            testID={`${testID}.hint`}
+            suggestions={hints}
+            intervalMs={hintIntervalMs}
+            hidden={!hintShown}
+            style={styles.hint}
+          />
+        ) : null}
+      </View>
       {/* Client UI round ("search expand"): the clear button fades in with the first letter and out when emptied. */}
       {value.length > 0 ? (
         <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(120)}>
@@ -215,8 +237,8 @@ const styles = StyleSheet.create({
   // Website search card rows: px-4, no fill, no box. Focused, the ring still shows around the line.
   inCard: { backgroundColor: 'transparent', borderRadius: 0, paddingLeft: spacing['4'], gap: spacing['3'] },
   focused: { borderColor: colors.ring },
+  inputWrap: { flex: 1, justifyContent: 'center' },
   input: {
-    flex: 1,
     minHeight: HEIGHT - 2 * RING,
     paddingVertical: 0,
     paddingRight: spacing['3'],
@@ -224,6 +246,8 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.base.fontSize,
     color: colors.foreground,
   },
+  // Over the input, inside its right padding; pointer events pass through to the input.
+  hint: { position: 'absolute', top: 0, bottom: 0, left: 0, right: spacing['3'] },
   fakeText: { flex: 1, paddingRight: spacing['3'] },
   clear: {
     width: HEIGHT,
