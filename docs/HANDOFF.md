@@ -1,8 +1,22 @@
-# Handoff (updated 2026-12-22: client round 3 (D37) built and green locally; earlier: bbbebf6a 2026-12-20)
+# Handoff (updated 2026-12-23: D37 checked on the phone, preview build 70b365c0; earlier: bbbebf6a 2026-12-20)
 
 Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
 
 ## Where we are
+
+- **2026-12-23 (D37 verified, preview build started):** Maestro on Raj's phone against the dev build + staging (via the
+  view-only proxy on 3000): **19/19 flows pass** (17 on the first and second pass, `apply-quick` after the fix below,
+  `apply-form` on its rerun; see "How to run the phone flows" for the dev-build gotchas). One real bug found and fixed
+  (`5248cf9`): with the tabs mounted at sign-in (`lazy: false`), Search opened its keyboard over the "Application
+  submitted!" toast after an apply; the first-open focus now runs on the screen's first focus, and an arrival after an
+  apply never asks for it (flag in `leaveToSearch`, consumed in Search). Full `npm run check` green (184 suites, 2653
+  tests, quiet laptop). EAS Android preview build **`70b365c0-c9d0-4b9a-b87b-a88644e492dc`** from `5248cf9` (staging,
+  arm64-v8a), APK link: https://expo.dev/artifacts/eas/inIMQRrr6skC5BwJgxdx5aoR1v8nu4F_aOeJfg17RsA.apk . (First attempt `ba54b555` errored on the EAS worker after 43 min: "Gradle
+  build daemon disappeared unexpectedly", no code cause, the good builds take 15 min; retried once.) Client deliverables ready locally (git-ignored): `docs/client/send/ApronHanger
+  - what changed (Dec 2026).docx` (7 pages, screenshots, his points one by one, where the 10 interactions live, how to
+  test) and `docs/client/WHATSAPP-ROUND3.txt` (12 lines). **Next:** Raj installs the APK, sends the doc + text, client
+  feedback; live-server PRs (profile views, push sound and the earlier backend features) for Raj to review/merge; store
+  blockers (`docs/store/BLOCKERS.md`).
 
 - **2026-12-22 (D37, client round 3 on `bbbebf6a`, Raj: "do the changes as he told, 11-15 too"):** everything the client
   asked for on 2026-12-21 is built and committed on `main` (see D37 in `docs/DECISIONS.md` for the list and the
