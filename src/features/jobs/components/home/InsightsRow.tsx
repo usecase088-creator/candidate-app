@@ -10,25 +10,34 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { AppText } from '@/components/ui/Text';
 import { colors, fontSizes, radius, shadows, spacing } from '@/theme/tokens';
 
+import { queryView } from '../../hooks/queryView';
 import { INSIGHTS_DAYS, useInsights } from '../../insightsApi';
 
 const EYE = { ios: 'eye', android: 'visibility', web: 'visibility' } as const;
 const TARGET = { ios: 'scope', android: 'track_changes', web: 'track_changes' } as const;
 /** Above this font scale the two tiles stack (two columns broke at 320 pt). */
 const STACK_FONT_SCALE = 1.3;
-const TILE_HEIGHT = 84;
+const ICON_CIRCLE = 24;
+/**
+ * A tile's height at font scale 1: padding, the icon row, the big number and one caption line. The skeleton and the
+ * tile's minHeight share it, so the row does not jump when the numbers arrive (client-eye review 2026-12-25).
+ */
+export const INSIGHTS_TILE_HEIGHT =
+  2 * spacing['3'] + ICON_CIRCLE + spacing['1'] + fontSizes['2xl'].lineHeight + spacing['1'] + fontSizes.xs.lineHeight;
 
 export function InsightsRow({ signedIn }: { signedIn: boolean }) {
   const router = useRouter();
   const { fontScale } = useWindowDimensions();
   const q = useInsights(signedIn);
-  if (!signedIn || q.isError) return null;
+  // Numbers already on screen stay when a refresh fails (queryView: data first); no data and offline: no row.
+  const view = queryView(q);
+  if (!signedIn || view === 'error' || view === 'offline') return null;
   const stacked = fontScale > STACK_FONT_SCALE;
-  if (q.isPending) {
+  if (!q.data) {
     return (
       <View testID="home.insights.loading" style={[styles.row, stacked && styles.stacked]}>
-        <Skeleton testID="home.insights.loading.a" width="100%" height={TILE_HEIGHT} radius={radius.card} />
-        <Skeleton testID="home.insights.loading.b" width="100%" height={TILE_HEIGHT} radius={radius.card} />
+        <Skeleton testID="home.insights.loading.a" width="100%" height={INSIGHTS_TILE_HEIGHT} radius={radius.card} />
+        <Skeleton testID="home.insights.loading.b" width="100%" height={INSIGHTS_TILE_HEIGHT} radius={radius.card} />
       </View>
     );
   }
@@ -117,7 +126,7 @@ const styles = StyleSheet.create({
   stacked: { flexDirection: 'column' },
   tile: {
     flex: 1,
-    minHeight: TILE_HEIGHT,
+    minHeight: INSIGHTS_TILE_HEIGHT,
     padding: spacing['3'],
     gap: spacing['1'],
     borderRadius: radius.card,
@@ -128,8 +137,8 @@ const styles = StyleSheet.create({
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'] },
   iconCircle: {
-    width: 24,
-    height: 24,
+    width: ICON_CIRCLE,
+    height: ICON_CIRCLE,
     borderRadius: radius.full,
     backgroundColor: colors.brandSoft,
     alignItems: 'center',

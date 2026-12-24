@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-lib
 import { http, HttpResponse } from 'msw';
 import { Dimensions, StyleSheet } from 'react-native';
 
+import { ROTATE_MS, SWAP_MS } from '@/components/ui/RotatingPlaceholder';
 import { leaveToSearch } from '@/features/applications/afterApply';
 import { useFilterStore } from '@/features/jobs/filterStore';
 import { useHistoryStore } from '@/features/jobs/historyStore';
@@ -925,6 +926,28 @@ describe('Search: close matches and rotating hints (client 2026-12-21)', () => {
     // Typing hides it.
     await fireEvent.changeText(screen.getByTestId('search.query'), 'x');
     expect(screen.queryByTestId('search.query.hint', hidden)).not.toBeOnTheScreen();
+  });
+
+  // Perf review 2026-12-25: tabs mount eagerly (D37 item 6), so without a pause the hint kept rotating under Home.
+  it('the hint stands still while the Search tab is not on screen and rotates once it is', async () => {
+    installJobsBackend({ jobs: [nurse, doctor, tech] });
+    await startSignedIn('/', 'home.screen');
+    const text = () => screen.getByTestId('search.query.hint.text', hidden);
+    await waitFor(() => expect(text()).toHaveTextContent("Try 'Cardiologist'"));
+    // renderRouter runs on fake timers: a whole rotation period passes with Home in front and the hint has not moved.
+    const period = async () => {
+      await act(async () => {
+        jest.advanceTimersByTime(ROTATE_MS + SWAP_MS);
+      });
+    };
+    await period();
+    expect(text()).toHaveTextContent("Try 'Cardiologist'");
+    await act(async () => {
+      router.navigate('/search');
+    });
+    await screen.findByTestId('search.screen');
+    await period();
+    expect(text()).toHaveTextContent("Try 'Lab Technician'");
   });
 
   it('a recent search comes first in the hints', async () => {

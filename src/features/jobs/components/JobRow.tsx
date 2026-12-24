@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { memo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -8,6 +9,7 @@ import { LogoTile } from '@/components/ui/LogoTile';
 import { AppText } from '@/components/ui/Text';
 import { colors, ICON_BUTTON, logoTints, radius, spacing } from '@/theme/tokens';
 
+import { prefetchJob } from '../hooks/jobCache';
 import { useAppliedId } from '../hooks/useAppliedJobs';
 import { formatExp, formatLPA, jobAgeDays, postedLabel } from '../logic/format';
 import { applicantsText, isEarlyApplicantJob } from '../logic/applicants';
@@ -52,6 +54,7 @@ type Props = {
  */
 function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
   const large = useWindowDimensions().fontScale > 1.3;
+  const queryClient = useQueryClient();
   const experience = formatExp(job.experienceMin, job.experienceMax);
   const salary = formatLPA(job.salaryMin, job.salaryMax);
   const match = job.matchPercent != null ? `${Math.round(job.matchPercent)}% match` : null;
@@ -73,7 +76,9 @@ function JobRowView({ job, saved, onToggleSave, onOpen }: Props) {
     .join(', ');
 
   return (
-    <View testID={`job.card.${job.id}`} style={styles.wrap}>
+    // Performance audit 2026-12-25: the finger landing on the card already fetches the job (finger down to finger up is
+    // ~100 ms, the screen opens with the answer). The Card has no onPressIn of its own, so the wrap view listens.
+    <View testID={`job.card.${job.id}`} style={styles.wrap} onTouchStart={() => void prefetchJob(queryClient, job.id)}>
       <Card
         testID={`job.open.${job.id}`}
         accessibilityLabel={spoken}

@@ -23,7 +23,10 @@ export type TopHospital = {
   openJobs: number;
 };
 
-/** Hospitals by open roles, most first; empty when there is only one (nothing to compare). */
+/**
+ * Hospitals by open roles, most first. Empty unless there is something to compare (client-eye review 2026-12-25: two
+ * hospitals with "1 open role" each read as filler): three or more hospitals, or one with at least two open roles.
+ */
 export function topHospitals(jobs: readonly Job[], limit = 6): TopHospital[] {
   const byId = new Map<string, TopHospital>();
   for (const j of jobs) {
@@ -43,6 +46,8 @@ export function topHospitals(jobs: readonly Job[], limit = 6): TopHospital[] {
       });
     }
   }
-  if (byId.size < 2) return [];
-  return [...byId.values()].sort((a, b) => b.openJobs - a.openJobs).slice(0, limit);
+  const all = [...byId.values()];
+  const worthShowing = all.length >= 3 || (all.length === 2 && all.some((h) => h.openJobs >= 2));
+  if (!worthShowing) return [];
+  return all.sort((a, b) => b.openJobs - a.openJobs).slice(0, limit);
 }

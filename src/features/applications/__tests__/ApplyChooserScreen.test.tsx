@@ -211,7 +211,8 @@ describe('Apply chooser: already applied', () => {
 
 describe('Apply chooser: loading, offline, error, not found', () => {
   it('shows a skeleton while the job loads', async () => {
-    setup();
+    // Not in the list cache (deep link): the details request is the only source, so the skeleton shows.
+    setup({ jobs: [] });
     server.use(
       http.get(`${API}/api/jobs/:id`, async () => {
         await delay(300);
@@ -232,7 +233,7 @@ describe('Apply chooser: loading, offline, error, not found', () => {
   });
 
   it('a server error shows Try Again, and Try Again loads the job', async () => {
-    setup();
+    setup({ jobs: [] });
     let calls = 0;
     server.use(
       http.get(`${API}/api/jobs/:id`, () =>

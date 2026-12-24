@@ -170,8 +170,9 @@ export const motion = {
 
 /** boxShadow strings (new architecture supports them on Android and iOS). */
 export const shadows = {
-  soft: '0 1px 3px rgba(15,23,42,0.06), 0 2px 6px rgba(15,23,42,0.07)',
-  card: '0 1px 3px rgba(15,23,42,0.06), 0 10px 28px -10px rgba(15,23,42,0.12)',
+  /** soft, card: one layer each, not the website's two (GPU time per frame while scrolling; tokens.test.ts). */
+  soft: '0 1px 4px rgba(15,23,42,0.10)',
+  card: '0 2px 8px rgba(15,23,42,0.09)',
   pop: '0 10px 40px -10px rgba(11,30,63,0.18)',
   /** D33: bottom action bars lift off the scrolling content (shadow cast upwards). */
   bar: '0 -6px 20px -8px rgba(15,23,42,0.14)',

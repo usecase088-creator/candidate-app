@@ -9,7 +9,7 @@ import { colors, radius, shadows, spacing } from '@/theme/tokens';
 const CARD_WIDTH = 200;
 /** Phone at font scale 2.0 (2026-12-20): "Pharmacist" split into "Pharmacis / t". The card grows with the text, to 1.6x. */
 const MAX_GROW = 1.6;
-/** How far `shadows.card` reaches below a card (kept inside the scroll view so it is not clipped). */
+/** Room under the cards, inside the scroll view, so `shadows.card` is not clipped. */
 const CARD_SHADOW_REACH = 28;
 
 /**

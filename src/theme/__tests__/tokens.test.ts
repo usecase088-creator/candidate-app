@@ -207,8 +207,14 @@ describe('fonts', () => {
 });
 
 describe('shadows and gradients', () => {
-  it('copies the website shadows as boxShadow strings', () => {
-    expect(shadows.card).toBe('0 1px 3px rgba(15,23,42,0.06), 0 10px 28px -10px rgba(15,23,42,0.12)');
+  // The website stacks two layers per card. On a phone each layer is drawn again on every frame: measured on Home
+  // (Realme, Android 16, 2026-12-25, 3 runs each) two layers cost 15 ms GPU per frame, one 12, none 10. The blur size
+  // made no difference. So the list shadows are one layer in the website's tone.
+  it('list shadows (card, soft) are a single layer in the website shadow colour', () => {
+    for (const s of [shadows.card, shadows.soft]) {
+      expect(s.match(/rgba\(/g)).toHaveLength(1);
+      expect(s).toContain('rgba(15,23,42,');
+    }
   });
 
   it('copies the signup button gradient (D16)', () => {

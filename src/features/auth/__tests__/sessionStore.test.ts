@@ -1,10 +1,12 @@
 import * as SecureStore from 'expo-secure-store';
 import { http, HttpResponse } from 'msw';
 import { z } from 'zod';
+import { waitFor } from '@testing-library/react-native';
 
 import { api } from '@/api/client';
 import { MeResponseSchema } from '@/api/schemas/auth';
 import { candidateUser, meResponse, recruiterUser } from '@/test/fixtures/auth';
+import { createGate } from '@/test/msw/gate';
 import { API } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { secureStorage } from '@/lib/secureStorage';
@@ -116,6 +118,110 @@ describe('restore', () => {
     me(() => HttpResponse.error());
     await state().restore();
     expect(state()).toMatchObject({ status: 'signedIn', user: null });
+  });
+
+  // Performance audit 2026-12-25: a saved token + user sign the app in at once (the splash goes away); /api/auth/me
+  // confirms in the background. A cold Render instance used to mean tens of seconds of splash.
+  describe('optimistic restore (saved token and user)', () => {
+    const statuses = () => {
+      const seen: string[] = [];
+      useSession.subscribe((s, prev) => {
+        if (s.status !== prev.status) seen.push(s.status);
+      });
+      return seen;
+    };
+
+    it('is signed in with the saved user before /me resolves, then takes the fresh user', async () => {
+      await storeSession('stored-token', { ...candidateUser, name: 'Old Name' });
+      const gate = createGate();
+      server.use(
+        http.get(`${API}/api/auth/me`, async () => {
+          await gate.wait();
+          return HttpResponse.json(meResponse);
+        }),
+      );
+      const restoring = state().restore();
+      await waitFor(() => expect(state().status).toBe('signedIn'));
+      expect(state().user).toMatchObject({ name: 'Old Name' });
+      gate.open();
+      await restoring;
+      expect(state()).toMatchObject({ status: 'signedIn', user: { name: 'Test Candidate' } });
+    });
+
+    it('/me 401 after the optimistic sign-in signs out with "expired"', async () => {
+      await storeSession();
+      const seen = statuses();
+      me(() => HttpResponse.json({ error: 'Invalid or expired token' }, { status: 401 }));
+      await state().restore();
+      expect(seen).toEqual(['signedIn', 'signedOut']);
+      expect(state()).toMatchObject({ status: 'signedOut', signOutReason: 'expired' });
+      await expect(secureStorage.getItem(TOKEN_KEY)).resolves.toBeNull();
+    });
+
+    it('/me network error keeps the optimistic session, no flicker', async () => {
+      await storeSession();
+      const seen = statuses();
+      me(() => HttpResponse.error());
+      await state().restore();
+      expect(seen).toEqual(['signedIn']);
+      expect(state()).toMatchObject({ status: 'signedIn', user: { email: 'candidate@apronhanger.test' } });
+    });
+
+    it('no token: signed out at once, nothing requested', async () => {
+      const seen = me(() => HttpResponse.json(meResponse));
+      await state().restore();
+      expect(state().status).toBe('signedOut');
+      expect(seen).toHaveLength(0);
+    });
+
+    it('a sign-out while /me is still running wins (the slow answer does not sign the user back in)', async () => {
+      await storeSession();
+      const gate = createGate();
+      server.use(
+        http.get(`${API}/api/auth/me`, async () => {
+          await gate.wait();
+          return HttpResponse.json(meResponse);
+        }),
+      );
+      const restoring = state().restore();
+      await waitFor(() => expect(state().status).toBe('signedIn'));
+      await state().signOut('user');
+      gate.open();
+      await restoring;
+      expect(state().status).toBe('signedOut');
+      await expect(secureStorage.getItem(USER_KEY)).resolves.toBeNull();
+    });
+
+    it.each([
+      ['answers', () => HttpResponse.json(meResponse)],
+      [
+        'is rejected',
+        // Only the old token is refused, as on the real server.
+        (auth: string | null) =>
+          auth === 'Bearer other-token'
+            ? HttpResponse.json({ ...meResponse, user: { ...meResponse.user, id: 'someone-else' } })
+            : HttpResponse.json({ error: 'Invalid token' }, { status: 401 }),
+      ],
+    ])('someone else signs in while the old /me is running and it %s: the new session stays', async (_, answer) => {
+      await storeSession();
+      const gate = createGate();
+      server.use(
+        http.get(`${API}/api/auth/me`, async ({ request }) => {
+          await gate.wait();
+          return answer(request.headers.get('authorization'));
+        }),
+      );
+      const restoring = state().restore();
+      await waitFor(() => expect(state().status).toBe('signedIn'));
+      await state().signOut('expired');
+      const other = { ...meResponse.user, id: 'someone-else' } as Parameters<ReturnType<typeof state>['signIn']>[1];
+      await state().signIn('other-token', other);
+      gate.open();
+      await restoring;
+      expect(state().status).toBe('signedIn');
+      expect(state().user?.id).toBe('someone-else');
+      await expect(secureStorage.getItem(TOKEN_KEY)).resolves.toBe('other-token');
+    });
   });
 
   it('keeps the session when the server is down (5xx)', async () => {

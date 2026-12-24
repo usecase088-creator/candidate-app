@@ -847,7 +847,7 @@ describe('Home: top hospitals (client 2026-12-21)', () => {
     });
     await guestHome();
     const rail = await screen.findByTestId('home.topHospitals');
-    const cards = within(rail).getAllByTestId(/^home\.topHospitals\.item\./);
+    const cards = within(rail).getAllByTestId(/^home\.topHospitals\.item\.[^.]+$/);
     expect(cards[0]).toHaveTextContent(/Seed City Hospital/);
     expect(cards[0]).toHaveTextContent(/2 open roles/);
     expect(cards).toHaveLength(3);

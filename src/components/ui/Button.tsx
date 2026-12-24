@@ -24,6 +24,7 @@ import { Icon } from './Icon';
 import { Loader } from './Loader';
 import { MAGNET, PressableScale } from './PressableScale';
 import { AppText } from './Text';
+import { useScreenFocused } from './useScreenFocused';
 
 export type ButtonVariant =
   | 'primary'
@@ -45,10 +46,12 @@ export const PROGRESS = { bar: 6, morphMs: 250, successMs: 600, sweepMs: 1000, s
 const LABEL_LEAN = 0.2;
 /**
  * Client review 2026-12-21 ("make the buttons stand out"), primary only. Sheen: a soft white band (35% wide, skewed
- * 18 degrees, 18% opacity) sweeps across once when the button becomes enabled, then every ~6 s while idle. Press: a
- * firmer 0.96 scale with a one-step darker navy, and a spring back with a little overshoot.
+ * 18 degrees, 18% opacity) sweeps across when the button becomes enabled, again every ~6 s, `sweeps` times in all,
+ * then rests (perf review 2026-12-25: an endless repeat on every primary button, hidden tabs included, never let the
+ * UI thread idle). Only while the button's screen is focused, never on `sm` buttons inside rows. Press: a firmer 0.96
+ * scale with a one-step darker navy, and a spring back with a little overshoot.
  */
-export const SHEEN = { width: 0.35, skewDeg: 18, opacity: 0.18, sweepMs: 900, periodMs: 6000 } as const;
+export const SHEEN = { width: 0.35, skewDeg: 18, opacity: 0.18, sweepMs: 900, periodMs: 6000, sweeps: 3 } as const;
 export const PRESS = { scale: 0.96, spring: { damping: 10, stiffness: 260, mass: 1 } } as const;
 const CHECK = { ios: 'checkmark', android: 'check', web: 'check' } as const;
 
@@ -141,6 +144,7 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const reduceMotion = useReducedMotion();
+  const focused = useScreenFocused();
   const v = VARIANTS[variant];
   const firm = variant === 'primary';
 
@@ -181,8 +185,9 @@ export function Button({
   const shine = useSharedValue(0);
   const pressed = useSharedValue(0);
 
-  // The sheen runs only while the button can be pressed: not loading, not in progress, not disabled.
-  const sheenOn = sheen && !reduceMotion && !inactive;
+  // The sheen runs only while the button can be pressed (not loading, in progress or disabled), its screen is on
+  // screen and it is not a small in-row button; it sweeps SHEEN.sweeps times from then on and rests off the left edge.
+  const sheenOn = sheen && !reduceMotion && !inactive && focused && size !== 'sm';
   useEffect(() => {
     if (!sheenOn) {
       cancelAnimation(shine);
@@ -196,7 +201,7 @@ export function Button({
           withTiming(1, { duration: SHEEN.sweepMs, easing: Easing.inOut(Easing.ease) }),
           withDelay(SHEEN.periodMs - SHEEN.sweepMs, withTiming(0, { duration: 0 })),
         ),
-        -1,
+        SHEEN.sweeps,
       ),
     );
     return () => {

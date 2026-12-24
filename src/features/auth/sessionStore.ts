@@ -64,18 +64,30 @@ const initialState = {
   signOutMessage: undefined,
 };
 
+/** Goes up with every sign-in and sign-out: a slow answer that belongs to an earlier session is dropped. */
+let sessionEpoch = 0;
+
 export const useSession = create<SessionState>()((set, get) => ({
   ...initialState,
 
   async restore() {
-    const token = await secureStorage.getItem(TOKEN_KEY);
+    const [token, savedUser] = await Promise.all([secureStorage.getItem(TOKEN_KEY), readSavedUser()]);
     if (!token) {
       set({ status: 'signedOut', user: null });
       return;
     }
     api.setAuthToken(token);
+    const epoch = sessionEpoch;
+    // Performance audit 2026-12-25: with a saved user the app is signed in at once (splash down, Home up, the lists
+    // already fetching with the token); /api/auth/me only confirms in the background. Before, a cold Render instance
+    // meant tens of seconds of splash. A token without a saved user (never written by signIn/restore) waits as before.
+    if (savedUser && isCandidate(savedUser)) {
+      set({ status: 'signedIn', user: savedUser, signOutReason: undefined, signOutMessage: undefined });
+    }
     try {
       const { user } = await api.get('/api/auth/me', MeResponseSchema);
+      // Signed out (or someone else in) while /me was running: the slow answer is about a session that is over.
+      if (epoch !== sessionEpoch) return;
       if (!isCandidate(user)) {
         await get().signOut('expired');
         return;
@@ -83,14 +95,14 @@ export const useSession = create<SessionState>()((set, get) => ({
       await secureStorage.setItem(USER_KEY, JSON.stringify(user));
       set({ status: 'signedIn', user, signOutReason: undefined, signOutMessage: undefined });
     } catch (e) {
-      // A refresh that found the account blocked has already signed the user out, with the reason.
-      if (get().status === 'signedOut') return;
+      // Same, and a refresh that found the account blocked has already signed the user out, with the reason.
+      if (epoch !== sessionEpoch) return;
       if (isApiError(e) && e.isUnauthorized) return get().signOut('expired');
       if (isApiError(e) && e.kind === 'http' && e.status === 403)
         return get().signOut('blocked', e.serverMessage);
       if (isApiError(e) && e.kind === 'parse') return get().signOut('expired');
       // Offline, timeout or server trouble: keep the session; screens show their own offline/error states.
-      set({ status: 'signedIn', user: await readSavedUser() });
+      set({ status: 'signedIn', user: savedUser });
     }
   },
 
@@ -105,6 +117,7 @@ export const useSession = create<SessionState>()((set, get) => ({
       await clearStorage();
       throw e;
     }
+    sessionEpoch += 1;
     api.setAuthToken(token);
     set({ status: 'signedIn', user, signOutReason: undefined, signOutMessage: undefined });
   },
@@ -118,6 +131,7 @@ export const useSession = create<SessionState>()((set, get) => ({
         new Promise<void>((resolve) => setTimeout(resolve, 3000)),
       ]);
     }
+    sessionEpoch += 1;
     api.setAuthToken(null);
     set({ status: 'signedOut', user: null, signOutReason: reason, signOutMessage: message });
     await clearStorage();

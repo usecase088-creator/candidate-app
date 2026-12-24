@@ -8,6 +8,7 @@
 // Reanimated Jest mock without fake timers. Here what is visible, pressable and accessible follows the `open` state;
 // only the position and the scrim's opacity are animated. `front` style: the screen stays put, as in Naukri.
 import { usePathname } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -33,6 +34,12 @@ export const drawerWidth = (windowWidth: number) =>
   Math.min(DRAWER_MAX_WIDTH, Math.round(windowWidth * DRAWER_WIDTH_RATIO));
 /** Edge swipe that opens the drawer while it is closed. */
 export const SWIPE_EDGE_WIDTH = 24;
+/**
+ * The edge swipe is on only at a tab root. On a pushed screen the left edge belongs to the platform back gesture (the
+ * iOS back swipe, Android gesture navigation); the hamburger still opens the drawer there.
+ */
+export const TAB_ROOTS: ReadonlySet<string> = new Set(['/', '/search', '/applications', '/profile']);
+export const isTabRoot = (pathname: string) => TAB_ROOTS.has(pathname);
 /** The pan must move this far sideways before it is ours (a vertical move that far is a scroll, not ours). */
 const PAN_SLOP = 5;
 /** Released past this much of the width, or faster than this (pt/s), the drawer completes in that direction. */
@@ -83,11 +90,14 @@ export function AppDrawer({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [open, closeDrawer]);
 
-  // Built once per open/width change (a new gesture every render would re-attach the detector every render).
+  // Closed on a pushed screen: no pan at all (the edge is the back gesture's). Open: the pan closes it anywhere.
+  const panEnabled = open || isTabRoot(pathname);
+  // Built once per open/route/width change (a new gesture every render would re-attach the detector every render).
   const pan = useMemo(() => {
     const settle = (nextOpen: boolean) => useDrawerStore.setState({ open: nextOpen });
     return (
       Gesture.Pan()
+        .enabled(panEnabled)
         // Closed: only a 24-pt strip at the left edge, so sideways lists keep their swipes. Open: anywhere.
         .hitSlop(open ? { left: 0, right: 0 } : { left: 0, width: SWIPE_EDGE_WIDTH })
         .activeOffsetX([-PAN_SLOP, PAN_SLOP])
@@ -105,9 +115,11 @@ export function AppDrawer({ children }: { children: ReactNode }) {
           runOnJS(settle)(nextOpen);
         })
     );
-  }, [open, progress, startProgress, width]);
+  }, [open, panEnabled, progress, startProgress, width]);
 
+  // Fully closed it is not drawn at all: its shadow would reach 24 px into every screen and cost a blur per frame.
   const panelStyle = useAnimatedStyle(() => ({
+    opacity: progress.get() > 0 ? 1 : 0,
     transform: [{ translateX: -width * (1 - progress.get()) }],
   }));
   const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
@@ -116,6 +128,8 @@ export function AppDrawer({ children }: { children: ReactNode }) {
     // The gesture-handler root is the root layout's.
     <GestureDetector gesture={pan}>
       <Animated.View style={styles.root}>
+        {/* The white sheet covers the clock: dark icons while open (Home's are light on its navy hero). */}
+        {open ? <StatusBar style="dark" /> : null}
         <Animated.View
           style={styles.root}
           // While the drawer is open the screen behind it is out of reach for screen readers.

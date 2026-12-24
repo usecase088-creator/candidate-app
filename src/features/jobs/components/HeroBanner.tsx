@@ -6,7 +6,7 @@
 // nothing else moves (no aurora, ticker, tilt or ripple). Reduce Motion: fully still.
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ReactNode, useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -15,11 +15,12 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
+import { useContentTopInset } from '@/components/ui/Screen';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { AppText } from '@/components/ui/Text';
 import { goToSignIn } from '@/features/auth/signInGate';
 import { useDrawerStore } from '@/features/navigation/drawerStore';
@@ -39,6 +40,10 @@ const GLOW_SMALL = 220;
 const BREATH_MS = 7000;
 /** The headline grows at most 1.3x: at 2.0 it ate the screen (same cap as the subtitle). */
 const HEADLINE_MAX_SCALE = 1.3;
+/** A popular-search chip, and the skeleton that holds its place while the jobs load. */
+export const POPULAR_CHIP_HEIGHT = 32;
+/** Three placeholder chips about as wide as "Staff Nurse", "Cardiologist", "Dental Surgeon". */
+const SKELETON_CHIP_WIDTHS = [104, 112, 128] as const;
 
 type Props = {
   testID: string;
@@ -52,6 +57,11 @@ type Props = {
   onPopular: (role: string) => void;
   /** True while Home is not on screen: the glows hold still. */
   paused?: boolean;
+  /**
+   * True while the jobs load (client-eye review 2026-12-25): chip skeletons hold the Popular row, so the hero does not
+   * grow by a row when the roles arrive.
+   */
+  loading?: boolean;
 };
 
 export function HeroBanner({
@@ -62,8 +72,10 @@ export function HeroBanner({
   popular,
   onPopular,
   paused = false,
+  loading = false,
 }: Props) {
-  const insets = useSafeAreaInsets();
+  // What the Screen hands down: the status bar height, or 0 when the offline banner already took it.
+  const topInset = useContentTopInset();
   const reduceMotion = useReducedMotion();
   const openDrawer = useDrawerStore((s) => s.openDrawer);
   const breath = useSharedValue(1);
@@ -81,7 +93,7 @@ export function HeroBanner({
   const glowStyle = useAnimatedStyle(() => ({ opacity: breath.get() }));
 
   return (
-    <View testID={testID} style={[styles.hero, { paddingTop: insets.top + spacing['2'] }]}>
+    <View testID={testID} style={[styles.hero, { paddingTop: topInset + spacing['2'] }]}>
       <View
         testID={`${testID}.backdrop`}
         style={styles.layer}
@@ -183,8 +195,35 @@ export function HeroBanner({
 
       <View style={styles.search}>{search}</View>
 
-      {popular.length > 0 ? (
-        <View testID={`${testID}.popular`} style={styles.popular}>
+      {popular.length === 0 && loading ? (
+        <View
+          testID={`${testID}.popular.skeleton`}
+          style={[styles.popular, styles.popularRow]}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <AppText variant="caption" maxFontSizeMultiplier={1.3} style={styles.popularLabel}>
+            Popular
+          </AppText>
+          {SKELETON_CHIP_WIDTHS.map((width, i) => (
+            <Skeleton
+              key={width}
+              testID={`${testID}.popular.skeleton.${i}`}
+              width={width}
+              height={POPULAR_CHIP_HEIGHT}
+              radius={radius.full}
+            />
+          ))}
+        </View>
+      ) : popular.length > 0 ? (
+        <ScrollView
+          testID={`${testID}.popular`}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          style={styles.popular}
+          contentContainerStyle={styles.popularRow}
+        >
           <AppText variant="caption" maxFontSizeMultiplier={1.3} style={styles.popularLabel}>
             Popular
           </AppText>
@@ -203,7 +242,7 @@ export function HeroBanner({
               </AppText>
             </PressableScale>
           ))}
-        </View>
+        </ScrollView>
       ) : null}
     </View>
   );
@@ -278,18 +317,19 @@ const styles = StyleSheet.create({
   curated: { color: hero.accent },
   subtitle: { marginTop: spacing['3'], color: hero.inkSoft },
   search: { marginTop: spacing['5'] },
-  popular: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing['2'], marginTop: spacing['4'] },
+  // One line that scrolls sideways, out to the hero's edges (three role names used to stack on three lines).
+  popular: { marginTop: spacing['4'], marginHorizontal: -spacing['4'], flexGrow: 0 },
+  popularRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'], paddingHorizontal: spacing['4'] },
   popularLabel: { color: hero.chipInkSoft, marginRight: spacing['1'] },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing['1'] + spacing['0.5'],
-    minHeight: 32,
+    minHeight: POPULAR_CHIP_HEIGHT,
     paddingHorizontal: spacing['3'],
     borderRadius: radius.full,
     borderWidth: 1,
     borderColor: hero.chipBorder,
     backgroundColor: hero.chipFill,
-    maxWidth: '100%',
   },
 });

@@ -6,7 +6,7 @@
 import { useFonts } from 'expo-font';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { http, HttpResponse } from 'msw';
-import { BackHandler } from 'react-native';
+import { BackHandler, StyleSheet } from 'react-native';
 
 import { appRoutes } from '@/test/appRoutes';
 import { applicantMe } from '@/test/fixtures/applications';
@@ -57,7 +57,16 @@ describe('AppDrawer', () => {
     // Nothing of the drawer is mounted (or fetched) until it is opened.
     expect(screen.queryByTestId('drawer.panel')).toBeNull();
     expect(screen.getByTestId('drawer.open').props.accessibilityLabel).toBe('Menu');
+    // Closed, the sheet sits just off the left edge: invisible, or its 24-px shadow greys the edge of every screen
+    // (seen on the phone 2026-12-25) and is blurred again on every frame.
+    // (The reanimated matcher skips nested style arrays, a known limitation: first frame in `style`, then animated.)
+    const sheetOpacity = () => {
+      const { style, jestAnimatedStyle } = screen.getByTestId('drawer.sheet', { includeHiddenElements: true }).props;
+      return { ...StyleSheet.flatten(style), ...jestAnimatedStyle?.value }.opacity;
+    };
+    expect(sheetOpacity()).toBe(0);
     await openDrawer();
+    await waitFor(() => expect(sheetOpacity()).toBe(1));
 
     // Header: who is signed in, with the profile strength.
     expect(await screen.findByTestId('drawer.header.name')).toHaveTextContent('Demo Applicant');

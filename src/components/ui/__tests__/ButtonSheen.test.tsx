@@ -9,6 +9,16 @@ import { Button, PRESS, SHEEN } from '../Button';
 jest.mock('@/lib/haptics', () => ({ haptic: jest.fn() }));
 
 let mockReduceMotion = false;
+// Buttons in a navigator ask expo-router whether their screen is focused; outside one (this file's default) the hook
+// throws and the button counts as focused.
+let mockFocused: boolean | 'throw' = 'throw';
+jest.mock('expo-router', () => ({
+  ...jest.requireActual('expo-router'),
+  useIsFocused: () => {
+    if (mockFocused === 'throw') throw new Error("Couldn't find a focus context.");
+    return mockFocused;
+  },
+}));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   ...jest.requireActual('react-native-reanimated'),
@@ -30,6 +40,7 @@ const advance = async (ms: number) => {
 beforeEach(() => {
   jest.useFakeTimers();
   mockReduceMotion = false;
+  mockFocused = 'throw';
 });
 afterEach(() => {
   jest.useRealTimers();
@@ -86,6 +97,55 @@ describe('Button sheen (primary)', () => {
     mockReduceMotion = true;
     await r.rerender(<Button testID="b" label="Go" variant="brand" sheen onPress={() => {}} />);
     expect(screen.queryByTestId('b.sheen', hidden)).toBeNull();
+  });
+
+  // Perf review 2026-12-25: an endless `withRepeat` on every primary button (eager tabs: hidden ones too) kept the UI
+  // thread busy for the life of the app. The sheen now sweeps a few times when the button becomes enabled, then rests.
+  it('sweeps a bounded number of times after it becomes enabled, then rests off the left edge for good', async () => {
+    await renderWithProviders(<Button testID="b" label="Go" onPress={() => {}} />);
+    const sheen = screen.getByTestId('b.sheen', hidden);
+    await act(async () => {
+      fireEvent(screen.getByTestId('b'), 'layout', { nativeEvent: { layout: { width: 200, height: 48 } } });
+    });
+    expect(SHEEN.sweeps).toBeGreaterThanOrEqual(1);
+    expect(SHEEN.sweeps).toBeLessThanOrEqual(3);
+    // The last sweep is still a sweep...
+    await advance((SHEEN.sweeps - 1) * SHEEN.periodMs + SHEEN.sweepMs / 2);
+    const mid = animated(sheen).transform?.[0].translateX ?? NaN;
+    expect(mid).toBeGreaterThan(-SHEEN.width * 200);
+    expect(mid).toBeLessThan(200);
+    // ...and after it the band parks off the left edge and never moves again.
+    await advance(SHEEN.sweepMs / 2 + SHEEN.periodMs);
+    expect(animated(sheen).transform?.[0].translateX).toBeCloseTo(-SHEEN.width * 200, 0);
+    await advance(SHEEN.periodMs * 3 + SHEEN.sweepMs / 2);
+    expect(animated(sheen).transform?.[0].translateX).toBeCloseTo(-SHEEN.width * 200, 0);
+  });
+
+  it('sweeps again when the button becomes enabled again (loading done)', async () => {
+    const r = await renderWithProviders(<Button testID="b" label="Go" loading onPress={() => {}} />);
+    await r.rerender(<Button testID="b" label="Go" onPress={() => {}} />);
+    const sheen = screen.getByTestId('b.sheen', hidden);
+    await act(async () => {
+      fireEvent(screen.getByTestId('b'), 'layout', { nativeEvent: { layout: { width: 200, height: 48 } } });
+    });
+    await advance(SHEEN.sweepMs / 2);
+    const mid = animated(sheen).transform?.[0].translateX ?? NaN;
+    expect(mid).toBeGreaterThan(-SHEEN.width * 200);
+    expect(mid).toBeLessThan(200);
+  });
+
+  it('no sheen on a small (in-row) button', async () => {
+    await renderWithProviders(<Button testID="b" size="sm" label="Go" onPress={() => {}} />);
+    expect(screen.queryByTestId('b.sheen', hidden)).toBeNull();
+  });
+
+  it('no sheen while the screen that holds the button is not focused', async () => {
+    mockFocused = false;
+    const r = await renderWithProviders(<Button testID="b" label="Go" onPress={() => {}} />);
+    expect(screen.queryByTestId('b.sheen', hidden)).toBeNull();
+    mockFocused = true;
+    await r.rerender(<Button testID="b" label="Go" onPress={() => {}} />);
+    expect(screen.getByTestId('b.sheen', hidden)).toBeOnTheScreen();
   });
 
   it('presses firmer: scale 0.96 and a one-step darker navy while held, springing back on release', async () => {

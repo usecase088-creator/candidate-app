@@ -2,7 +2,7 @@
 // first refreshable list a signed-in user sees plays a short peek: the list rides down 28 pt over the brand loader,
 // holds, and springs back, with a "Pull down to refresh" caption that fades. Once per device (deviceFlags), on the
 // UI thread; with Reduce Motion only the caption shows.
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useContext, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
@@ -19,7 +19,9 @@ import { getDeviceFlag, setDeviceFlag } from '@/lib/deviceFlags';
 import { colors, spacing } from '@/theme/tokens';
 
 import { Loader } from './Loader';
+import { ContentTopInsetContext } from './Screen';
 import { AppText } from './Text';
+import { useScreenFocused } from './useScreenFocused';
 
 export const REFRESH_HINT = {
   peek: 28,
@@ -36,11 +38,14 @@ let claimed = false;
 /**
  * Whether this mount should play the hint: reads the device flag once `enabled` turns true, claims the hint for this
  * device and sets the flag. Exposed for lists that render their own frame (ApplicationsScreen); most use <RefreshHint>.
+ * Client-eye review 2026-12-25: with the four tabs mounted at start (lazy: false), only the focused list may claim it,
+ * or the hint played on a tab nobody was looking at.
  */
 export function useRefreshHint(enabled: boolean): boolean {
   const [play, setPlay] = useState(false);
+  const focused = useScreenFocused();
   useEffect(() => {
-    if (!enabled || claimed) return;
+    if (!enabled || !focused || claimed) return;
     let live = true;
     void getDeviceFlag('refreshHint').then((seen) => {
       if (!live || seen || claimed) return;
@@ -51,7 +56,7 @@ export function useRefreshHint(enabled: boolean): boolean {
     return () => {
       live = false;
     };
-  }, [enabled]);
+  }, [enabled, focused]);
   return play;
 }
 
@@ -65,12 +70,19 @@ type Props = {
   children: ReactNode;
   /** Play only once the list has data for a signed-in user (not over a skeleton or the signed-out state). */
   enabled?: boolean;
+  /**
+   * How far down the band and caption start: the status bar height on a screen that paints under it (Home, D37).
+   * Defaults to what the enclosing Screen hands down (ContentTopInsetContext), 0 outside one.
+   */
+  topInset?: number;
 };
 
 /** Wraps a refreshable list (fills its parent). The peek band and caption sit behind and above the list. */
-export function RefreshHint({ testID, children, enabled = true }: Props) {
+export function RefreshHint({ testID, children, enabled = true, topInset }: Props) {
   const reduceMotion = useReducedMotion();
   const play = useRefreshHint(enabled);
+  const fromScreen = useContext(ContentTopInsetContext);
+  const top = topInset ?? fromScreen ?? 0;
   const y = useSharedValue(0);
   const caption = useSharedValue(0);
 
@@ -97,7 +109,7 @@ export function RefreshHint({ testID, children, enabled = true }: Props) {
   return (
     <View testID={testID} style={styles.fill}>
       {play && !reduceMotion && (
-        <View testID={`${testID}.band`} pointerEvents="none" style={styles.band}>
+        <View testID={`${testID}.band`} pointerEvents="none" style={[styles.band, { top }]}>
           <Loader testID={`${testID}.loader`} />
         </View>
       )}
@@ -105,7 +117,11 @@ export function RefreshHint({ testID, children, enabled = true }: Props) {
         {children}
       </Animated.View>
       {play && (
-        <Animated.View testID={`${testID}.caption`} pointerEvents="none" style={[styles.caption, captionStyle]}>
+        <Animated.View
+          testID={`${testID}.caption`}
+          pointerEvents="none"
+          style={[styles.caption, { top: top + spacing['2'] }, captionStyle]}
+        >
           <AppText variant="caption" color="mutedForeground" align="center" maxFontSizeMultiplier={1.3}>
             Pull down to refresh
           </AppText>
@@ -119,7 +135,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   band: {
     position: 'absolute',
-    top: 0,
     left: 0,
     right: 0,
     height: REFRESH_HINT.peek,
@@ -127,5 +142,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.background,
   },
-  caption: { position: 'absolute', top: spacing['2'], left: spacing['4'], right: spacing['4'] },
+  caption: { position: 'absolute', left: spacing['4'], right: spacing['4'] },
 });

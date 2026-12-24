@@ -1,8 +1,10 @@
+import { act } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { colors, fonts, fontSizes, radius, shadows } from '@/theme/tokens';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
+import { ROTATE_MS, SWAP_MS } from '../RotatingPlaceholder';
 import { SEARCH_ICONS, SearchField, withWebName } from '../SearchField';
 
 const flat = (s: unknown) => StyleSheet.flatten(s as never) ?? {};
@@ -172,7 +174,9 @@ describe('SearchField (inCard)', () => {
   it('is a transparent 44-pt line, no tonal fill and no box of its own', async () => {
     await renderWithProviders(<SearchField testID="s" inCard value="" onChangeText={() => {}} />);
     const field = flat(screen.getByTestId('s.field').props.style);
-    expect(field).toMatchObject({ minHeight: 44, backgroundColor: 'transparent', borderRadius: 0 });
+    expect(field).toMatchObject({ minHeight: 44, backgroundColor: 'transparent' });
+    // The focus ring follows the card's corners (square, the card's rounding cut its corners off; phone 2026-12-25).
+    expect(field.borderRadius).toBe(radius.card);
     expect(field.boxShadow).toBeUndefined();
   });
 });
@@ -207,6 +211,28 @@ describe('SearchField (hints)', () => {
     await renderWithProviders(<SearchField testID="s" value="icu" onChangeText={() => {}} hints={hints} />);
     expect(screen.queryByTestId('s.hint', hidden)).toBeNull();
     expect(screen.getByTestId('s').props.placeholderTextColor).toBe(colors.placeholder);
+  });
+
+  it('paused (the Search tab is not on screen): the hint stays on its first suggestion; unpaused it rotates', async () => {
+    jest.useFakeTimers();
+    try {
+      const r = await renderWithProviders(
+        <SearchField testID="s" value="" onChangeText={() => {}} hints={hints} paused />,
+      );
+      const tick = async () => {
+        await act(async () => {
+          jest.advanceTimersByTime(ROTATE_MS + SWAP_MS);
+        });
+      };
+      // One tick (two would wrap this two-item list back to the first hint and prove nothing).
+      await tick();
+      expect(screen.getByTestId('s.hint.text', hidden)).toHaveTextContent("Try 'Staff Nurse'");
+      await r.rerender(<SearchField testID="s" value="" onChangeText={() => {}} hints={hints} paused={false} />);
+      await tick();
+      expect(screen.getByTestId('s.hint.text', hidden)).toHaveTextContent("Try 'Cardiologist'");
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('without hints: the plain field, as before', async () => {

@@ -22,3 +22,11 @@ it('appears when the connection drops and goes away when it returns', async () =
   await act(async () => onlineManager.setOnline(true));
   expect(screen.queryByTestId('offline.banner')).toBeNull();
 });
+
+// Client-eye review 2026-12-25: on Home (no header, D37) the banner sat behind the status bar.
+it('pads for the status bar when the screen asks it to (topInset)', async () => {
+  const { StyleSheet } = jest.requireActual<typeof import('react-native')>('react-native');
+  await act(async () => onlineManager.setOnline(false));
+  await renderWithProviders(<OfflineBanner topInset={47} />);
+  expect(StyleSheet.flatten(screen.getByTestId('offline.banner').props.style).paddingTop).toBe(47 + 8);
+});

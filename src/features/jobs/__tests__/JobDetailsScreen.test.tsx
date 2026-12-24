@@ -521,7 +521,8 @@ describe('Job details: states', () => {
   });
 
   it('server error: Try Again', async () => {
-    installJobsBackend({ jobs: [full] });
+    // The job is not in any list cache (a deep link): only the details endpoint can load it.
+    installJobsBackend({ jobs: [] });
     let fail = true;
     server.use(
       http.get(`${API}/api/jobs/:id`, () =>
@@ -690,7 +691,8 @@ describe('Job details: D36 client round', () => {
   // Item 24: share the job link on WhatsApp or any app.
   it('the share button in the top bar sends the role, hospital and the website link', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
-    installJobsBackend({ jobs: [full] });
+    installJobsBackend({ jobs: [] });
+    server.use(http.get(`${API}/api/jobs/:id`, () => HttpResponse.json(full)));
     await open();
     await screen.findByTestId('job.header');
     const button = within(screen.getByTestId('stack.header')).getByTestId('job.share');
@@ -724,6 +726,8 @@ describe('Job details: review fixes (D36)', () => {
   it('the highlighted tab is the section in view, in the same order as the page', async () => {
     installJobsBackend({ jobs: [full] });
     await open();
+    // `open` resolves with the screen, which may still show its skeleton: wait for the job itself.
+    await screen.findByTestId('job.header');
     await place('job.header', 12);
     await place('job.compensation', 500);
     await place('job.section.hospital', 800);

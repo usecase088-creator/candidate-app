@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Icon } from '@/components/ui/Icon';
@@ -17,7 +18,7 @@ import { ListGroup } from '@/components/ui/ListGroup';
 import { ListRow } from '@/components/ui/ListRow';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { RotatingPlaceholder } from '@/components/ui/RotatingPlaceholder';
-import { Screen } from '@/components/ui/Screen';
+import { Screen, useContentTopInset } from '@/components/ui/Screen';
 import { useIsSignedIn, useSession } from '@/features/auth/sessionStore';
 import { goToSignIn, goToSignUp } from '@/features/auth/signInGate';
 import { AppText } from '@/components/ui/Text';
@@ -33,6 +34,7 @@ import { NextUpCard } from '../components/home/NextUpCard';
 import { ProfileNudgeCard } from '../components/home/ProfileNudgeCard';
 import { RecentRail } from '../components/home/RecentRail';
 import { TopHospitalsRail } from '../components/home/TopHospitalsRail';
+import { INSIGHTS_KEY } from '../insightsApi';
 import { JobList } from '../components/JobList';
 import { JobListSkeleton } from '../components/JobCardSkeleton';
 import { QueryStatus } from '../components/QueryStatus';
@@ -46,7 +48,7 @@ import { useNextUp } from '../hooks/useNextUp';
 import { useSavedIdSet, useToggleSave } from '../hooks/useSavedJobs';
 import { applyFilters, categoriesOf, DEFAULT_FILTERS } from '../logic/filter';
 import { popularRoles, topHospitals } from '../logic/homeRails';
-import { searchHints } from '../logic/searchHints';
+import { hintMaxChars, searchHints } from '../logic/searchHints';
 import { MATCH_PROFILE_KEY } from '../hooks/queryKeys';
 import { useOpenJob } from '../useOpenJob';
 
@@ -97,8 +99,11 @@ export const TILES_MAX_FONT_SCALE = 1.3;
 
 export function HomeScreen() {
   const router = useRouter();
-  const { fontScale } = useWindowDimensions();
+  const queryClient = useQueryClient();
+  const { fontScale, width } = useWindowDimensions();
   const linksAsRows = fontScale > TILES_MAX_FONT_SCALE;
+  // D37 (no header): the hero and the pinned bar clear the status bar themselves (useContentTopInset, inside Screen).
+  const insets = useSafeAreaInsets();
   // The hero's glows breathe only while Home is on screen.
   const [focused, setFocused] = useState(true);
   useFocusEffect(
@@ -129,11 +134,20 @@ export function HomeScreen() {
   // D36 item 9: past the role chips, a pinned bar keeps the search and the chips on top while the jobs scroll.
   const [pinned, setPinned] = useState(false);
   const [chipsY, setChipsY] = useState<number | null>(null);
+  // Client-eye review 2026-12-25: once the navy hero has scrolled out from behind the status bar, white content (and
+  // later the white pinned bar) sits there, so the icons go dark again.
+  const [heroHeight, setHeroHeight] = useState<number | null>(null);
+  const [heroBehindStatusBar, setHeroBehindStatusBar] = useState(true);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = e.nativeEvent.contentOffset.y;
     const past = y > (chipsY ?? PIN_AFTER_FALLBACK);
     if (past !== pinned) setPinned(past);
+    const heroThere = y < (heroHeight ?? HERO_HEIGHT_FALLBACK) - insets.top;
+    if (heroThere !== heroBehindStatusBar) setHeroBehindStatusBar(heroThere);
   };
+  // Light icons over the navy hero; dark over white content and the white pinned bar. Screen applies them only while
+  // Home is the focused screen.
+  const statusBarStyle = heroBehindStatusBar && !pinned ? 'light' : 'dark';
 
   const jobs = jobsQuery.data;
   const view = queryView(jobsQuery);
@@ -143,7 +157,13 @@ export function HomeScreen() {
   const popular = useMemo(() => (view === 'ready' ? popularRoles(jobs ?? []) : []), [jobs, view]);
   const hospitals = useMemo(() => (view === 'ready' ? topHospitals(jobs ?? []) : []), [jobs, view]);
   // Client 2026-12-21 (Naukri-style): the hero pill cycles "Try 'Cardiologist'" hints every 2 s while Home is on screen.
-  const hints = useMemo(() => (view === 'ready' ? searchHints(searches, jobs ?? []) : []), [jobs, searches, view]);
+  // While the jobs load it starts from the fixed list, so the pill shows a hint from the first frame; the hints are
+  // kept short enough for the pill at this width (client-eye review 2026-12-25: "Try 'Consultant Cardiologist in K…").
+  const maxChars = hintMaxChars(width, fontScale);
+  const hints = useMemo(
+    () => searchHints(searches, view === 'ready' ? (jobs ?? []) : undefined, { maxChars }),
+    [jobs, maxChars, searches, view],
+  );
   const searchFor = (term: string) => {
     setQuery(term);
     router.navigate('/search');
@@ -181,23 +201,26 @@ export function HomeScreen() {
 
   const header = (
     <View>
-      <HeroBanner
-        // The Maestro flows wait for `home.greeting` after sign-in; a guest sees `home.hero`.
-        testID={signedIn ? 'home.greeting' : 'home.hero'}
-        signedIn={signedIn}
-        firstName={userName}
-        paused={!focused}
-        popular={popular}
-        onPopular={searchFor}
-        search={
-          <SearchPill
-            testID="home.search"
-            hints={hints}
-            paused={!focused}
-            onPress={() => router.navigate({ pathname: '/search', params: { focus: '1' } })}
-          />
-        }
-      />
+      <View testID="home.hero.wrap" onLayout={(e: LayoutChangeEvent) => setHeroHeight(e.nativeEvent.layout.height)}>
+        <HeroBanner
+          // The Maestro flows wait for `home.greeting` after sign-in; a guest sees `home.hero`.
+          testID={signedIn ? 'home.greeting' : 'home.hero'}
+          signedIn={signedIn}
+          firstName={userName}
+          paused={!focused}
+          loading={view === 'loading'}
+          popular={popular}
+          onPopular={searchFor}
+          search={
+            <SearchPill
+              testID="home.search"
+              hints={hints}
+              paused={!focused}
+              onPress={() => router.navigate({ pathname: '/search', params: { focus: '1' } })}
+            />
+          }
+        />
+      </View>
       {showNudge ? (
         <ProfileNudgeCard
           percent={percent}
@@ -323,8 +346,16 @@ export function HomeScreen() {
       />
     ) : null;
 
+  // Pull to refresh: the jobs, the match profile and the insights (profile views) together.
+  const onRefresh = () =>
+    void Promise.all([
+      jobsQuery.refetch(),
+      signedIn ? profileQuery.refetch() : undefined,
+      signedIn ? queryClient.refetchQueries({ queryKey: INSIGHTS_KEY, type: 'active' }) : undefined,
+    ]);
+
   return (
-    <Screen testID="home.screen" edges={[]} padded={false}>
+    <Screen testID="home.screen" edges={[]} padded={false} statusBarStyle={statusBarStyle}>
       <JobList
         onScroll={onScroll}
         testID="home.list"
@@ -336,17 +367,11 @@ export function HomeScreen() {
         footer={footer}
         loading={view === 'loading'}
         refreshing={jobsQuery.isRefetching}
-        onRefresh={() =>
-          void Promise.all([jobsQuery.refetch(), signedIn ? profileQuery.refetch() : undefined])
-        }
+        onRefresh={onRefresh}
       />
+      {heroBehindStatusBar ? null : <StatusBackdrop testID="home.statusBackdrop" />}
       {pinned && view === 'ready' ? (
-        <Animated.View
-          testID="home.sticky"
-          entering={FadeIn.duration(160)}
-          exiting={FadeOut.duration(120)}
-          style={styles.sticky}
-        >
+        <PinnedBar testID="home.sticky">
           <View style={styles.stickySearch}>
             <SearchPill
               testID="home.sticky.search"
@@ -360,7 +385,7 @@ export function HomeScreen() {
             active={category}
             onChange={onCategory}
           />
-        </Animated.View>
+        </PinnedBar>
       ) : null}
     </Screen>
   );
@@ -368,6 +393,32 @@ export function HomeScreen() {
 
 /** D36 item 9: where the pinned bar appears before the chips row has been measured. */
 const PIN_AFTER_FALLBACK = 600;
+/** The hero's height before it has been measured (it is about this tall at font scale 1). */
+const HERO_HEIGHT_FALLBACK = 400;
+/**
+ * D36 item 9: the white bar pinned over the top of the list. It clears the status bar itself (D37: no header above
+ * it; client-eye review 2026-12-25: it sat under the clock), by what the Screen hands down.
+ */
+function PinnedBar({ testID, children }: { testID: string; children: ReactNode }) {
+  const topInset = useContentTopInset();
+  return (
+    <Animated.View
+      testID={testID}
+      entering={FadeIn.duration(160)}
+      exiting={FadeOut.duration(120)}
+      style={[styles.sticky, { paddingTop: topInset + spacing['2'] }]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+/** Behind the clock once the hero has scrolled away: the page colour, so card text does not run under the icons. */
+function StatusBackdrop({ testID }: { testID: string }) {
+  const topInset = useContentTopInset();
+  return <View testID={testID} pointerEvents="none" style={[styles.statusBackdrop, { height: topInset }]} />;
+}
+
 /** The search pill (hero and the pinned bar): one button that opens Search. */
 function SearchPill({
   testID,
@@ -452,10 +503,10 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     gap: spacing['1'],
-    paddingTop: spacing['2'],
     backgroundColor: colors.background,
     boxShadow: shadows.soft,
   },
+  statusBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.background },
   stickySearch: { paddingHorizontal: spacing['4'] },
   searchCta: {
     width: SEARCH_CTA,
@@ -466,8 +517,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brand,
     boxShadow: shadows.soft,
   },
-  hero: { paddingHorizontal: spacing['4'], paddingTop: spacing['2'] },
-  heroRows: { paddingTop: spacing['2'] },
+  // The same 16-pt gap as between the cards above it.
+  hero: { paddingHorizontal: spacing['4'], paddingTop: spacing['4'] },
+  heroRows: { paddingTop: spacing['4'] },
   tiles: { flexDirection: 'row', gap: spacing['3'] },
   tile: {
     flex: 1,

@@ -59,6 +59,8 @@ export type EditableSearchFieldProps = Common & {
    */
   hints?: readonly string[];
   hintIntervalMs?: number;
+  /** Stops the hint on its current suggestion (the screen that holds the field is not on screen). */
+  paused?: boolean;
   onPress?: never;
 };
 
@@ -97,6 +99,7 @@ function EditableSearchField({
   inCard,
   hints,
   hintIntervalMs,
+  paused,
 }: EditableSearchFieldProps) {
   const [focused, setFocused] = useState(false);
   // The hint sits where the placeholder would be, so the placeholder is drawn invisible (not removed) meanwhile.
@@ -153,6 +156,7 @@ function EditableSearchField({
             testID={`${testID}.hint`}
             suggestions={hints}
             intervalMs={hintIntervalMs}
+            paused={paused}
             hidden={!hintShown}
             style={styles.hint}
           />
@@ -235,7 +239,8 @@ const styles = StyleSheet.create({
   },
   elevated: { backgroundColor: colors.surface, boxShadow: shadows.soft },
   // Website search card rows: px-4, no fill, no box. Focused, the ring still shows around the line.
-  inCard: { backgroundColor: 'transparent', borderRadius: 0, paddingLeft: spacing['4'], gap: spacing['3'] },
+  // The card's own radius, so the focus ring follows its corners.
+  inCard: { backgroundColor: 'transparent', borderRadius: radius.card, paddingLeft: spacing['4'], gap: spacing['3'] },
   focused: { borderColor: colors.ring },
   inputWrap: { flex: 1, justifyContent: 'center' },
   input: {

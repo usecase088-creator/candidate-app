@@ -416,3 +416,19 @@ noted as out of scope but done for the relationship. Decided:
    10 dB quieter (same file name, same `alerts` channel); primary buttons get a sheen and a firmer press.
 9. **Notification permission:** not a bug. The client installed over the previous build, so the granted permission and
    the "already asked" flag carried over; a fresh install shows the sheet after sign-in.
+
+**Second pass, 2026-12-25** (client-eye and speed review of the build `70b365c0`; Raj: go ahead without approval):
+
+10. **Signed in at once.** With a saved token and user the app opens signed in and checks `/api/auth/me` in the
+    background (401/403 still signs out, no network keeps the session). An answer that belongs to a session that has
+    ended is dropped. After sign-in, jobs, profile and applications load first; saved jobs, notifications and insights
+    half a second later. Job details open from the list's data and refresh behind it; touching a job row starts the fetch.
+11. **Card shadows are one layer** (`shadows.card`, `shadows.soft`), not the website's two: a deliberate deviation.
+    Measured on Home on the Realme: two layers 15 ms GPU per frame, one layer 12, none 10; blur size made no difference.
+    The closed drawer is not drawn (its shadow greyed the left edge of every screen).
+12. **Home under the status bar:** light icons on the hero, dark after it; a strip in the page colour behind the clock
+    once the hero is gone; the pinned search bar clears the clock. Popular searches are one line that scrolls sideways.
+    Hints are only shown when they find a job and fit the pill.
+13. **Top hospitals** shows with three or more hospitals, or two when one has at least two open roles.
+14. **Drawer edge swipe** only on the four tab roots (pushed screens keep the system back gesture). The button sheen
+    plays three times, only on the focused screen, never on small buttons.

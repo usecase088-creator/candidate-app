@@ -1,4 +1,4 @@
-import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { consumeArrivingAfterApply } from '@/features/applications/afterApply';
@@ -183,6 +183,8 @@ function JobSearch({ signedIn }: { signedIn: boolean }) {
     city: correction != null && correction.city !== filterState.city,
   };
   const hints = useMemo(() => searchHints(searches, jobs ?? []), [searches, jobs]);
+  // Eager tabs (D37 item 6): the hint rotates only while this tab is on screen, not under Home or a pushed screen.
+  const isFocused = useIsFocused();
   const active = activeFilterCount(filterState);
   const allChips = useMemo(() => activeFilterChips(filterState), [filterState]);
   const total = jobs?.length ?? 0;
@@ -280,6 +282,7 @@ function JobSearch({ signedIn }: { signedIn: boolean }) {
             autoFocus={arrivedReady}
             returnKeyType="search"
             hints={hints}
+            paused={!isFocused}
             inCard
           />
           <View style={styles.line} />

@@ -146,7 +146,7 @@ export function RecommendedRail({ jobs, showPrompt, onOpen }: Props) {
   );
 }
 
-/** How far `shadows.card` (0 10px 28px -10px) reaches below a card. */
+/** Room under the cards: the panel's bottom padding, and space for `shadows.card`. */
 const CARD_SHADOW_REACH = 28;
 
 const styles = StyleSheet.create({
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing['1'],
   },
   shrink: { flexShrink: 1 },
-  // Vertical room so the card shadows are not clipped by the scroll view: shadows.card reaches 28 pt below a card.
+  // Vertical room so the card shadows are not clipped by the scroll view.
   row: {
     gap: spacing['3'],
     paddingHorizontal: spacing['4'],

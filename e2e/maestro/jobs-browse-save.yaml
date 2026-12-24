@@ -14,8 +14,9 @@ appId: work.apronhanger.candidate.dev
     timeout: 20000
 - scrollUntilVisible:
     element:
-      id: job.open.5eed0000-0000-4000-8000-00000000b001
-    timeout: 30000
+      # The heart, not the card: a card peeking over the tab bar counts as visible with its heart still off screen.
+      id: job.save.5eed0000-0000-4000-8000-00000000b001
+    timeout: 60000
 
 # Save from the card: the heart fills at once.
 - tapOn:
