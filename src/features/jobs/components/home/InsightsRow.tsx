@@ -36,8 +36,16 @@ export function InsightsRow({ signedIn }: { signedIn: boolean }) {
   if (!q.data) {
     return (
       <View testID="home.insights.loading" style={[styles.row, stacked && styles.stacked]}>
-        <Skeleton testID="home.insights.loading.a" width="100%" height={INSIGHTS_TILE_HEIGHT} radius={radius.card} />
-        <Skeleton testID="home.insights.loading.b" width="100%" height={INSIGHTS_TILE_HEIGHT} radius={radius.card} />
+        {(['a', 'b'] as const).map((id) => (
+          <View key={id} testID={`home.insights.loading.half.${id}`} style={styles.half}>
+            <Skeleton
+              testID={`home.insights.loading.${id}`}
+              width="100%"
+              height={INSIGHTS_TILE_HEIGHT}
+              radius={radius.card}
+            />
+          </View>
+        ))}
       </View>
     );
   }
@@ -124,6 +132,7 @@ function Tile({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing['3'], paddingHorizontal: spacing['4'], paddingTop: spacing['4'] },
   stacked: { flexDirection: 'column' },
+  half: { flex: 1, minHeight: INSIGHTS_TILE_HEIGHT },
   tile: {
     flex: 1,
     minHeight: INSIGHTS_TILE_HEIGHT,

@@ -6,11 +6,11 @@ appId: work.apronhanger.candidate.dev
 - runFlow: _common/loginApplicant.yaml
 
 # Home -> the Radiology Technician job (the one with five job questions) -> Apply Now.
-# 90 s: Home is tall since D37 (interview card, insights, top hospitals, recommendations) and the dev build scrolls slowly.
+# 180 s: Home is tall since D37 (interview card, insights, top hospitals, recommendations) and the dev build scrolls slowly.
 - scrollUntilVisible:
     element:
       id: job.open.5eed0000-0000-4000-8000-00000000b003
-    timeout: 90000
+    timeout: 180000
 - tapOn:
     id: job.open.5eed0000-0000-4000-8000-00000000b003
 - extendedWaitUntil:

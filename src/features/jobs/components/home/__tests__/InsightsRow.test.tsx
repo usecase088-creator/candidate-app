@@ -33,6 +33,11 @@ describe('InsightsRow: no jump between the skeleton and the tiles', () => {
     await renderWithProviders(<InsightsRow signedIn />);
     const a = screen.getByTestId('home.insights.loading.a', { includeHiddenElements: true });
     expect(flat(a.props.style).height).toBe(INSIGHTS_TILE_HEIGHT);
+    // Two halves side by side like the tiles (at width 100% the first one pushed the second off the screen).
+    for (const id of ['a', 'b']) {
+      const half = screen.getByTestId(`home.insights.loading.half.${id}`, { includeHiddenElements: true });
+      expect(flat(half.props.style).flex).toBe(1);
+    }
     await waitFor(() => expect(screen.getByTestId('home.insights')).toBeOnTheScreen());
     expect(flat(screen.getByTestId('home.insights.views').props.style).minHeight).toBe(INSIGHTS_TILE_HEIGHT);
     expect(flat(screen.getByTestId('home.insights.applies').props.style).minHeight).toBe(INSIGHTS_TILE_HEIGHT);

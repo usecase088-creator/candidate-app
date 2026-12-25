@@ -212,6 +212,7 @@ export function HeroBanner({
               width={width}
               height={POPULAR_CHIP_HEIGHT}
               radius={radius.full}
+              onDark
             />
           ))}
         </View>

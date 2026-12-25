@@ -175,6 +175,10 @@ describe('brand colours (D32): the Expo template blue is gone', () => {
     (c.plugins ?? []).find((p) => Array.isArray(p) && p[0] === name) as
       [string, Record<string, unknown>] | undefined;
 
+  it.each(['development', 'preview', 'production'])('%s window behind the app is the page colour, not dark grey', (variant) => {
+    expect(configFor({ APP_VARIANT: variant }).backgroundColor).toBe('#F7FBFD'); // tokens.background
+  });
+
   it.each(['development', 'preview', 'production'])('%s splash is navy (tokens.navy)', (variant) => {
     expect(plugin(configFor({ APP_VARIANT: variant }), 'expo-splash-screen')?.[1]).toMatchObject({
       backgroundColor: '#0D172F',

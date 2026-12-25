@@ -5,7 +5,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { ContentTopInsetContext } from '@/components/ui/Screen';
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
-import { spacing } from '@/theme/tokens';
+import { hero as heroColors, spacing } from '@/theme/tokens';
 
 import { HeroBanner, POPULAR_CHIP_HEIGHT } from '../HeroBanner';
 
@@ -38,7 +38,11 @@ describe('HeroBanner: the Popular row while the jobs load', () => {
     expect(row).toBeOnTheScreen();
     const chips = screen.getAllByTestId(/^home\.hero\.popular\.skeleton\.\d$/, { includeHiddenElements: true });
     expect(chips).toHaveLength(3);
-    for (const chip of chips) expect(flat(chip.props.style).height).toBe(POPULAR_CHIP_HEIGHT);
+    for (const chip of chips) {
+      expect(flat(chip.props.style).height).toBe(POPULAR_CHIP_HEIGHT);
+      // See-through like the real chips: the page skeleton's near-white glared on the navy hero.
+      expect(flat(chip.props.style).backgroundColor).toBe(heroColors.chipFill);
+    }
     // The same slot as the real row.
     expect(flat(row.props.style).marginTop).toBe(spacing['4']);
     expect(screen.queryByTestId('home.hero.popular')).toBeNull();

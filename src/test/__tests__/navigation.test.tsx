@@ -72,7 +72,8 @@ describe('start-up', () => {
     expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
     await act(async () => release());
     await screen.findByTestId('home.screen');
-    expect(SplashScreen.hideAsync).toHaveBeenCalled();
+    // Hidden only once the first frames are drawn (FontGate).
+    await waitFor(() => expect(SplashScreen.hideAsync).toHaveBeenCalled());
   });
 
   it('an expired token lands on login', async () => {

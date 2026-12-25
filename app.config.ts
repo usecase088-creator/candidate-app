@@ -85,6 +85,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     scheme: v.scheme,
     // D11: website light theme only; the app stays light when the phone is in dark mode.
     userInterfaceStyle: 'light',
+    // The window behind the app (tokens.background). Without it Android draws dark grey there in dark mode.
+    backgroundColor: '#F7FBFD',
     // A new native fingerprint means a new runtime: OTA updates only reach binaries they are compatible with.
     runtimeVersion: { policy: 'fingerprint' },
     updates: {
