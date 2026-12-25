@@ -432,3 +432,5 @@ noted as out of scope but done for the relationship. Decided:
 13. **Top hospitals** shows with three or more hospitals, or two when one has at least two open roles.
 14. **Drawer edge swipe** only on the four tab roots (pushed screens keep the system back gesture). The button sheen
     plays three times, only on the focused screen, never on small buttons.
+15. **Start:** the splash hides 150 ms after the app's first commit, and the window behind the app is the page colour
+    (`backgroundColor` in `app.config.ts`), so dark-mode phones no longer flash dark grey.

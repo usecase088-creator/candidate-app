@@ -1,8 +1,25 @@
-# Handoff (updated 2026-12-23: D37 checked on the phone, preview build 70b365c0; earlier: bbbebf6a 2026-12-20)
+# Handoff (updated 2026-12-25: client-eye and speed pass on D37, preview build 3b3b9b55; earlier: 70b365c0)
 
 Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
 
 ## Where we are
+
+- **2026-12-25 (client-eye and speed pass, D37 points 10-14):** preview build **`3b3b9b55-4afa-4eb4-bf65-c5443f0c6977`** from
+  `4852fa6` (staging, arm64-v8a), APK https://expo.dev/artifacts/eas/Bu90ts96y5Q-cj_LxKFQ0iUeCaphYBuEks1lfIXTk_k.apk , copy in
+  `C:/dev/ah-builds/`. `npm run check` green on that commit (192 suites, 2736 tests).
+  **Not yet seen on the phone:** the last three fixes of `4852fa6` (dark grey flash between splash and Home, insights and
+  popular-chip placeholders). Installing `3b3b9b55` waited on a Play Protect prompt, left for Raj. The phone checks and
+  numbers below are from `2911f409` (`ed4b422` code).
+  Measured on the Realme, `70b365c0` -> `2911f409`: Home scroll legacy-janky 13.8% -> 4-9%, frame p90 30 -> 26 ms, warm
+  cold start 1.3-1.5 s -> 1.1-1.25 s (small samples).
+  **Maestro, dev build:** all 19 flows passed on the code just before `ed4b422` (two cosmetic edits followed). Rerun on
+  `ed4b422`: smoke, guest-browse, jobs-search-filters, apply-quick. On `4852fa6`: smoke, guest-browse, auth-session-restore,
+  jobs-browse-save, auth-login. Correction to the 2026-12-23 entry: 17 of its 19 passes were before the `5248cf9` fix, not after.
+  **Gotchas:** adb slows to 16 s per command after hours of flows: `adb kill-server` fixes it. EAS builds sometimes stall
+  in the parallel C++ step and hit the 45-min limit (`3096e004`; crash in `ba54b555` at the same step): the preview
+  profile now uses two Gradle workers, both builds since took 15-20 min (cause, worker memory, is a guess).
+  **Next:** Raj answers the prompt, looks at the start of the app, sends the doc and text in `docs/client/`.
+  Known, not done: on the live server the insights row shows placeholders, then disappears (endpoint not deployed there).
 
 - **2026-12-23 (D37 verified, preview build started):** Maestro on Raj's phone against the dev build + staging (via the
   view-only proxy on 3000): **19/19 flows pass** (17 on the first and second pass, `apply-quick` after the fix below,
