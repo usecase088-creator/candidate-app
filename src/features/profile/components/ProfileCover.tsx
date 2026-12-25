@@ -1,34 +1,21 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
+import { useBreathOnce } from '@/components/ui/useBreathOnce';
+import { useScreenFocused } from '@/components/ui/useScreenFocused';
 import { gradients } from '@/theme/tokens';
 
-/** One breath: 6 s in, 6 s out (12 s loop). */
-const BREATH_MS = 6000;
 const GLOW = 260;
 
 /**
  * Profile redesign (2026-12-19): the cover behind the profile hero. The app's navy-to-brand gradient (the CV header's,
- * 135°) with two soft radial glows that breathe slowly (scale and opacity, 12 s loop, out of phase). Reduce Motion:
- * still glows. Decorative only: hidden from screen readers.
+ * 135°) with two soft radial glows that breathe once, slowly (scale and opacity, out of phase), then rest.
+ * Reduce Motion: still glows. Decorative only: hidden from screen readers.
  */
 export function ProfileCover({ testID }: { testID: string }) {
-  const reduceMotion = useReducedMotion();
-  const breath = useSharedValue(0);
-  useEffect(() => {
-    if (reduceMotion) return;
-    breath.set(withRepeat(withTiming(1, { duration: BREATH_MS, easing: Easing.inOut(Easing.sin) }), -1, true));
-  }, [reduceMotion, breath]);
+  const breath = useBreathOnce(useScreenFocused());
   const glowA = useAnimatedStyle(() => ({
     opacity: 0.55 + 0.3 * breath.get(),
     transform: [{ scale: 1 + 0.12 * breath.get() }],
@@ -53,7 +40,7 @@ export function ProfileCover({ testID }: { testID: string }) {
         end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      <Animated.View style={[styles.glow, styles.glowTopRight, glowA]}>
+      <Animated.View testID={`${testID}.glow`} style={[styles.glow, styles.glowTopRight, glowA]}>
         <Glow id="profileGlowA" color="#7FA8FF" />
       </Animated.View>
       <Animated.View style={[styles.glow, styles.glowBottomLeft, glowB]}>

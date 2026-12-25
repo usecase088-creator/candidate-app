@@ -24,7 +24,7 @@ import { goToSignIn, goToSignUp } from '@/features/auth/signInGate';
 import { AppText } from '@/components/ui/Text';
 import type { ProfileJson } from '@/features/profile/builder/model';
 import { profileStrength } from '@/features/profile/logic/profileChecklist';
-import { colors, fontSizes, glass, radius, shadows, spacing } from '@/theme/tokens';
+import { colors, fontSizes, glass, hero, radius, shadows, spacing } from '@/theme/tokens';
 
 import { BuildProfileBanner } from '../components/BuildProfileBanner';
 import { CategoryChips } from '../components/CategoryChips';
@@ -135,11 +135,16 @@ export function HomeScreen() {
   const [pinned, setPinned] = useState(false);
   const [chipsY, setChipsY] = useState<number | null>(null);
   // Client-eye review 2026-12-25: once the navy hero has scrolled out from behind the status bar, white content (and
-  // later the white pinned bar) sits there, so the icons go dark again.
+  // later the white pinned bar) sits there, so the icons go dark again. From the first few points of scroll a strip
+  // covers what slides under the clock (header check, same day): navy over the hero, the page colour after it.
   const [heroHeight, setHeroHeight] = useState<number | null>(null);
   const [heroBehindStatusBar, setHeroBehindStatusBar] = useState(true);
+  const [scrolled, setScrolled] = useState(false);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = e.nativeEvent.contentOffset.y;
+    // The hero's own top padding: until then nothing has reached the clock and its gradient stays whole.
+    const off = y > spacing['2'];
+    if (off !== scrolled) setScrolled(off);
     const past = y > (chipsY ?? PIN_AFTER_FALLBACK);
     if (past !== pinned) setPinned(past);
     const heroThere = y < (heroHeight ?? HERO_HEIGHT_FALLBACK) - insets.top;
@@ -369,7 +374,7 @@ export function HomeScreen() {
         refreshing={jobsQuery.isRefetching}
         onRefresh={onRefresh}
       />
-      {heroBehindStatusBar ? null : <StatusBackdrop testID="home.statusBackdrop" />}
+      {scrolled ? <StatusBackdrop testID="home.statusBackdrop" overHero={heroBehindStatusBar} /> : null}
       {pinned && view === 'ready' ? (
         <PinnedBar testID="home.sticky">
           <View style={styles.stickySearch}>
@@ -413,10 +418,21 @@ function PinnedBar({ testID, children }: { testID: string; children: ReactNode }
   );
 }
 
-/** Behind the clock once the hero has scrolled away: the page colour, so card text does not run under the icons. */
-function StatusBackdrop({ testID }: { testID: string }) {
+/** Behind the clock while Home is scrolled: the hero's navy, then the page colour, so nothing runs under the icons. */
+function StatusBackdrop({ testID, overHero }: { testID: string; overHero: boolean }) {
   const topInset = useContentTopInset();
-  return <View testID={testID} pointerEvents="none" style={[styles.statusBackdrop, { height: topInset }]} />;
+  return (
+    <Animated.View
+      testID={testID}
+      entering={FadeIn.duration(120)}
+      exiting={FadeOut.duration(120)}
+      pointerEvents="none"
+      style={[
+        styles.statusBackdrop,
+        { height: topInset, backgroundColor: overHero ? hero.base.colors[0] : colors.background },
+      ]}
+    />
+  );
 }
 
 /** The search pill (hero and the pinned bar): one button that opens Search. */
@@ -506,7 +522,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     boxShadow: shadows.soft,
   },
-  statusBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.background },
+  statusBackdrop: { position: 'absolute', top: 0, left: 0, right: 0 },
   stickySearch: { paddingHorizontal: spacing['4'] },
   searchCta: {
     width: SEARCH_CTA,

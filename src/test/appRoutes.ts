@@ -25,6 +25,7 @@ import ProfileBuilder from '@/app/profile-builder';
 import SavedJobs from '@/app/saved-jobs';
 import Settings from '@/app/settings';
 import Welcome from '@/app/welcome';
+import NotFound from '@/app/+not-found';
 import * as RootLayout from '@/app/_layout';
 
 export const appRoutes = {
@@ -55,4 +56,5 @@ export const appRoutes = {
   welcome: Welcome,
   'gov-jobs': GovJobs,
   'intl-jobs': IntlJobs,
+  '+not-found': NotFound,
 };

@@ -27,4 +27,10 @@ describe('BrandMark', () => {
     expect(flat(screen.getByTestId('brand.logo').props.style)).toMatchObject({ height: 40, width: 30 });
     expect(screen.queryByTestId('brand.text')).toBeNull();
   });
+
+  // Seen on the phone 2026-12-25 at 320 dp and the largest text: "ApronHan…" between the menu and the bell.
+  it('the name grows at most 1.3x, so it is not cut on a narrow phone with the largest text', async () => {
+    await renderWithProviders(<BrandMark testID="brand" />);
+    expect(screen.getByTestId('brand.text')).toHaveProp('maxFontSizeMultiplier', 1.3);
+  });
 });

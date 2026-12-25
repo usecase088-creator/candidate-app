@@ -15,7 +15,7 @@ import { API } from '@/test/msw/handlers';
 import { installJobsBackend, makeJob } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
-import { spacing } from '@/theme/tokens';
+import { colors, hero, spacing } from '@/theme/tokens';
 
 import { hintMaxChars } from '../logic/searchHints';
 
@@ -125,19 +125,48 @@ describe('Home: status bar icons with the menu open', () => {
 });
 
 // Seen on the phone 2026-12-25: between the hero leaving and the search bar pinning, card titles ran under the clock.
+// Raj's header check the same day: over the hero too (headline, search pill, menu button slid under the clock), so the
+// strip is there from the first few points of scroll: navy over the hero, the page colour after it.
 describe('Home: nothing shows through behind the clock', () => {
-  it('a strip in the page colour, as tall as the status bar, once the hero is gone; none over the hero', async () => {
+  const strip = () => screen.queryByTestId('home.statusBackdrop', hidden);
+  const loaded = async () => {
     installJobsBackend({ jobs: [nurse, doctor] });
     await home();
     await screen.findByTestId('job.card.n1');
     await heroMeasured(420);
-    expect(screen.queryByTestId('home.statusBackdrop', hidden)).toBeNull();
+  };
+
+  it('at rest the hero is whole: no strip over its gradient', async () => {
+    await loaded();
+    expect(strip()).toBeNull();
+    // The hero's own top padding: nothing has reached the clock yet.
+    await scrollTo(spacing['2']);
+    expect(strip()).toBeNull();
+  });
+
+  it('scrolled a little, a navy strip as tall as the status bar covers what slides under the clock', async () => {
+    await loaded();
+    await scrollTo(spacing['2'] + 1);
+    await waitFor(() => expect(strip()).not.toBeNull());
+    expect(flat(strip()?.props.style)).toMatchObject({
+      position: 'absolute',
+      top: 0,
+      height: STATUS_BAR,
+      backgroundColor: hero.base.colors[0],
+    });
+    expect(strip()).toHaveProp('pointerEvents', 'none');
+    expect(statusBarStyle()).toBe('light');
+  });
+
+  it('the page colour once the hero is gone, navy again on the way up, none at the top', async () => {
+    await loaded();
     await scrollTo(420 - STATUS_BAR + 1);
-    const strip = await screen.findByTestId('home.statusBackdrop', hidden);
-    expect(flat(strip.props.style)).toMatchObject({ position: 'absolute', top: 0, height: STATUS_BAR });
-    expect(strip).toHaveProp('pointerEvents', 'none');
+    await waitFor(() => expect(flat(strip()?.props.style).backgroundColor).toBe(colors.background));
+    expect(flat(strip()?.props.style).height).toBe(STATUS_BAR);
+    await scrollTo(200);
+    await waitFor(() => expect(flat(strip()?.props.style).backgroundColor).toBe(hero.base.colors[0]));
     await scrollTo(0);
-    await waitFor(() => expect(screen.queryByTestId('home.statusBackdrop', hidden)).toBeNull());
+    await waitFor(() => expect(strip()).toBeNull());
   });
 });
 

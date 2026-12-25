@@ -62,7 +62,8 @@ describe('large text (font scale 2, 320 pt)', () => {
     );
     await startSignedIn('/', 'home.screen');
     // Client 2026-12-21: Home has no top bar; the hero carries the brand and the bell.
-    expect(screen.getByTestId('home.greeting.brand.text')).toHaveProp('maxFontSizeMultiplier', 1.5);
+    // 1.3, not 1.5 (2026-12-25): on the phone at 320 dp and the largest text 1.5 still cut it to "ApronHan…".
+    expect(screen.getByTestId('home.greeting.brand.text')).toHaveProp('maxFontSizeMultiplier', 1.3);
     expect(await screen.findByTestId('home.greeting.bell.count')).toHaveProp('maxFontSizeMultiplier', 1);
   });
 

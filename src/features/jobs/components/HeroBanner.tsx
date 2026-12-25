@@ -2,19 +2,12 @@
 // headline and a prompt box; "remove this header, hero should start from top, notification should be there"; "enlarge
 // the hero"). The Home hero now starts under the status bar and carries the top row itself: menu, brand, and the
 // bell (or Sign in). Under it: a small eyebrow, one big headline, a short line, the search pill, and up to three
-// popular searches. The background is a still navy-to-brand gradient with two soft glows that breathe very slowly;
-// nothing else moves (no aurora, ticker, tilt or ripple). Reduce Motion: fully still.
+// popular searches. The background is a still navy-to-brand gradient with two soft glows that breathe once, slowly,
+// and then rest (useBreathOnce); nothing else moves (no aurora, ticker, tilt or ripple). Reduce Motion: fully still.
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ReactNode, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Icon } from '@/components/ui/Icon';
@@ -22,6 +15,7 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { useContentTopInset } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AppText } from '@/components/ui/Text';
+import { useBreathOnce } from '@/components/ui/useBreathOnce';
 import { goToSignIn } from '@/features/auth/signInGate';
 import { useDrawerStore } from '@/features/navigation/drawerStore';
 import { NotificationBell } from '@/features/notifications/components/NotificationBell';
@@ -36,8 +30,8 @@ const BOTTOM_RADIUS = 28;
 const BRAND_HEIGHT = 24;
 const GLOW = 340;
 const GLOW_SMALL = 220;
-/** One breath of the glows: 7 s in, 7 s out. Slow enough to feel still. */
-const BREATH_MS = 7000;
+/** How much the glows dim at the deepest point of their breath. */
+const GLOW_DIP = 0.28;
 /** The headline grows at most 1.3x: at 2.0 it ate the screen (same cap as the subtitle). */
 const HEADLINE_MAX_SCALE = 1.3;
 /** A popular-search chip, and the skeleton that holds its place while the jobs load. */
@@ -76,21 +70,9 @@ export function HeroBanner({
 }: Props) {
   // What the Screen hands down: the status bar height, or 0 when the offline banner already took it.
   const topInset = useContentTopInset();
-  const reduceMotion = useReducedMotion();
   const openDrawer = useDrawerStore((s) => s.openDrawer);
-  const breath = useSharedValue(1);
-
-  useEffect(() => {
-    if (reduceMotion || paused) {
-      breath.set(withTiming(1, { duration: 400 }));
-      return;
-    }
-    breath.set(
-      withRepeat(withTiming(0.72, { duration: BREATH_MS, easing: Easing.inOut(Easing.sin) }), -1, true),
-    );
-  }, [breath, paused, reduceMotion]);
-
-  const glowStyle = useAnimatedStyle(() => ({ opacity: breath.get() }));
+  const breath = useBreathOnce(!paused);
+  const glowStyle = useAnimatedStyle(() => ({ opacity: 1 - GLOW_DIP * breath.get() }));
 
   return (
     <View testID={testID} style={[styles.hero, { paddingTop: topInset + spacing['2'] }]}>
@@ -117,7 +99,7 @@ export function HeroBanner({
             style={StyleSheet.absoluteFill}
           />
         </Animated.View>
-        <Animated.View style={[styles.glowSmall, glowStyle]}>
+        <Animated.View testID={`${testID}.glow`} style={[styles.glowSmall, glowStyle]}>
           <LinearGradient
             colors={[withAlpha(hero.blobs[2], 0.45), withAlpha(hero.blobs[2], 0)]}
             start={{ x: 0.8, y: 0.9 }}

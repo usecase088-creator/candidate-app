@@ -23,6 +23,7 @@ export const PUSHED_SCREEN_TITLES = {
   'apply/[jobId]/form': 'Application form',
   'apply/[jobId]/upload': 'Upload your CV',
   'dev-ui': 'Dev UI',
+  '+not-found': 'Page not found',
 } as const;
 
 export type PushedScreen = keyof typeof PUSHED_SCREEN_TITLES;

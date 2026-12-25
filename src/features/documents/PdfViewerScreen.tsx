@@ -4,7 +4,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Pdf from 'react-native-pdf';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -19,6 +18,7 @@ import { isOpenableLink } from '@/features/jobs/logic/deadline';
 import { PUSHED_SCREEN_TITLES } from '@/features/navigation/pushedScreens';
 import { colors, spacing } from '@/theme/tokens';
 
+import Pdf from './Pdf';
 import { sharePdf } from './sharePdf';
 
 const SHARE = { ios: 'square.and.arrow.up', android: 'share', web: 'share' } as const;

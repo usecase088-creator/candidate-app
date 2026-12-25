@@ -4,7 +4,7 @@
 import { StyleSheet, Text } from 'react-native';
 
 import { ContentTopInsetContext } from '@/components/ui/Screen';
-import { fireEvent, renderWithProviders, screen } from '@/test/render';
+import { act, fireEvent, renderWithProviders, screen } from '@/test/render';
 import { hero as heroColors, spacing } from '@/theme/tokens';
 
 import { HeroBanner, POPULAR_CHIP_HEIGHT } from '../HeroBanner';
@@ -89,5 +89,41 @@ describe('HeroBanner: the top inset', () => {
     mockInsets.top = 47;
     await renderWithProviders(<ContentTopInsetContext.Provider value={0}>{hero()}</ContentTopInsetContext.Provider>);
     expect(flat(screen.getByTestId('home.hero').props.style).paddingTop).toBe(spacing['2']);
+  });
+});
+
+// Measured on the phone 2026-12-25: the glows breathed for ever, so Home redrew 60 times a second with nobody touching it.
+describe('HeroBanner: the glows breathe once, then rest', () => {
+  type Glow = { props: { jestAnimatedStyle?: { value: { opacity?: number } } } };
+  // Both glows share one animated style; Reanimated's Jest build reports its live value on the last view that uses it.
+  const opacity = () =>
+    (screen.getByTestId('home.hero.glow', { includeHiddenElements: true }) as unknown as Glow).props.jestAnimatedStyle?.value
+      .opacity;
+  const pass = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('dims and comes back within ten seconds, and does not move again', async () => {
+    await renderWithProviders(hero());
+    await pass(4000);
+    expect(opacity()).toBeLessThan(0.8);
+    await pass(6000);
+    for (let i = 0; i < 8; i++) {
+      expect(opacity()).toBeCloseTo(1, 5);
+      await pass(1700);
+    }
+  });
+
+  it('coming back to Home does not start it again', async () => {
+    const view = await renderWithProviders(hero());
+    await pass(4000);
+    expect(opacity()).toBeLessThan(0.8);
+    await pass(6000);
+    await view.rerender(hero({ paused: true }));
+    await pass(1000);
+    await view.rerender(hero({ paused: false }));
+    await pass(4000);
+    expect(opacity()).toBeCloseTo(1, 5);
   });
 });

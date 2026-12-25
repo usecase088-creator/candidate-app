@@ -47,6 +47,7 @@ export const MATERIAL_GLYPHS = {
   info: 0xe88e,
   key: 0xe73c,
   link: 0xe157,
+  link_off: 0xe16f,
   location_on: 0xe0c8,
   lock: 0xe897,
   logout: 0xe9ba,
