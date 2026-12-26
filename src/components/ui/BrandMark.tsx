@@ -40,8 +40,11 @@ export function BrandMark({ testID, size = 28, wordmark = true, textStyle }: Bra
           weight="bold"
           color="primary"
           numberOfLines={1}
-          // 1.5 cut it ("ApronHan…") between the menu and the bell at 320 dp with the largest text.
+          // At 320 dp with the largest text it was cut ("ApronHan…") between the menu and the bell, and beside the wider
+          // Sign in button: a lower cap, and it shrinks to its room instead of being cut.
           maxFontSizeMultiplier={1.3}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
           style={[styles.wordmark, textStyle]}
         >
           ApronHanger

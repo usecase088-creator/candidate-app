@@ -32,5 +32,7 @@ describe('BrandMark', () => {
   it('the name grows at most 1.3x, so it is not cut on a narrow phone with the largest text', async () => {
     await renderWithProviders(<BrandMark testID="brand" />);
     expect(screen.getByTestId('brand.text')).toHaveProp('maxFontSizeMultiplier', 1.3);
+    // Beside the guest's Sign in button there is less room still: it shrinks to fit.
+    expect(screen.getByTestId('brand.text')).toHaveProp('adjustsFontSizeToFit', true);
   });
 });
