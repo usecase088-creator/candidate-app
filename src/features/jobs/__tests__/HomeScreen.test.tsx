@@ -114,6 +114,8 @@ describe('Home: hero from the top (client 2026-12-21)', () => {
     expect(screen.getByTestId('home.hero.eyebrow')).toHaveTextContent('Verified hospitals · Live openings');
     const headline = screen.getByRole('header', { name: 'Your next clinical role, curated for you.' });
     expect(flat(headline.props.style)).toMatchObject({ color: hero.ink, fontSize: 38 });
+    // "you." never stands alone on the last line.
+    expect(screen.getByText(/for\u00A0you\.$/, { normalizer: (text) => text })).toBeOnTheScreen();
     expect(flat(screen.getByText('curated').props.style).color).toBe(hero.accent);
     const subtitle = screen.getByText(
       'Browse verified healthcare openings across India. Salary disclosed, credentials checked.',

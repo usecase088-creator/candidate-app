@@ -138,7 +138,7 @@ export function HeroBanner({
           "What's your next clinical role?"
         ) : (
           <>
-            Your next clinical role, <Text style={styles.curated}>curated</Text> for you.
+            Your next clinical role, <Text style={styles.curated}>curated</Text>{' for\u00A0you.'}
           </>
         )}
       </AppText>

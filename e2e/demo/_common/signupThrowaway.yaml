@@ -134,4 +134,4 @@ appId: work.apronhanger.candidate.dev
     visible:
       id: home.screen
     timeout: 20000
-- assertVisible: Your next clinical role, curated for you.
+- assertVisible: Your next clinical role, curated for.you.

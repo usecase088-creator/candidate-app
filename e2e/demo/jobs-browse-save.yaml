@@ -3,7 +3,7 @@ appId: work.apronhanger.candidate.dev
 - runFlow: _common/login.yaml
 - runFlow: _demo/start-jobs-browse-save.yaml
 - runFlow: _demo/cap-jobs-browse-save-1.yaml
-- assertVisible: Your next clinical role, curated for you.
+- assertVisible: Your next clinical role, curated for.you.
 - runFlow: _demo/pause-1200.yaml
 - scrollUntilVisible:
     element:
