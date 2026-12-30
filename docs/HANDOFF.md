@@ -1,15 +1,17 @@
-# Handoff (updated 2026-12-30: header, start speed and idle drawing, preview build a8f055fd; earlier: 3b3b9b55)
+# Handoff (updated 2026-12-30: blue-to-black hero, no long dashes, edge fixes, preview build 963e636c; earlier: a8f055fd)
 
 Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
 
 ## Where we are
 
-- **2026-12-30, later (hero, dashes, edges; D37 point 17): in `main`, NOT in a preview build yet** (`a8f055fd` is older).
-  Seen on the Realme with the dev build. Edge faults fixed: sheen sliver in the corner of primary buttons, too dark
+- **2026-12-30, later (hero, dashes, edges; D37 point 17): preview build `963e636c-a509-49bf-b04e-57dec82a887e`** from
+  `ce547a9` (staging, arm64-v8a), APK https://expo.dev/artifacts/eas/2a2-iCy4SVa3qJk8F3mpWdp1y45dHPhwfakbE9Ns8u4.apk , copy in
+  `C:/dev/ah-builds/`, installed on Raj's phone (hash checked). `npm run check` green (197 suites, 2754 tests).
+  Edge faults fixed: sheen sliver in the corner of primary buttons, too dark
   line under the My profile header, Sign out card touching the card above, tab labels 3 dp from the screen edge, guest
   "Sign in" above the title line, hero menu and bell 6 dp inside the text edge. Not checked: 3-button navigation (the
-  Realme ignores the adb switch) and iPhone. The screenshots in `docs/client/send/` show the old hero.
-  **Next:** Raj OKs the hero, then one more preview build (ask first).
+  Realme ignores the adb switch) and iPhone. The client doc has eight new screenshots.
+  Maestro on this code: only auth-login rerun (pass). **Next:** Raj sends the APK, the doc and the WhatsApp text.
 
 - **2026-12-30 (header, start, idle; D37 point 16):** preview build **`a8f055fd-9a8b-4435-9fe9-fbe163968805`** from `91f8dc7`
   (staging, arm64-v8a), APK https://expo.dev/artifacts/eas/pOmVinXWEcmf4JBPqC0cx6XLSGimXtSi_3WMqM50bwA.apk , copy in
