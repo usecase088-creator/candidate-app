@@ -158,15 +158,18 @@ export function ProfileHubScreen() {
         </ListGroup>
         {/* D36 item 1: the website footer's links, at the end of Profile (like Zomato and District). */}
         <MoreLinks />
-        <ListGroup testID="profile.group.signout" separatorInset={ROW_INSET}>
-          <ListRow
-            testID="profile.signout"
-            title="Sign out"
-            leading={lead(ICONS.signOut, colors.mutedForeground)}
-            trailing="none"
-            onPress={() => void signOut('user')}
-          />
-        </ListGroup>
+        {/* No header of its own, so it brings the gap (it touched the card above). */}
+        <View testID="profile.signout.wrap" style={styles.signOut}>
+          <ListGroup testID="profile.group.signout" separatorInset={ROW_INSET}>
+            <ListRow
+              testID="profile.signout"
+              title="Sign out"
+              leading={lead(ICONS.signOut, colors.mutedForeground)}
+              trailing="none"
+              onPress={() => void signOut('user')}
+            />
+          </ListGroup>
+        </View>
 
         <AboutFooter />
       </ScrollView>
@@ -176,6 +179,7 @@ export function ProfileHubScreen() {
 
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingTop: spacing['4'], paddingBottom: spacing['6'] },
+  signOut: { marginTop: spacing['4'] },
   flex: { flex: 1, gap: spacing['1'] },
   inset: { paddingHorizontal: spacing['4'] },
   card: {

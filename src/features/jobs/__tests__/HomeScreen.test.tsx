@@ -113,10 +113,10 @@ describe('Home: hero from the top (client 2026-12-21)', () => {
     expect(screen.queryByTestId('home.hero.canvas', { includeHiddenElements: true })).toBeNull();
     expect(screen.getByTestId('home.hero.eyebrow')).toHaveTextContent('Verified hospitals · Live openings');
     const headline = screen.getByRole('header', { name: 'Your next clinical role, curated for you.' });
-    expect(flat(headline.props.style)).toMatchObject({ color: hero.ink, fontSize: 32 });
+    expect(flat(headline.props.style)).toMatchObject({ color: hero.ink, fontSize: 38 });
     expect(flat(screen.getByText('curated').props.style).color).toBe(hero.accent);
     const subtitle = screen.getByText(
-      'Browse verified healthcare openings across India\u00A0— salary disclosed, credentials checked.',
+      'Browse verified healthcare openings across India. Salary disclosed, credentials checked.',
     );
     expect(flat(subtitle.props.style).color).toBe(hero.inkSoft);
     // No fixed heights on the hero: it grows with the text (font scale 2).
@@ -167,7 +167,7 @@ describe('Home: hero from the top (client 2026-12-21)', () => {
 
   // Raj 2026-12-19: app-friendly, less height. The three-row website card (≈174 pt) became one pill, like the
   // big consumer apps: magnifier, one prompt, a round brand arrow. Still one button that opens Search.
-  it('the search is one 52-pt pill with a prompt and a round brand arrow, with depth', async () => {
+  it('the hero search is one dark 52-pt pill (client reference: a dark prompt box) with a prompt and a round white arrow', async () => {
     installJobsBackend({ jobs: [nurse] });
     await home();
     await screen.findByTestId('job.card.n1');
@@ -179,15 +179,19 @@ describe('Home: hero from the top (client 2026-12-21)', () => {
     expect(flat(search.props.style)).toMatchObject({
       minHeight: 52,
       borderRadius: radius.full,
-      boxShadow: shadows.pop,
+      backgroundColor: hero.searchFill,
+      borderColor: hero.searchBorder,
     });
     const cta = flat(screen.getByTestId('home.search.cta').props.style);
     expect(cta).toMatchObject({
       width: 36,
       height: 36,
       borderRadius: radius.full,
-      backgroundColor: colors.brand,
+      backgroundColor: hero.ink,
     });
+    // The prompt is light on the dark pill.
+    const hint = screen.getByTestId('home.search.hint.text', { includeHiddenElements: true });
+    expect(flat(hint.props.style).color).toBe(hero.inkSoft);
   });
 
   it('the three tiles are white cards with depth (D33: radius 16, card shadow), the same min height, icons on top', async () => {
@@ -825,7 +829,7 @@ describe('Home: insights row (client 2026-12-21: profile views and applies match
     const row = await screen.findByTestId('home.insights');
     expect(within(row).getByTestId('home.insights.views.value')).toHaveTextContent('0');
     expect(within(row).getByTestId('home.insights.views')).toHaveTextContent(/No views yet/);
-    expect(within(row).getByTestId('home.insights.applies.value')).toHaveTextContent('—');
+    expect(within(row).getByTestId('home.insights.applies.value')).toHaveTextContent('-');
   });
 
   it('a backend without the endpoint, or a guest: no row', async () => {

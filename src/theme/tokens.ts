@@ -141,8 +141,8 @@ export const fontSizes = {
   xl: { fontSize: 17, lineHeight: 22 },
   '2xl': { fontSize: 20, lineHeight: 26 },
   '3xl': { fontSize: 26, lineHeight: 32 },
-  /** Client 2026-12-21: the Home hero headline only (a calm, bold banner). */
-  '4xl': { fontSize: 32, lineHeight: 38 },
+  /** Client 2026-12-21: the Home hero headline only (a calm, bold banner; 2026-12-30 larger). */
+  '4xl': { fontSize: 38, lineHeight: 42 },
 } as const;
 
 /** Large titles use tight tracking (website: -0.02em on h1-h4; Inter needs it from 20 pt up). */
@@ -219,19 +219,23 @@ export const ICON_BUTTON = 44;
 export const touchSlop = (size: number) => Math.max(0, Math.ceil((MIN_TOUCH - size) / 2));
 
 /**
- * Client 2026-12-19: the living Home hero (HeroAurora). Navy base in the brand family (135deg), soft aurora blobs and
- * light ink on it. Appended on purpose: nothing above changes.
+ * The Home hero. Raj 2026-12-30, from the client's reference: one bright colour at the top melting straight down into
+ * near-black (vertical), light ink, a dark search pill. White is AA on every stop; the soft ink from the third on.
  */
 export const hero = {
-  base: { colors: ['#0A1328', '#13244A', '#1D4FB8'], locations: [0, 0.55, 1] },
-  /** Aurora blob centres (radial, fading to transparent). */
-  blobs: ['#326AD9', '#5AA9F2', '#6C5CE7'],
+  base: {
+    colors: ['#2B66DC', '#1D4FC4', '#0F2F86', '#071540', '#05070D'],
+    locations: [0, 0.2, 0.4, 0.57, 0.74],
+  },
+  /** The search pill on the black part, with a white arrow button. */
+  searchFill: 'rgba(156,194,255,0.13)',
+  searchBorder: 'rgba(156,194,255,0.30)',
   ink: '#FFFFFF',
   inkSoft: 'rgba(255,255,255,0.78)',
   /** The italic "curated" accent on navy (brand blue is too dark there). */
   accent: '#9CC2FF',
-  chipFill: 'rgba(255,255,255,0.14)',
-  chipBorder: 'rgba(255,255,255,0.25)',
+  chipFill: 'rgba(156,194,255,0.09)',
+  chipBorder: 'rgba(156,194,255,0.18)',
   chipInkSoft: 'rgba(255,255,255,0.72)',
   chipDot: '#7FD1FF',
   /** Ticker edge mask (alpha only): chips fade in over the first and last 8% of the row. */

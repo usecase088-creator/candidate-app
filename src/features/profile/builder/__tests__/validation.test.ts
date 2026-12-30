@@ -36,7 +36,7 @@ describe('step 1: medical work profile', () => {
       'Years of experience must be 0 or more',
     );
     expect(validateStep(1, draft({ role: NURSE, yearsExperience: 61 }))).toBe(
-      'Years of experience seems too high — check the value',
+      'Years of experience seems too high, check the value',
     );
   });
   it('doctors and dentists need a specialty', () => {

@@ -142,7 +142,7 @@ const clampStep = (n: number) => (Number.isInteger(n) ? Math.min(Math.max(n, 0),
 
 /** Website formatResponseValue, with an empty answer shown as unanswered. */
 function formatAnswer(value: unknown): string {
-  if (value === undefined || value === null || value === '') return '—';
+  if (value === undefined || value === null || value === '') return '-';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   return String(value);
 }
@@ -341,7 +341,7 @@ function Builder({
       const { done, failed } = await uploadWaiting();
       // Website: a failed upload is not fatal; the profile is saved without the attachments.
       if (failed) {
-        toast.show('Could not upload documents to cloud — profile will be saved without the attachments.', {
+        toast.show('Could not upload documents to cloud. Profile will be saved without the attachments.', {
           variant: 'error',
         });
       }
@@ -685,7 +685,7 @@ function Review({ draft, apply }: { draft: Draft; apply?: ApplyReview }) {
             <AppText variant="caption" color="mutedForeground">
               {label}
             </AppText>
-            <AppText testID={`builder.review.${key}`}>{value || '—'}</AppText>
+            <AppText testID={`builder.review.${key}`}>{value || '-'}</AppText>
           </View>
         </Fragment>
       ))}

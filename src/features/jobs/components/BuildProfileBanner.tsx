@@ -52,7 +52,7 @@ export function BuildProfileBanner(props: Props) {
           <AppText variant="caption" weight="regular" color="mutedForeground" maxFontSizeMultiplier={1.5}>
             {guest
               ? 'Create your candidate profile to get verified, unlock one-click applications, and get discovered by top hospitals.'
-              : "Fill the detailed form once — we'll generate your CV and unlock Quick Apply on every job."}
+              : "Fill the detailed form once and we'll generate your CV and unlock Quick Apply on every job."}
           </AppText>
         </View>
         <PressableScale

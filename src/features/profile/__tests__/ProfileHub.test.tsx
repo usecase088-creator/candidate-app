@@ -6,7 +6,7 @@ import { useFonts } from 'expo-font';
 import * as WebBrowser from 'expo-web-browser';
 import { act, fireEvent, screen, waitFor, within , renderRouter } from 'expo-router/testing-library';
 import { http, HttpResponse } from 'msw';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 
 import { useSession } from '@/features/auth/sessionStore';
 import { ABOUT_URL, CODE_OF_CONDUCT_URL, PRIVACY_URL, TERMS_URL } from '@/lib/site';
@@ -16,6 +16,7 @@ import { installJobsBackend } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
 import { appRoutes } from '@/test/appRoutes';
+import { spacing } from '@/theme/tokens';
 
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
@@ -62,6 +63,13 @@ describe('Profile hub', () => {
     );
     expect(screen.getByTestId('profile.group.more.header')).toHaveTextContent('More');
     expect(screen.getByTestId('profile.signout')).toHaveTextContent('Sign out');
+  });
+
+  // Edge check 2026-12-30: with no header of its own the Sign out card touched the More card above it.
+  it('Sign out is its own card, with a gap above it', async () => {
+    installJobsBackend({ me: applicantMe });
+    await openHub();
+    expect(StyleSheet.flatten(screen.getByTestId('profile.signout.wrap').props.style).marginTop).toBe(spacing['4']);
   });
 
   it('View / edit profile opens My profile with the full profile', async () => {

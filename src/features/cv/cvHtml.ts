@@ -40,7 +40,7 @@ function sectionBody(s: CvSection): string {
         .join('');
     case 'procedures':
       return `<div class="procs">${s.items
-        .map((i) => `<div>${escapeHtml(i.heading)}${i.tag ? ` — ${escapeHtml(i.tag)}` : ''}</div>`)
+        .map((i) => `<div>${escapeHtml(i.heading)}${i.tag ? `: ${escapeHtml(i.tag)}` : ''}</div>`)
         .join('')}</div>`;
     case 'skills':
       return s.items

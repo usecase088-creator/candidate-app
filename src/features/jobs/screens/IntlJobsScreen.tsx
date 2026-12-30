@@ -67,7 +67,7 @@ export function IntlJobsList({ embedded = false }: { embedded?: boolean }) {
           testID="intl"
           tone="intl"
           icon={GLOBE_ICON}
-          subtitle="Verified international listings — salary disclosed, visa status included."
+          subtitle="Verified international listings. Salary disclosed, visa status included."
         />
       )}
       <View style={styles.header}>
@@ -182,7 +182,7 @@ const IntlRow = memo(function IntlRow({ job, onOpen }: { job: IntlJob; onOpen: (
           tabular
           numberOfLines={2}
         >
-          {job.payscale || '—'}
+          {job.payscale || '-'}
         </AppText>
         {requirements ? (
           <AppText variant="secondary" color="mutedForeground" numberOfLines={2}>

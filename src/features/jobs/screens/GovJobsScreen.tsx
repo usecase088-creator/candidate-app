@@ -104,7 +104,7 @@ export function GovJobsList({ embedded = false }: { embedded?: boolean }) {
           testID="gov"
           tone="gov"
           icon={GOV_ICON}
-          subtitle="Latest notifications — AIIMS, UPSC, State PSC, and more."
+          subtitle="Latest notifications: AIIMS, UPSC, State PSC, and more."
         />
       )}
       <View style={styles.header}>

@@ -25,7 +25,7 @@ describe('formatExp', () => {
   ])('%s to %s', (min, max, out) => expect(formatExp(min, max)).toBe(out));
 
   it('shows a dash when the backend has no numbers (the website would print NaN)', () => {
-    expect(formatExp(null, undefined)).toBe('—');
+    expect(formatExp(null, undefined)).toBe('-');
   });
 });
 
@@ -44,8 +44,8 @@ describe('experienceStat (job details side card)', () => {
   });
   it('falls back to the free-text experience, then a dash', () => {
     expect(experienceStat({ experienceMin: 0, experienceMax: 0, experience: '2+ years' })).toBe('2+ years');
-    expect(experienceStat({ experienceMin: null, experienceMax: null, experience: null })).toBe('—');
-    expect(experienceStat({ experienceMin: 0, experienceMax: 0 })).toBe('—');
+    expect(experienceStat({ experienceMin: null, experienceMax: null, experience: null })).toBe('-');
+    expect(experienceStat({ experienceMin: 0, experienceMax: 0 })).toBe('-');
   });
 });
 

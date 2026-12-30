@@ -307,7 +307,7 @@ function SectionBody({ section: s }: { section: CvSection }) {
         <View style={styles.procedures}>
           {s.items.map((item, i) => (
             <AppText key={key(i)} testID={key(i)} tabular style={[TYPE.meta, styles.procedure]}>
-              {item.tag ? `${item.heading} — ${item.tag}` : item.heading}
+              {item.tag ? `${item.heading}: ${item.tag}` : item.heading}
             </AppText>
           ))}
         </View>

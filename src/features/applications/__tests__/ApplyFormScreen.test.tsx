@@ -164,7 +164,7 @@ describe('Apply with the structured form: the form', () => {
     await answerAll();
     expect(screen.getByTestId('builder.review.answer.q_license')).toHaveTextContent('Yes');
     expect(screen.getByTestId('builder.review.answer.q_shift')).toHaveTextContent('Evening');
-    expect(screen.getByTestId('builder.review.answer.q_notes')).toHaveTextContent('—');
+    expect(screen.getByTestId('builder.review.answer.q_notes')).toHaveTextContent('-');
   });
 });
 

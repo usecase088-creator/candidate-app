@@ -289,7 +289,7 @@ describe('buildCvHtml: a printed resume, not a web page', () => {
   });
 
   it('lays procedures out as a two-column plain list', () => {
-    expect(html).toMatch(/class="procs"[\s\S]*Angiography — 850/);
+    expect(html).toMatch(/class="procs"[\s\S]*Angiography: 850/);
   });
 
   // Client 2026-12-21: "hazy". An A4 page shrunk to a phone screen washed out the light grey 9 pt lines. Text is

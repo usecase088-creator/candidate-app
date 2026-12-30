@@ -10,7 +10,7 @@ export function formatLPA(min: number, max: number): string {
 
 /** The website prints NaN when the backend has no numbers; the app prints a dash. */
 export function formatExp(min: Num, max: Num): string {
-  if (min == null || max == null) return '—';
+  if (min == null || max == null) return '-';
   if (min === max) return `${min} yr`;
   return `${min}–${max} yrs`;
 }
@@ -61,7 +61,7 @@ export function experienceStat(job: {
 }): string {
   const { experienceMin: min, experienceMax: max } = job;
   if (min != null && max != null && (min > 0 || max > 0)) return formatExp(min, max);
-  return job.experience || '—';
+  return job.experience || '-';
 }
 
 /** Website lib/renderHtml.ts. */

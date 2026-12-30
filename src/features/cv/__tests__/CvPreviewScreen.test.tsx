@@ -361,7 +361,7 @@ describe('CV preview', () => {
       installJobsBackend({ me: doctor });
       await open();
       const row = await screen.findByTestId('cv.entry.procedures.0');
-      expect(row).toHaveTextContent('Angiography — 850');
+      expect(row).toHaveTextContent('Angiography: 850');
       expect(StyleSheet.flatten(row.props.style)).toMatchObject({ width: '50%' });
     });
 

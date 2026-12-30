@@ -52,6 +52,8 @@ const LABEL_LEAN = 0.2;
  * scale with a one-step darker navy, and a spring back with a little overshoot.
  */
 export const SHEEN = { width: 0.35, skewDeg: 18, opacity: 0.18, sweepMs: 900, periodMs: 6000, sweeps: 3 } as const;
+/** How far the skewed band's corners reach past its box, per point of button height. */
+const SHEEN_LEAN = Math.tan((SHEEN.skewDeg * Math.PI) / 180) / 2;
 export const PRESS = { scale: 0.96, spring: { damping: 10, stiffness: 260, mass: 1 } } as const;
 const CHECK = { ios: 'checkmark', android: 'check', web: 'check' } as const;
 
@@ -252,12 +254,14 @@ export function Button({
     opacity: 1 - collapse.get(),
     transform: [{ translateX: leanX.get() }, { translateY: leanY.get() }],
   }));
-  // Off the left edge at 0, off the right edge at 1; the skew keeps its angle.
+  // Off the left edge at 0, off the right edge at 1, corners included (edge check 2026-12-30: a grey sliver stayed in
+  // the top-right corner between sweeps); the skew keeps its angle.
   const shineStyle = useAnimatedStyle(() => {
     const w = width.get();
+    const lean = SHEEN_LEAN * height.get();
     return {
       transform: [
-        { translateX: interpolate(shine.get(), [0, 1], [-SHEEN.width * w, w]) },
+        { translateX: interpolate(shine.get(), [0, 1], [-SHEEN.width * w - lean, w + lean]) },
         { skewX: `${SHEEN.skewDeg}deg` },
       ],
     };

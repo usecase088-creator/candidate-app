@@ -1,10 +1,10 @@
 // Client-eye review 2026-12-25: on a cold start the hero drew without its Popular row and grew ~48 pt when the jobs
 // landed. While they load, three chip-shaped skeletons hold the row's height. And the hero clears exactly the top
 // inset its Screen hands down (0 when the offline banner already took it).
-import { StyleSheet, Text } from 'react-native';
+import { processColor, StyleSheet, Text } from 'react-native';
 
 import { ContentTopInsetContext } from '@/components/ui/Screen';
-import { act, fireEvent, renderWithProviders, screen } from '@/test/render';
+import { fireEvent, renderWithProviders, screen } from '@/test/render';
 import { hero as heroColors, spacing } from '@/theme/tokens';
 
 import { HeroBanner, POPULAR_CHIP_HEIGHT } from '../HeroBanner';
@@ -92,38 +92,27 @@ describe('HeroBanner: the top inset', () => {
   });
 });
 
-// Measured on the phone 2026-12-25: the glows breathed for ever, so Home redrew 60 times a second with nobody touching it.
-describe('HeroBanner: the glows breathe once, then rest', () => {
-  type Glow = { props: { jestAnimatedStyle?: { value: { opacity?: number } } } };
-  // Both glows share one animated style; Reanimated's Jest build reports its live value on the last view that uses it.
-  const opacity = () =>
-    (screen.getByTestId('home.hero.glow', { includeHiddenElements: true }) as unknown as Glow).props.jestAnimatedStyle?.value
-      .opacity;
-  const pass = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
-
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
-
-  it('dims and comes back within ten seconds, and does not move again', async () => {
+// Raj 2026-12-30 (client reference: one bright colour at the top melting straight into black, minimal). The two round
+// glows showed as hard-edged discs on the phone; they and their breathing are gone, so the hero never animates.
+describe('HeroBanner: blue at the top, black at the bottom', () => {
+  it('one still vertical gradient, no glows', async () => {
     await renderWithProviders(hero());
-    await pass(4000);
-    expect(opacity()).toBeLessThan(0.8);
-    await pass(6000);
-    for (let i = 0; i < 8; i++) {
-      expect(opacity()).toBeCloseTo(1, 5);
-      await pass(1700);
-    }
+    const base = screen.getByTestId('home.hero.base', { includeHiddenElements: true });
+    expect(base.props.colors).toEqual(heroColors.base.colors.map((c) => processColor(c)));
+    expect(base.props.startPoint).toEqual([0, 0]);
+    expect(base.props.endPoint).toEqual([0, 1]);
+    expect(screen.queryByTestId('home.hero.glow', { includeHiddenElements: true })).toBeNull();
   });
 
-  it('coming back to Home does not start it again', async () => {
-    const view = await renderWithProviders(hero());
-    await pass(4000);
-    expect(opacity()).toBeLessThan(0.8);
-    await pass(6000);
-    await view.rerender(hero({ paused: true }));
-    await pass(1000);
-    await view.rerender(hero({ paused: false }));
-    await pass(4000);
-    expect(opacity()).toBeCloseTo(1, 5);
+  it('the round menu and bell line up with the text edge, not with their larger touch area', async () => {
+    await renderWithProviders(hero({ signedIn: true }));
+    const row = screen.getByTestId('home.hero.menu').parent;
+    expect(flat(row?.props.style).marginLeft).toBe(-6);
+    expect(flat(screen.getByTestId('home.hero.bell.wrap').props.style).marginRight).toBe(-6);
+  });
+
+  it('leaves open colour between the top row and the greeting', async () => {
+    await renderWithProviders(hero());
+    expect(flat(screen.getByTestId('home.hero.eyebrow').props.style).marginTop).toBeGreaterThanOrEqual(56);
   });
 });

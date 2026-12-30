@@ -54,6 +54,8 @@ export function TopBar({ title }: { title?: string }) {
           variant="secondary"
           size="sm"
           fullWidth={false}
+          // A hugging button sits at the top of its row by default: 5 pt above the title (edge check 2026-12-30).
+          align="center"
           // Brand and button share 320 pt at font scale 2: the label grows at most 1.3 times.
           maxFontSizeMultiplier={1.3}
           onPress={() => goToSignIn()}

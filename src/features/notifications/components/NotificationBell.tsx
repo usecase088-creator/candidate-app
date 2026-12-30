@@ -15,7 +15,7 @@ const RING = 36;
 type Props = {
   /** Default `topbar.notifications` (the tab header). The Home hero passes its own. */
   testID?: string;
-  /** On the navy Home hero: light glass ring and a white bell. */
+  /** On the blue Home hero: light glass ring, a white bell and a white count (a blue one vanished into the blue). */
   onDark?: boolean;
 };
 
@@ -41,12 +41,12 @@ export function NotificationBell({ testID = 'topbar.notifications', onDark = fal
           size={18}
         />
         {unread > 0 ? (
-          <View testID={`${testID}.badge`} style={styles.badge} accessible={false}>
+          <View testID={`${testID}.badge`} style={[styles.badge, onDark && styles.badgeDark]} accessible={false}>
             <AppText
               testID={`${testID}.count`}
               variant="caption"
               weight="semibold"
-              color="brandForeground"
+              color={onDark ? 'brand' : 'brandForeground'}
               maxFontSizeMultiplier={1}
               allowFontScaling={false}
               numberOfLines={1}
@@ -81,6 +81,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  badgeDark: { backgroundColor: hero.ink, borderColor: hero.ink },
   // Website "-right-0.5 -top-0.5": on the ring's corner.
   badge: {
     position: 'absolute',

@@ -439,3 +439,10 @@ noted as out of scope but done for the relationship. Decided:
     once and rest (the endless loop drew ~59 frames a second on a still Home; now ~8, the rotating hint). The hidden tabs
     mount by themselves right after Home, one at a time (`useStagedTabs`), instead of all before the first frame. Unknown
     links open our own "Page not found" screen with the website's button, "Go to opportunities".
+17. **2026-12-30, hero colours, dashes and edges (Raj; replaces the hero look of 5 and the strip colour of 16):** the hero is
+    one still vertical fade, bright blue at the top to near-black (the client's own reference in blue), with open colour
+    above the greeting, a 38-pt semibold headline and a dark search pill with a white arrow. The two round glows are
+    gone. The strip behind the clock takes the hero's colour at that height (`logic/heroColor.ts`).
+    **No long dash (U+2014) in any text the app shows**, although the website has them: a full stop, comma or colon
+    instead, and "-" for an empty value (`src/test/__tests__/noLongDash.test.ts` guards it). Number ranges keep "–".
+    The tab bar keeps at least 8 dp under its labels when the phone reports no bottom safe area.

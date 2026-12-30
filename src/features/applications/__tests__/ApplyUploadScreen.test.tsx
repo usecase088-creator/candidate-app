@@ -105,7 +105,7 @@ describe('the form', () => {
     expect(await screen.findByText('Upload CV · Radiology Technician')).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Submit a PDF or Word document — this application uses your uploaded file, not the structured form.',
+        'Submit a PDF or Word document. This application uses your uploaded file, not the structured form.',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('apply.upload.name').props.value).toBe('Demo Applicant');

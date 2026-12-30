@@ -69,7 +69,7 @@ export function validateStep(step: number, s: Draft): string | null {
       if (!s.role) return 'Role is required';
       if (Number.isNaN(s.yearsExperience) || s.yearsExperience < 0)
         return 'Years of experience must be 0 or more';
-      if (s.yearsExperience > 60) return 'Years of experience seems too high — check the value';
+      if (s.yearsExperience > 60) return 'Years of experience seems too high, check the value';
       if ((isDoctor(s.role) || isDentist(s.role)) && !s.specialty.trim())
         return 'Primary specialty is required';
       return null;

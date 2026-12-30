@@ -559,7 +559,7 @@ describe('Profile builder: document vault', () => {
     await fireEvent.press(await screen.findByTestId('builder.submit'));
     expect(
       await screen.findByText(
-        'Could not upload documents to cloud — profile will be saved without the attachments.',
+        'Could not upload documents to cloud. Profile will be saved without the attachments.',
       ),
     ).toBeOnTheScreen();
     await waitFor(() => expect(puts).toHaveLength(1));

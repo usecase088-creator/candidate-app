@@ -133,7 +133,7 @@ describe('useQuickApply', () => {
       '"entity too large" from the server',
       500,
       { error: 'PayloadTooLargeError: request entity too large' },
-      'CV upload failed — file may be too large. Try a PDF under 4MB or use the form instead.',
+      'CV upload failed. File may be too large. Try a PDF under 4MB or use the form instead.',
     ],
   ])('%s shows the website sentence', async (_name, status, body, text) => {
     server.use(http.post(`${API}/api/applications`, () => HttpResponse.json(body, { status })));
@@ -312,7 +312,7 @@ describe('useApplyWithCv', () => {
       '"entity too large" from the server',
       500,
       { error: 'PayloadTooLargeError: request entity too large' },
-      'CV upload failed — file may be too large. Try a PDF under 4MB or use the form instead.',
+      'CV upload failed. File may be too large. Try a PDF under 4MB or use the form instead.',
     ],
   ])('applying: %s shows the website sentence', async (_name, status, body, message) => {
     installApplicationsBackend({ apps: [] });

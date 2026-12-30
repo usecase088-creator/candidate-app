@@ -8,10 +8,15 @@ const DEFAULT_HEIGHT = 49;
 /** Extra height per label point of growth: line height plus the gap between icon and label (set on the phone). */
 const EXTRA_PER_POINT = 3;
 
+/** Room under the labels on phones that report no bottom safe area (gesture bar hidden): they sat 3 dp from the glass. */
+export const MIN_BOTTOM_ROOM = 8;
+
+export const tabBarBottomRoom = (bottomInset: number) => Math.max(bottomInset, MIN_BOTTOM_ROOM);
+
 export function tabBarHeight(fontScale: number, bottomInset: number): number {
   const scale = Math.min(Math.max(fontScale, 1), TAB_LABEL_MAX_SCALE);
   const grown = TAB_LABEL_SIZE * (scale - 1);
-  return DEFAULT_HEIGHT + Math.ceil(grown * EXTRA_PER_POINT) + bottomInset;
+  return DEFAULT_HEIGHT + Math.ceil(grown * EXTRA_PER_POINT) + tabBarBottomRoom(bottomInset);
 }
 
 /**

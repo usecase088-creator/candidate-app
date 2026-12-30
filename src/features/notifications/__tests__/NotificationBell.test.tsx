@@ -8,7 +8,7 @@ import { API } from '@/test/msw/handlers';
 import { installJobsBackend } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
-import { colors } from '@/theme/tokens';
+import { colors, hero } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mock('expo-splash-screen', () => ({
@@ -59,6 +59,13 @@ describe('Notification bell in the top bar', () => {
       'accessibilityLabel',
       'Notifications, 3 unread',
     );
+  });
+
+  it('on the blue Home hero the count is blue on white (a blue badge vanished into the blue)', async () => {
+    setup(3);
+    await startSignedIn('/', 'home.screen');
+    expect(await screen.findByTestId('home.greeting.bell.badge')).toHaveStyle({ backgroundColor: hero.ink });
+    expect(screen.getByTestId('home.greeting.bell.count')).toHaveStyle({ color: colors.brand });
   });
 
   it('D32: the badge is brand, not red', async () => {

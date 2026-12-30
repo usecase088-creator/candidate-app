@@ -1,7 +1,7 @@
 import { useFonts } from 'expo-font';
 import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
-import { Alert, Dimensions, StyleSheet } from 'react-native';
+import { Alert, Dimensions, processColor, StyleSheet } from 'react-native';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { http, HttpResponse } from 'msw';
 
@@ -145,6 +145,10 @@ describe('Profile tab', () => {
       expect(screen.queryByTestId('profile.compactHeader', { includeHiddenElements: true })).toBeNull();
       const edge = screen.getByTestId('profile.scrollEdge', { includeHiddenElements: true });
       expect(edge.props.pointerEvents).toBe('none');
+      // Edge check 2026-12-30: it used the 50% modal dim, a hard dark line no other header has.
+      expect(screen.getByTestId('profile.scrollEdge.shade', { includeHiddenElements: true }).props.colors[0]).toBe(
+        processColor(colors.cardEdge),
+      );
     });
 
     // Review of 6b83470 (UX 14): "My CV" everywhere (the Profile hub row says it too), with the share icon of the CV
@@ -443,7 +447,7 @@ describe('Profile tab: website profile content', () => {
   it('M2: a salary that is not set shows a dash', async () => {
     installJobsBackend({ me: applicantMe });
     await openProfile();
-    expect(await screen.findByTestId('profile.stat.expectedCtc')).toHaveTextContent(/—.*Expected CTC/);
+    expect(await screen.findByTestId('profile.stat.expectedCtc')).toHaveTextContent(/-.*Expected CTC/);
   });
 });
 

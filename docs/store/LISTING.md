@@ -21,7 +21,7 @@ subtitle ≤ 30, promotional text ≤ 170, description ≤ 4000, keywords ≤ 10
 
 ## Google Play
 
-**Title (30 max):** `ApronHanger – Healthcare Jobs` (29) — alternative: `ApronHanger: Hospital Jobs` (26)
+**Title (30 max):** `ApronHanger: Healthcare Jobs` (28), alternative: `ApronHanger: Hospital Jobs` (26)
 
 **Short description (80 max):** `Find hospital jobs in India, build your CV and apply in one tap.` (64)
 

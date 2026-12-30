@@ -75,7 +75,7 @@ export function InsightsRow({ signedIn }: { signedIn: boolean }) {
         testID="home.insights.applies"
         icon={TARGET}
         label="Applies matched"
-        value={applications.matchAverage == null ? '—' : `${Math.round(applications.matchAverage)}%`}
+        value={applications.matchAverage == null ? '-' : `${Math.round(applications.matchAverage)}%`}
         caption={appliesCaption}
         accessibilityLabel={`Applies matched, ${
           applications.matchAverage == null ? 'no applies' : `${Math.round(applications.matchAverage)} percent average`

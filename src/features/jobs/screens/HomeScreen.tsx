@@ -9,7 +9,13 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  type SharedValue,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -46,6 +52,7 @@ import { useJobs, useMatchProfile, useRecommended } from '../hooks/useJobsData';
 import { queryView } from '../hooks/queryView';
 import { useNextUp } from '../hooks/useNextUp';
 import { useSavedIdSet, useToggleSave } from '../hooks/useSavedJobs';
+import { clockStripColor } from '../logic/heroColor';
 import { applyFilters, categoriesOf, DEFAULT_FILTERS } from '../logic/filter';
 import { popularRoles, topHospitals } from '../logic/homeRails';
 import { hintMaxChars, searchHints } from '../logic/searchHints';
@@ -136,12 +143,14 @@ export function HomeScreen() {
   const [chipsY, setChipsY] = useState<number | null>(null);
   // Client-eye review 2026-12-25: once the navy hero has scrolled out from behind the status bar, white content (and
   // later the white pinned bar) sits there, so the icons go dark again. From the first few points of scroll a strip
-  // covers what slides under the clock (header check, same day): navy over the hero, the page colour after it.
+  // covers what slides under the clock (header check, same day): the hero's own colour at that height, then the page's.
   const [heroHeight, setHeroHeight] = useState<number | null>(null);
   const [heroBehindStatusBar, setHeroBehindStatusBar] = useState(true);
   const [scrolled, setScrolled] = useState(false);
+  const scrollY = useSharedValue(0);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = e.nativeEvent.contentOffset.y;
+    scrollY.set(y);
     // The hero's own top padding: until then nothing has reached the clock and its gradient stays whole.
     const off = y > spacing['2'];
     if (off !== scrolled) setScrolled(off);
@@ -212,7 +221,6 @@ export function HomeScreen() {
           testID={signedIn ? 'home.greeting' : 'home.hero'}
           signedIn={signedIn}
           firstName={userName}
-          paused={!focused}
           loading={view === 'loading'}
           popular={popular}
           onPopular={searchFor}
@@ -374,7 +382,13 @@ export function HomeScreen() {
         refreshing={jobsQuery.isRefetching}
         onRefresh={onRefresh}
       />
-      {scrolled ? <StatusBackdrop testID="home.statusBackdrop" overHero={heroBehindStatusBar} /> : null}
+      {scrolled ? (
+        <StatusBackdrop
+          testID="home.statusBackdrop"
+          scrollY={scrollY}
+          heroHeight={heroHeight ?? HERO_HEIGHT_FALLBACK}
+        />
+      ) : null}
       {pinned && view === 'ready' ? (
         <PinnedBar testID="home.sticky">
           <View style={styles.stickySearch}>
@@ -399,7 +413,7 @@ export function HomeScreen() {
 /** D36 item 9: where the pinned bar appears before the chips row has been measured. */
 const PIN_AFTER_FALLBACK = 600;
 /** The hero's height before it has been measured (it is about this tall at font scale 1). */
-const HERO_HEIGHT_FALLBACK = 400;
+const HERO_HEIGHT_FALLBACK = 480;
 /**
  * D36 item 9: the white bar pinned over the top of the list. It clears the status bar itself (D37: no header above
  * it; client-eye review 2026-12-25: it sat under the clock), by what the Screen hands down.
@@ -418,19 +432,25 @@ function PinnedBar({ testID, children }: { testID: string; children: ReactNode }
   );
 }
 
-/** Behind the clock while Home is scrolled: the hero's navy, then the page colour, so nothing runs under the icons. */
-function StatusBackdrop({ testID, overHero }: { testID: string; overHero: boolean }) {
+/** Behind the clock while Home is scrolled, so nothing runs under the icons (its colour: clockStripColor). */
+function StatusBackdrop({
+  testID,
+  scrollY,
+  heroHeight,
+}: {
+  testID: string;
+  scrollY: SharedValue<number>;
+  heroHeight: number;
+}) {
   const topInset = useContentTopInset();
+  const tint = useAnimatedStyle(() => ({ backgroundColor: clockStripColor(scrollY.get(), topInset, heroHeight) }));
   return (
     <Animated.View
       testID={testID}
       entering={FadeIn.duration(120)}
       exiting={FadeOut.duration(120)}
       pointerEvents="none"
-      style={[
-        styles.statusBackdrop,
-        { height: topInset, backgroundColor: overHero ? hero.base.colors[0] : colors.background },
-      ]}
+      style={[styles.statusBackdrop, { height: topInset }, tint]}
     />
   );
 }
@@ -457,18 +477,23 @@ function SearchPill({
       accessibilityLabel="Search jobs by role, specialty or city"
       pressScale={0.98}
       onPress={onPress}
-      style={[styles.searchPill, compact && styles.searchPillCompact]}
+      style={[styles.searchPill, compact ? styles.searchPillCompact : styles.searchPillHero]}
     >
-      <Icon name={MAGNIFIER} tintColor={colors.mutedForeground} size={SEARCH_ICON} />
+      <Icon name={MAGNIFIER} tintColor={compact ? colors.mutedForeground : hero.ink} size={SEARCH_ICON} />
       {hints.length > 0 ? (
-        <RotatingPlaceholder testID={`${testID}.hint`} suggestions={hints} paused={paused} style={styles.flex} />
+        <RotatingPlaceholder testID={`${testID}.hint`} suggestions={hints} paused={paused} style={styles.flex} textStyle={styles.heroHint} />
       ) : (
-        <AppText color="placeholder" numberOfLines={1} maxFontSizeMultiplier={1.5} style={styles.flex}>
+        <AppText
+          color="placeholder"
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.5}
+          style={[styles.flex, !compact && styles.heroHint]}
+        >
           Search role, specialty or city
         </AppText>
       )}
-      <View testID={`${testID}.cta`} style={[styles.searchCta, compact && styles.searchCtaCompact]}>
-        <Icon name={ARROW} tintColor={colors.brandForeground} size={SEARCH_ICON} />
+      <View testID={`${testID}.cta`} style={[styles.searchCta, compact ? styles.searchCtaCompact : styles.searchCtaHero]}>
+        <Icon name={ARROW} tintColor={compact ? colors.brandForeground : colors.primary} size={SEARCH_ICON} />
       </View>
     </PressableScale>
   );
@@ -494,7 +519,7 @@ const MAGNIFIER = { ios: 'magnifyingglass', android: 'search', web: 'search' } a
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  // White glass pill on the navy hero: 52 pt, fully rounded, pop shadow.
+  // 52 pt, fully rounded: dark on the hero (client reference: a dark prompt box), white and smaller in the pinned bar.
   searchPill: {
     marginTop: spacing['4'],
     flexDirection: 'row',
@@ -508,8 +533,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: glass.border,
     backgroundColor: glass.fillSolid,
-    boxShadow: shadows.pop,
   },
+  searchPillHero: { borderColor: hero.searchBorder, backgroundColor: hero.searchFill },
+  searchCtaHero: { backgroundColor: hero.ink },
+  heroHint: { color: hero.inkSoft },
   searchPillCompact: { marginTop: 0, minHeight: SEARCH_PILL_COMPACT, boxShadow: shadows.soft },
   searchCtaCompact: { width: SEARCH_CTA_COMPACT, height: SEARCH_CTA_COMPACT },
   // D36 item 9: the pinned bar over the top of the list (white, soft shadow under it).

@@ -2,12 +2,11 @@
 // headline and a prompt box; "remove this header, hero should start from top, notification should be there"; "enlarge
 // the hero"). The Home hero now starts under the status bar and carries the top row itself: menu, brand, and the
 // bell (or Sign in). Under it: a small eyebrow, one big headline, a short line, the search pill, and up to three
-// popular searches. The background is a still navy-to-brand gradient with two soft glows that breathe once, slowly,
-// and then rest (useBreathOnce); nothing else moves (no aurora, ticker, tilt or ripple). Reduce Motion: fully still.
+// popular searches. Raj 2026-12-30 (the same reference, in blue and black): one bright blue at the top melts straight
+// down into black, with open colour above the greeting. It never moves; the round glows showed as hard discs.
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Icon } from '@/components/ui/Icon';
@@ -15,23 +14,20 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { useContentTopInset } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AppText } from '@/components/ui/Text';
-import { useBreathOnce } from '@/components/ui/useBreathOnce';
 import { goToSignIn } from '@/features/auth/signInGate';
 import { useDrawerStore } from '@/features/navigation/drawerStore';
 import { NotificationBell } from '@/features/notifications/components/NotificationBell';
 import { fontSizes, glass, headingLetterSpacing, hero, MIN_TOUCH, radius, spacing } from '@/theme/tokens';
-
-import { withAlpha } from './withAlpha';
 
 const MENU = { ios: 'line.3.horizontal', android: 'menu', web: 'menu' } as const;
 const SEARCH = { ios: 'magnifyingglass', android: 'search', web: 'search' } as const;
 /** The hero ends in a rounded edge (like the profile cover), not a fade into the page. */
 const BOTTOM_RADIUS = 28;
 const BRAND_HEIGHT = 24;
-const GLOW = 340;
-const GLOW_SMALL = 220;
-/** How much the glows dim at the deepest point of their breath. */
-const GLOW_DIP = 0.28;
+const RING = 36;
+const RING_INSET = (MIN_TOUCH - RING) / 2;
+/** Open colour between the top row and the greeting: it lets the blue breathe. */
+const OPEN_COLOUR = 64;
 /** The headline grows at most 1.3x: at 2.0 it ate the screen (same cap as the subtitle). */
 const HEADLINE_MAX_SCALE = 1.3;
 /** A popular-search chip, and the skeleton that holds its place while the jobs load. */
@@ -49,8 +45,6 @@ type Props = {
   /** The roles with the most open jobs; a tap searches that role. */
   popular: readonly string[];
   onPopular: (role: string) => void;
-  /** True while Home is not on screen: the glows hold still. */
-  paused?: boolean;
   /**
    * True while the jobs load (client-eye review 2026-12-25): chip skeletons hold the Popular row, so the hero does not
    * grow by a row when the roles arrive.
@@ -65,14 +59,11 @@ export function HeroBanner({
   search,
   popular,
   onPopular,
-  paused = false,
   loading = false,
 }: Props) {
   // What the Screen hands down: the status bar height, or 0 when the offline banner already took it.
   const topInset = useContentTopInset();
   const openDrawer = useDrawerStore((s) => s.openDrawer);
-  const breath = useBreathOnce(!paused);
-  const glowStyle = useAnimatedStyle(() => ({ opacity: 1 - GLOW_DIP * breath.get() }));
 
   return (
     <View testID={testID} style={[styles.hero, { paddingTop: topInset + spacing['2'] }]}>
@@ -88,25 +79,9 @@ export function HeroBanner({
           colors={hero.base.colors}
           locations={hero.base.locations}
           start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
+          end={{ x: 0, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
-        <Animated.View style={[styles.glow, glowStyle]}>
-          <LinearGradient
-            colors={[withAlpha(hero.blobs[1], 0.55), withAlpha(hero.blobs[1], 0)]}
-            start={{ x: 0.2, y: 0.1 }}
-            end={{ x: 0.8, y: 0.9 }}
-            style={StyleSheet.absoluteFill}
-          />
-        </Animated.View>
-        <Animated.View testID={`${testID}.glow`} style={[styles.glowSmall, glowStyle]}>
-          <LinearGradient
-            colors={[withAlpha(hero.blobs[2], 0.45), withAlpha(hero.blobs[2], 0)]}
-            start={{ x: 0.8, y: 0.9 }}
-            end={{ x: 0.2, y: 0.1 }}
-            style={StyleSheet.absoluteFill}
-          />
-        </Animated.View>
       </View>
 
       <View style={styles.topRow}>
@@ -125,7 +100,9 @@ export function HeroBanner({
           <BrandMark testID={`${testID}.brand`} size={BRAND_HEIGHT} textStyle={styles.brandText} />
         </View>
         {signedIn ? (
-          <NotificationBell testID={`${testID}.bell`} onDark />
+          <View testID={`${testID}.bell.wrap`} style={styles.bell}>
+            <NotificationBell testID={`${testID}.bell`} onDark />
+          </View>
         ) : (
           <PressableScale
             testID={`${testID}.signin`}
@@ -153,7 +130,7 @@ export function HeroBanner({
       <AppText
         testID={`${testID}.headline`}
         accessibilityRole="header"
-        weight="extrabold"
+        weight="semibold"
         maxFontSizeMultiplier={HEADLINE_MAX_SCALE}
         style={styles.headline}
       >
@@ -171,8 +148,7 @@ export function HeroBanner({
         maxFontSizeMultiplier={1.3}
         style={styles.subtitle}
       >
-        {/* A no-break space keeps the dash with "India" (review 2026-12-19: it dangled alone at a line end). */}
-        {'Browse verified healthcare openings across India\u00A0— salary disclosed, credentials checked.'}
+        Browse verified healthcare openings across India. Salary disclosed, credentials checked.
       </AppText>
 
       <View style={styles.search}>{search}</View>
@@ -241,36 +217,26 @@ const styles = StyleSheet.create({
   // No fixed height: the content sets it (320 pt, font scale 2); the gradient fills whatever it is.
   hero: {
     overflow: 'hidden',
-    backgroundColor: hero.base.colors[0],
+    backgroundColor: hero.base.colors[4],
     paddingHorizontal: spacing['4'],
     paddingBottom: spacing['6'],
     borderBottomLeftRadius: BOTTOM_RADIUS,
     borderBottomRightRadius: BOTTOM_RADIUS,
   },
   layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' },
-  glow: {
-    position: 'absolute',
-    top: -GLOW * 0.35,
-    right: -GLOW * 0.3,
-    width: GLOW,
-    height: GLOW,
-    borderRadius: GLOW / 2,
-    overflow: 'hidden',
+  // The round buttons are drawn smaller than their touch area: pulled out so the circles line up with the text edge.
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['2'],
+    minHeight: MIN_TOUCH,
+    marginLeft: -RING_INSET,
   },
-  glowSmall: {
-    position: 'absolute',
-    bottom: -GLOW_SMALL * 0.4,
-    left: -GLOW_SMALL * 0.25,
-    width: GLOW_SMALL,
-    height: GLOW_SMALL,
-    borderRadius: GLOW_SMALL / 2,
-    overflow: 'hidden',
-  },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['2'], minHeight: MIN_TOUCH },
+  bell: { marginRight: -RING_INSET },
   iconButton: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   iconRing: {
-    width: 36,
-    height: 36,
+    width: RING,
+    height: RING,
     borderRadius: radius.full,
     borderWidth: 1,
     borderColor: glass.darkBorder,
@@ -290,7 +256,7 @@ const styles = StyleSheet.create({
     backgroundColor: glass.darkFill,
   },
   inkText: { color: hero.ink },
-  eyebrow: { marginTop: spacing['6'], color: hero.inkSoft },
+  eyebrow: { marginTop: OPEN_COLOUR, color: hero.ink },
   headline: {
     marginTop: spacing['1'],
     ...fontSizes['4xl'],

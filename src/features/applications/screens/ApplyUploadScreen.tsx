@@ -190,7 +190,7 @@ function UploadForm({ job, me, onSubmitted }: ApplyReady) {
       <View style={styles.gap}>
         <AppText variant="heading">{`Upload CV · ${job.role}`}</AppText>
         <AppText color="mutedForeground">
-          Submit a PDF or Word document — this application uses your uploaded file, not the structured form.
+          Submit a PDF or Word document. This application uses your uploaded file, not the structured form.
         </AppText>
       </View>
 

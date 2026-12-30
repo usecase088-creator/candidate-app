@@ -47,6 +47,11 @@ afterEach(() => {
 });
 
 // Client review 2026-12-21: "add some animations to the buttons - make them stand out".
+// The band is skewed about its middle, so its top and bottom corners reach this much further than its box.
+const LEAN = Math.tan((SHEEN.skewDeg * Math.PI) / 180) * (48 / 2);
+const OFF_LEFT = -SHEEN.width * 200 - LEAN;
+const OFF_RIGHT = 200 + LEAN;
+
 describe('Button sheen (primary)', () => {
   it('a primary button carries a soft diagonal sheen band: 35% wide, skewed 18 degrees, white at 18%', async () => {
     await renderWithProviders(<Button testID="b" label="Go" onPress={() => {}} />);
@@ -60,9 +65,10 @@ describe('Button sheen (primary)', () => {
     });
     // It starts off the left edge (its own width), sweeps across in 900 ms and rests off the right edge until the next pass.
     await advance(16);
-    expect(animated(sheen).transform?.[0].translateX).toBeCloseTo(-SHEEN.width * 200, 0);
+    expect(animated(sheen).transform?.[0].translateX).toBeCloseTo(OFF_LEFT, 0);
     await advance(SHEEN.sweepMs - 16);
-    expect(sheen).toHaveAnimatedStyle({ transform: [{ translateX: 200 }, { skewX: `${SHEEN.skewDeg}deg` }] });
+    // Edge check 2026-12-30: parked at exactly 200 its skewed corner stayed visible as a grey sliver, top right.
+    expect(animated(sheen).transform?.[0].translateX).toBeCloseTo(OFF_RIGHT, 0);
     // Parked until the next pass, then sweeping again.
     await advance(SHEEN.periodMs - SHEEN.sweepMs + SHEEN.sweepMs / 2);
     const mid = animated(sheen).transform?.[0].translateX ?? NaN;
@@ -116,9 +122,9 @@ describe('Button sheen (primary)', () => {
     expect(mid).toBeLessThan(200);
     // ...and after it the band parks off the left edge and never moves again.
     await advance(SHEEN.sweepMs / 2 + SHEEN.periodMs);
-    expect(animated(sheen).transform?.[0].translateX).toBeCloseTo(-SHEEN.width * 200, 0);
+    expect(animated(sheen).transform?.[0].translateX).toBeCloseTo(OFF_LEFT, 0);
     await advance(SHEEN.periodMs * 3 + SHEEN.sweepMs / 2);
-    expect(animated(sheen).transform?.[0].translateX).toBeCloseTo(-SHEEN.width * 200, 0);
+    expect(animated(sheen).transform?.[0].translateX).toBeCloseTo(OFF_LEFT, 0);
   });
 
   it('sweeps again when the button becomes enabled again (loading done)', async () => {

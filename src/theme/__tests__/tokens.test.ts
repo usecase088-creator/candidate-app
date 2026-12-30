@@ -3,6 +3,7 @@ import {
   fonts,
   fontSizes,
   gradients,
+  hero,
   ICON_BUTTON,
   logoTints,
   MIN_TOUCH,
@@ -155,6 +156,18 @@ describe('D32 additions', () => {
       expect(contrast(blend(stop), stop)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(colors.primaryForeground, stop)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it('Home hero: white is AA on every stop of the blue-to-black fade, the soft ink from the third stop on', () => {
+    const soft = (bg: string) => {
+      const mix = [1, 3, 5].map((i) => Math.round(0.78 * 255 + 0.22 * parseInt(bg.slice(i, i + 2), 16)));
+      return `#${mix.map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+    };
+    expect(hero.inkSoft).toBe('rgba(255,255,255,0.78)');
+    hero.base.colors.forEach((stop, i) => {
+      expect(contrast(hero.ink, stop)).toBeGreaterThanOrEqual(4.5);
+      if (i >= 2) expect(contrast(soft(stop), stop)).toBeGreaterThanOrEqual(4.5);
+    });
   });
 
   it('has six logo tints (initials fallback), each readable', () => {

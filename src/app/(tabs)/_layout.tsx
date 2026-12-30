@@ -10,7 +10,7 @@ import { TabBarButton } from '@/features/navigation/TabBarButton';
 import { useStagedTabs } from '@/features/navigation/useStagedTabs';
 import { TopBar } from '@/features/notifications/components/TopBar';
 import { PushPrimer } from '@/features/push/PushPrimer';
-import { tabBarHeight, tabLabelScale, TAB_LABEL_SIZE } from '@/theme/tabBar';
+import { tabBarBottomRoom, tabBarHeight, tabLabelScale, TAB_LABEL_SIZE } from '@/theme/tabBar';
 import { colors, fonts } from '@/theme/tokens';
 
 type Tab = {
@@ -85,7 +85,10 @@ export default function TabsLayout() {
           // 4 tabs at 320 pt: "Applications" must not be cut off, so 11 pt and no side padding.
           tabBarItemStyle: { paddingHorizontal: 0 },
           // The bar must have room for the labels at large font sizes (src/theme/tabBar.ts).
-          tabBarStyle: { height: tabBarHeight(Math.min(fontScale, labelScale), insets.bottom) },
+          tabBarStyle: {
+            height: tabBarHeight(Math.min(fontScale, labelScale), insets.bottom),
+            paddingBottom: tabBarBottomRoom(insets.bottom),
+          },
         }}
       >
         {TABS.map((tab, i) => (

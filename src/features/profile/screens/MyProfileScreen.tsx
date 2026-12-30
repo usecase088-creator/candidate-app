@@ -239,7 +239,11 @@ export function MyProfileScreen() {
         importantForAccessibility="no-hide-descendants"
         style={[styles.edge, edgeStyle]}
       >
-        <LinearGradient colors={[colors.overlay, 'transparent']} style={StyleSheet.absoluteFill} />
+        <LinearGradient
+          testID="profile.scrollEdge.shade"
+          colors={[colors.cardEdge, 'transparent']}
+          style={StyleSheet.absoluteFill}
+        />
       </Animated.View>
     </Screen>
   );

@@ -15,7 +15,7 @@ import { API } from '@/test/msw/handlers';
 import { installJobsBackend, makeJob } from '@/test/msw/jobs';
 import { server } from '@/test/msw/server';
 import { resetAppState, startSignedIn } from '@/test/startSignedIn';
-import { colors, hero, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 
 import { hintMaxChars } from '../logic/searchHints';
 
@@ -129,6 +129,7 @@ describe('Home: status bar icons with the menu open', () => {
 // strip is there from the first few points of scroll: navy over the hero, the page colour after it.
 describe('Home: nothing shows through behind the clock', () => {
   const strip = () => screen.queryByTestId('home.statusBackdrop', hidden);
+  // Its colour is checked in logic/heroColor.test.ts: Reanimated is a stub in this file.
   const loaded = async () => {
     installJobsBackend({ jobs: [nurse, doctor] });
     await home();
@@ -144,7 +145,7 @@ describe('Home: nothing shows through behind the clock', () => {
     expect(strip()).toBeNull();
   });
 
-  it('scrolled a little, a navy strip as tall as the status bar covers what slides under the clock', async () => {
+  it('scrolled a little, a strip as tall as the status bar, in the hero colour, covers what slides under the clock', async () => {
     await loaded();
     await scrollTo(spacing['2'] + 1);
     await waitFor(() => expect(strip()).not.toBeNull());
@@ -152,19 +153,18 @@ describe('Home: nothing shows through behind the clock', () => {
       position: 'absolute',
       top: 0,
       height: STATUS_BAR,
-      backgroundColor: hero.base.colors[0],
     });
     expect(strip()).toHaveProp('pointerEvents', 'none');
     expect(statusBarStyle()).toBe('light');
   });
 
-  it('the page colour once the hero is gone, navy again on the way up, none at the top', async () => {
+  it('stays once the hero is gone and on the way up, none at the top', async () => {
     await loaded();
     await scrollTo(420 - STATUS_BAR + 1);
-    await waitFor(() => expect(flat(strip()?.props.style).backgroundColor).toBe(colors.background));
+    await waitFor(() => expect(strip()).not.toBeNull());
     expect(flat(strip()?.props.style).height).toBe(STATUS_BAR);
     await scrollTo(200);
-    await waitFor(() => expect(flat(strip()?.props.style).backgroundColor).toBe(hero.base.colors[0]));
+    expect(strip()).not.toBeNull();
     await scrollTo(0);
     await waitFor(() => expect(strip()).toBeNull());
   });

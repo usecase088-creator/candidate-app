@@ -4,6 +4,13 @@ Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
 
 ## Where we are
 
+- **2026-12-30, later (hero, dashes, edges; D37 point 17): in `main`, NOT in a preview build yet** (`a8f055fd` is older).
+  Seen on the Realme with the dev build. Edge faults fixed: sheen sliver in the corner of primary buttons, too dark
+  line under the My profile header, Sign out card touching the card above, tab labels 3 dp from the screen edge, guest
+  "Sign in" above the title line, hero menu and bell 6 dp inside the text edge. Not checked: 3-button navigation (the
+  Realme ignores the adb switch) and iPhone. The screenshots in `docs/client/send/` show the old hero.
+  **Next:** Raj OKs the hero, then one more preview build (ask first).
+
 - **2026-12-30 (header, start, idle; D37 point 16):** preview build **`a8f055fd-9a8b-4435-9fe9-fbe163968805`** from `91f8dc7`
   (staging, arm64-v8a), APK https://expo.dev/artifacts/eas/pOmVinXWEcmf4JBPqC0cx6XLSGimXtSi_3WMqM50bwA.apk , copy in
   `C:/dev/ah-builds/`, installed on Raj's phone (hash checked). `npm run check` green (195 suites, 2746 tests).

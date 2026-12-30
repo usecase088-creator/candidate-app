@@ -139,7 +139,7 @@ function locationOf(p: Row): string {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 /** A research figure worth printing: present and not zero. */
-const shown = (v: string) => v !== '' && v !== '0' && v !== '—';
+const shown = (v: string) => v !== '' && v !== '0' && v !== '-' && v !== '—';
 
 /** The one-line headline under the name, on the CV and the Profile tab: grade · specialty, else the saved headline. */
 export function headlineOf(p: Row): string {

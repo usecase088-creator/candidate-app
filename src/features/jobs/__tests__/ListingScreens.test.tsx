@@ -98,7 +98,7 @@ describe('Government jobs', () => {
     installJobsBackend({ gov: [aiims, upsc, old, open] });
     await gov();
     expect(
-      await screen.findByText('Latest notifications — AIIMS, UPSC, State PSC, and more.'),
+      await screen.findByText('Latest notifications: AIIMS, UPSC, State PSC, and more.'),
     ).toBeOnTheScreen();
     // D32: the native stack header carries "Government jobs"; the dark in-content hero and its title are gone.
     expect(screen.queryByRole('header', { name: '🏛️ Government Jobs & Exams' })).toBeNull();
@@ -120,7 +120,7 @@ describe('Government jobs', () => {
       gradients.gov.colors.map((c) => processColor(c)),
     );
     expect(
-      within(hero).getByText('Latest notifications — AIIMS, UPSC, State PSC, and more.'),
+      within(hero).getByText('Latest notifications: AIIMS, UPSC, State PSC, and more.'),
     ).toBeOnTheScreen();
     expect(StyleSheet.flatten(screen.getByTestId('gov.card.g1').props.style)).toMatchObject({
       backgroundColor: colors.surface,
@@ -378,7 +378,7 @@ describe('International jobs', () => {
     installJobsBackend({ intl: [uk, uae, expiredIntl] });
     await intl();
     expect(
-      await screen.findByText('Verified international listings — salary disclosed, visa status included.'),
+      await screen.findByText('Verified international listings. Salary disclosed, visa status included.'),
     ).toBeOnTheScreen();
     // D32: the native stack header carries "International jobs"; the dark in-content hero and its title are gone.
     expect(screen.queryByRole('header', { name: '🌍 International Healthcare Jobs' })).toBeNull();
@@ -442,7 +442,7 @@ describe('International jobs', () => {
     await intl();
     const card = within(await screen.findByTestId('intl.card.i1'));
     expect(card.getByText('NMC')).toBeOnTheScreen();
-    expect(card.queryByText(/—/)).toBeNull();
+    expect(card.queryByText(/^[-—]$/)).toBeNull();
   });
 
   it('no deadline shows "Open" (website foreign-jobs.tsx), not the gov "No deadline"', async () => {
@@ -465,7 +465,7 @@ describe('International jobs', () => {
     await intl();
     expect(
       within(await screen.findByTestId('intl.card.i1')).getByTestId('intl.payscale.i1'),
-    ).toHaveTextContent('—');
+    ).toHaveTextContent('-');
   });
 
   it('the visa pill uses the semantic tones: sponsorship green, not sponsored grey, unknown amber', async () => {

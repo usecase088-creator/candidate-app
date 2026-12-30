@@ -30,7 +30,7 @@ export function ProfileNudgeCard({ percent, nextFix, onPress, onDismiss }: Props
   const fresh = percent <= 0;
   const title = fresh ? 'Build your ApronHanger CV in one go' : `Your profile is ${percent}% complete`;
   const line = fresh
-    ? "Fill the detailed form once — we'll generate your CV and unlock Quick Apply on every job."
+    ? "Fill the detailed form once and we'll generate your CV and unlock Quick Apply on every job."
     : (nextFix ?? 'Complete it to get found by recruiters.');
   const cta = fresh ? 'Fill the form' : 'Complete profile';
   return (

@@ -373,7 +373,7 @@ function Details({
               {' LPA'}
             </AppText>
           </AppText>
-          {experience !== '—' ? (
+          {experience !== '-' ? (
             <AppText testID="job.experience" weight="medium" tabular={/\d/.test(experience)}>
               {`Experience: ${experience}`}
             </AppText>

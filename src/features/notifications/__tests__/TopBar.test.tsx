@@ -59,5 +59,7 @@ describe('TopBar (D32)', () => {
     expect(screen.getByTestId('topbar.signin')).toBeOnTheScreen();
     expect(screen.queryByTestId('topbar.notifications')).toBeNull();
     expect(screen.getByText('Sign in')).toHaveProp('maxFontSizeMultiplier', 1.3);
+    // On the title's line, not up against the clock.
+    expect(flat(screen.getByTestId('topbar.signin').props.style).alignSelf).toBe('center');
   });
 });

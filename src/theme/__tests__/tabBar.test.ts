@@ -1,12 +1,18 @@
 // The bottom tab bar must have room for its labels at large phone font sizes. React Navigation sizes the bar for the
 // normal label (49 dp plus the bottom safe area), so a label that grows with the font ran past the bottom edge on the
 // phone at font scale 2 (seen 2026-11-01: "Home" and "Search" cut in half). The labels grow at most TAB_LABEL_MAX_SCALE.
-import { tabBarHeight, tabLabelScale, TAB_LABEL_MAX_SCALE } from '../tabBar';
+import { MIN_BOTTOM_ROOM, tabBarHeight, tabLabelScale, TAB_LABEL_MAX_SCALE } from '../tabBar';
 
 describe('tabBarHeight', () => {
   it('is the library default (49 dp) plus the bottom safe area at the normal font size', () => {
-    expect(tabBarHeight(1, 0)).toBe(49);
     expect(tabBarHeight(1, 24)).toBe(73);
+  });
+
+  // Edge check 2026-12-30 (Realme, gesture bar hidden: the safe area is 0): the labels sat 3 dp from the glass.
+  it('keeps a little room under the labels when the phone reports no bottom safe area', () => {
+    expect(MIN_BOTTOM_ROOM).toBe(8);
+    expect(tabBarHeight(1, 0)).toBe(49 + MIN_BOTTOM_ROOM);
+    expect(tabBarHeight(1, 4)).toBe(49 + MIN_BOTTOM_ROOM);
   });
 
   it('grows with the font size, up to the largest the labels grow to', () => {
@@ -21,11 +27,11 @@ describe('tabBarHeight', () => {
   });
 
   it('never shrinks below the default (font scale under 1 is treated as 1)', () => {
-    expect(tabBarHeight(0.8, 0)).toBe(49);
+    expect(tabBarHeight(0.8, 0)).toBe(tabBarHeight(1, 0));
   });
 
   it('adds the bottom safe area on top, whatever the font size', () => {
-    expect(tabBarHeight(2, 30) - tabBarHeight(2, 0)).toBe(30);
+    expect(tabBarHeight(2, 40) - tabBarHeight(2, 10)).toBe(30);
   });
 });
 

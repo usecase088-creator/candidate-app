@@ -30,7 +30,7 @@ export function applyRefusalText(error: unknown): string | undefined {
   }
   const reason = (error.serverMessage ?? '').toLowerCase();
   if (reason.includes('entity too large') || reason.includes('payload')) {
-    return 'CV upload failed — file may be too large. Try a PDF under 4MB or use the form instead.';
+    return 'CV upload failed. File may be too large. Try a PDF under 4MB or use the form instead.';
   }
   return undefined;
 }
