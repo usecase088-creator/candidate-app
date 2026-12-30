@@ -30,6 +30,8 @@ async function main() {
   });
   const ids = leftovers.map((u) => u.id);
   if (ids.length) {
+    // An account that applied to a job cannot be deleted before its applications (their documents cascade).
+    await prisma.application.deleteMany({ where: { candidate: { userId: { in: ids } } } });
     await prisma.candidate.deleteMany({ where: { userId: { in: ids } } });
     await prisma.user.deleteMany({ where: { id: { in: ids } } });
   }
