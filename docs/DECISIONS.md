@@ -434,3 +434,8 @@ noted as out of scope but done for the relationship. Decided:
     plays three times, only on the focused screen, never on small buttons.
 15. **Start:** the splash hides 150 ms after the app's first commit, and the window behind the app is the page colour
     (`backgroundColor` in `app.config.ts`), so dark-mode phones no longer flash dark grey.
+16. **2026-12-30, after Raj's header and speed check (replaces parts of 5, 12 and 15):** the strip behind the clock is there
+    from the first points of scroll (navy over the hero, page colour after it). The hero and profile cover glows breathe
+    once and rest (the endless loop drew ~59 frames a second on a still Home; now ~8, the rotating hint). The hidden tabs
+    mount by themselves right after Home, one at a time (`useStagedTabs`), instead of all before the first frame. Unknown
+    links open our own "Page not found" screen with the website's button, "Go to opportunities".

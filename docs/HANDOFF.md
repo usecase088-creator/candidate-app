@@ -1,8 +1,21 @@
-# Handoff (updated 2026-12-25: client-eye and speed pass on D37, preview build 3b3b9b55; earlier: 70b365c0)
+# Handoff (updated 2026-12-30: header, start speed and idle drawing, preview build a8f055fd; earlier: 3b3b9b55)
 
 Read this first in a new session, then `CLAUDE.md`. Short and exact on purpose.
 
 ## Where we are
+
+- **2026-12-30 (header, start, idle; D37 point 16):** preview build **`a8f055fd-9a8b-4435-9fe9-fbe163968805`** from `91f8dc7`
+  (staging, arm64-v8a), APK https://expo.dev/artifacts/eas/pOmVinXWEcmf4JBPqC0cx6XLSGimXtSi_3WMqM50bwA.apk , copy in
+  `C:/dev/ah-builds/`, installed on Raj's phone (hash checked). `npm run check` green (195 suites, 2746 tests).
+  Realme, `3b3b9b55` -> `a8f055fd`, same script: cold start `TotalTime` median ~1.87 -> ~1.46 s (the phone rebooted in
+  between); filmed, Home fully visible ~2.7 -> ~2 s after launch; idle Home 685 frames in 12 s -> ~75 in 10 s; scroll legacy-janky
+  6-11% (unchanged from 4-9%, noise). `TotalTime` ends when the splash hides: the 1.1 s of `2911f409` was a splash that
+  hid over an empty window, not a faster app.
+  **Maestro (dev build, final code), 9 flows run:** smoke, guest-browse, auth-login, auth-session-restore, jobs-search-filters,
+  jobs-browse-save, profile-photo-menu, application-documents pass; jobs-gov-intl fails only on "N days left" because the
+  seeded deadline (27 Dec) has passed: reseed before the next run. The other 10 flows were not rerun.
+  Header also checked with emulated notches (tall, double, corner), 320 dp and font 2.0; not on an iPhone.
+  Web bundle (Playwright) builds again (`Pdf.web.tsx`). **Next:** Raj sends the APK, doc and text to the client.
 
 - **2026-12-25 (client-eye and speed pass, D37 points 10-14):** preview build **`3b3b9b55-4afa-4eb4-bf65-c5443f0c6977`** from
   `4852fa6` (staging, arm64-v8a), APK https://expo.dev/artifacts/eas/Bu90ts96y5Q-cj_LxKFQ0iUeCaphYBuEks1lfIXTk_k.apk , copy in

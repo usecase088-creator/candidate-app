@@ -5,7 +5,7 @@ candidate website, same backend and database. Built with Expo (React Native).
 Goal: live on Play Store and App Store, no crashes, passes store review first time.
 
 - Master plan: `docs/PLAN.md`
-- Current phase: **Launch prep (Phase 5): client round 3 (D37) plus a client-eye and speed pass 2026-12-25, preview build `3b3b9b55` from `4852fa6` (its last three visual fixes still to be seen on the phone); Raj installs it and sends the client doc + WhatsApp text (`docs/client/send/`, local). Staging backend carries `feat/profile-views` (new table); production unchanged (`f185fe0`).** Read `docs/HANDOFF.md` top section, then `docs/design/UI-REDESIGN.md` and `docs/store/BLOCKERS.md`. <- update this line when the phase changes
+- Current phase: **Launch prep (Phase 5): client round 3 (D37) plus speed and header passes, preview build `a8f055fd` from `91f8dc7` (2026-12-30), checked on the phone; Raj sends the APK, the client doc + WhatsApp text (`docs/client/send/`, local). Staging backend carries `feat/profile-views` (new table); production unchanged (`f185fe0`).** Read `docs/HANDOFF.md` top section, then `docs/design/UI-REDESIGN.md` and `docs/store/BLOCKERS.md`. <- update this line when the phase changes
 - Handoff / current state: `docs/HANDOFF.md` (read it first in a new session)
 - Decisions log: `docs/DECISIONS.md`
 - Machine setup: `docs/SETUP.md`
