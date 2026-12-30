@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/ui/Icon';
 import { useSession } from '@/features/auth/sessionStore';
 import { TabBarButton } from '@/features/navigation/TabBarButton';
+import { useStagedTabs } from '@/features/navigation/useStagedTabs';
 import { TopBar } from '@/features/notifications/components/TopBar';
 import { PushPrimer } from '@/features/push/PushPrimer';
 import { tabBarHeight, tabLabelScale, TAB_LABEL_SIZE } from '@/theme/tabBar';
@@ -66,6 +67,7 @@ export default function TabsLayout() {
   // One cap for the four labels, so "Applications" fits without shrinking alone (src/theme/tabBar.ts).
   const labelScale = tabLabelScale(width);
   const insets = useSafeAreaInsets();
+  const mountedTabs = useStagedTabs(TABS.length - 1, status !== 'restoring');
   if (status === 'restoring') return null; // splash is still up
   if (status === 'signedOut' && endedReason !== undefined) return <Redirect href="/login" />;
   return (
@@ -74,9 +76,6 @@ export default function TabsLayout() {
         screenOptions={{
           // One slim top bar for the four tabs (D32): wordmark on Home, the tab's title elsewhere, bell on the right.
           header: ({ route }) => <TopBar title={TABS.find((t) => t.name === route.name)?.headerTitle} />,
-          // Client 2026-12-21 ("1 sec delay" between tabs): the four screens mount at start, not on the first visit,
-          // so a tab switch only shows what is already there (its data is prefetched on sign-in, prefetchOnSignIn).
-          lazy: false,
           // Client 2026-12-21 ("Touch is incomplete"): no borderless ripple (it was a circle cut flat by the bar's
           // top edge); the tab shrinks a little under the finger instead.
           tabBarButton: (props) => <TabBarButton {...props} />,
@@ -89,12 +88,16 @@ export default function TabsLayout() {
           tabBarStyle: { height: tabBarHeight(Math.min(fontScale, labelScale), insets.bottom) },
         }}
       >
-        {TABS.map((tab) => (
+        {TABS.map((tab, i) => (
           <Tabs.Screen
             key={tab.name}
             name={tab.name}
             options={{
               title: tab.title,
+              // Client 2026-12-21 ("1 sec delay" between tabs): the other screens mount by themselves right after Home
+              // is up (one at a time, useStagedTabs), not on the first visit, so a tab switch only shows what is
+              // already there (its data is prefetched on sign-in, prefetchOnSignIn).
+              lazy: i > mountedTabs,
               // Client 2026-12-21: Home starts at the top of the screen; its hero draws the bell and menu itself.
               headerShown: tab.name !== 'index',
               tabBarButtonTestID: tab.testID,
